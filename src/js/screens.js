@@ -29,22 +29,28 @@ export function fishHint(f) {
   return '쉬는 틈에 감으면 어렵지 않다';
 }
 
-export function harbourHTML({ caught, total, deepest, zones, saved }) {
-  const z = zoneInfo(deepest, zones);
+const NO_SAVE = '저장 불가: 이 브라우저에서는 기록이 남지 않아요';
+
+export function harbourHTML({ caught, total, deepest, zones, saved, persistent = true }) {
+  const z = zoneInfo(deepest, zones), pct = total ? Math.round(caught / total * 100) : 0;
   const resume = saved
     ? `<button class="cta" type="button" data-a="resume-run" data-focus>이어하기</button>
        <p class="sub">${esc(zoneInfo(saved.zone, zones).name)} · 여분 줄 ${esc(saved.lines)}개 · 낚은 물고기 ${esc((saved.catches || []).length)}마리</p>` : '';
-  return `<h2>심해 낚시꾼</h2>
-  <p>항구에서 출항해 바다 깊은 곳의 주인을 낚아 올리세요.</p>
+  return `<div class="logo"><small>DEEP ANGLER</small><h2>심해 낚시꾼</h2></div>
+  <div class="stats">
+    <div class="stat"><small>도감</small><b>${esc(caught)}<span>/${esc(total)}</span></b><i class="bar" aria-hidden="true"><i style="width:${pct}%"></i></i></div>
+    <div class="stat"><small>가장 깊은 바다</small><b>${esc(z.id)}. ${esc(z.name)}</b><span class="sub">${esc(z.depthLabel || '')}</span></div>
+  </div>
+  ${persistent ? '' : `<p class="sub nosave">${NO_SAVE}</p>`}
+  ${resume}
+  <button class="cta${saved ? ' alt' : ''}" type="button" data-a="start"${saved ? '' : ' data-focus'}>${saved ? '새로 출항하기' : '출항하기'}</button>
+  <details class="howto"${caught === 0 && !saved ? ' open' : ''}><summary>조작법</summary>
   <ol>
     <li>화면이나 아래 버튼을 <b>누르고 있으면 감기</b>, 떼면 줄이 풀려요.</li>
     <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 오래 닿으면 끊기고, 오래 느슨하면 빠져요.</li>
-    <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요.</li>
+    <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요. 파란 "잠수!"는 계속 감으세요.</li>
     <li>구역마다 낚시터 ${ENCOUNTERS}곳과 보스. 여분 줄 ${SPARE_LINES}개가 다 떨어지면 귀환해요.</li>
-  </ol>
-  <p class="sub">도감 ${esc(caught)}/${esc(total)} · 가장 깊이: ${esc(z.name)}</p>
-  ${resume}
-  <button class="cta${saved ? ' alt' : ''}" type="button" data-a="start"${saved ? '' : ' data-focus'}>${saved ? '새로 출항하기' : '출항하기'}</button>
+  </ol></details>
   <button class="cta alt" type="button" data-a="log">물고기 도감</button>`;
 }
 
@@ -80,9 +86,11 @@ export function spotsHTML({ run, pity, bonus }) {
   else if (!boss && pity > 0) notes.push(`희귀어 천장 ${esc(pity)}/${PITY_AT}`);
   if (bonus.cdMul < 1) notes.push('도감 보너스: 장비 재충전 −10%');
   if (boss && bonus.tell > 0) notes.push('도감 보너스: 보스 예고 +0.2초');
-  return `<h2>${boss ? '보스 출현!' : esc(z.name)}</h2>
+  const intro = boss && spots[0] ? `<div class="warnbar" role="alert"><span aria-hidden="true">WARNING</span><b>보스 출현</b><span aria-hidden="true">WARNING</span></div>
+  <div class="bossart">${iconHTML(spots[0].fish, 240, 112, false, 'bigicon', true)}</div>` : '';
+  return `${intro}<h2>${boss ? esc(spots[0] ? spots[0].fish.name : '보스 출현!') : esc(z.name)}</h2>
   <p class="sub">${esc(z.name)} · ${esc(z.depthLabel)} · ${boss ? '마지막 낚시터' : `${run.encounter + 1}/${ENCOUNTERS}번째 낚시터`}</p>
-  <p>${boss ? (preview ? `<b>${esc(preview)}</b>` : '거대한 그림자가 다가온다.') : '어느 쪽에 던질까요? 그림자 크기와 반짝임을 보세요.'}</p>
+  <p${boss ? ' class="preview"' : ''}>${boss ? (preview ? `<b>${esc(preview)}</b>` : '거대한 그림자가 다가온다.') : '어느 쪽에 던질까요? 그림자 크기와 반짝임을 보세요.'}</p>
   <div class="spots${spots.length === 1 ? ' one' : ''}">${cards}</div>
   ${notes.map(n => `<p class="sub">${n}</p>`).join('')}
   <p class="sub">여분 줄 ${esc(run.lines)}개${boss ? ' · 보스에게 처음 지면 한 번 더 도전' : ''}</p>
@@ -94,7 +102,10 @@ function buffCard(b) {
   return `<div class="buffcard ${esc(b.type)}"><b>${esc(b.name)}</b><p>${esc(b.desc)}</p><p>${kind}</p></div>`;
 }
 
-export function catchHTML({ fish, sec, size, tries, first, info, loadout, equippedSlot, runOver }) {
+const RARE_PLUS = ['rare', 'epic', 'legendary'];
+const SPARKS = '<i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="sp s4"></i><i class="sp s5"></i>';
+
+export function catchHTML({ fish, sec, size, tries, first, info, loadout, equippedSlot, runOver, persistent = true }) {
   const b = fish.buff;
   const group = b.type === 'passive' ? loadout.passive : loadout.active;
   let equip = '';
@@ -108,10 +119,11 @@ export function catchHTML({ fish, sec, size, tries, first, info, loadout, equipp
   const bossLine = info.boss
     ? `<p><b>보스 격파!</b>${info.unlocked && zoneHasFish(info.unlocked) ? ` ${esc(zoneInfo(info.unlocked).name)}에서도 출발할 수 있어요.` : ''}</p>` : '';
   const nextLabel = runOver ? '결과 보기' : info.boss ? '더 깊이 내려가기' : '다음 낚시터';
-  return `<h2>${esc(fish.name)} 낚음!</h2>
-  <p>${rarTag(fish)}${first ? ' <span class="rar legendary">첫 포획</span>' : ''}</p>
-  ${iconHTML(fish, 192, 112, false, 'bigicon')}
-  <p class="sub">${esc(size)}cm · ${sec1(sec)}초 · ${esc(tries)}번째 시도 · 도감에 저장됨</p>
+  const shine = RARE_PLUS.includes(fish.rarity) || fish.boss;
+  return `<h2 class="catchttl">${first ? '<span class="newb">NEW!</span>' : ''}${esc(fish.name)} 낚음!</h2>
+  <div class="trophy r-${esc(fish.rarity)}${shine ? ' shine' : ''}">${iconHTML(fish, 240, 120, false, 'bigicon', true)}${shine ? SPARKS : ''}</div>
+  <p class="catchmeta"><span class="cm"><b>${esc(size)}</b>cm</span>${rarTag(fish)}${fish.boss ? '<span class="rar boss">보스</span>' : ''}</p>
+  <p class="sub">${sec1(sec)}초 · ${esc(tries)}번째 시도 · ${persistent ? '도감에 저장됨' : NO_SAVE}</p>
   ${bossLine}
   ${buffCard(b)}
   ${equip}
@@ -135,7 +147,7 @@ export function failHTML({ end, outcome, run, fish }) {
   const left = Math.max(0, end.D).toFixed(1);
   let buttons, note;
   if (outcome === 'rescue') {
-    note = `거의 잡았어요! 남은 거리 ${left}m. 지친 상태(체력 70%)로 한 번 더 도전할 수 있어요.`;
+    note = `거의 잡았어요! (${left}m 남기고 놓침) 물고기 체력이 30% 깎인 채로 한 번 더 도전할 수 있어요.`;
     buttons = '<button class="cta" type="button" data-a="rescue" data-focus>한 번 더!</button>';
   } else if (outcome === 'bossRetry') {
     note = '보스에게는 한 번 더 도전할 수 있어요. 장비는 그대로예요. 다시 지면 귀환합니다.';

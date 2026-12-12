@@ -7,7 +7,9 @@
 <meta name="claude:search" content="세로 화면 모바일 낚시 로그라이트. 화면을 누르고 있으면 줄을 감고, 떼면 풀면서 텐션 게이지를 초록 구간에 유지해 물고기를 끌어올린다. 10개의 바다 구역, 구역마다 낚시터 세 곳과 보스. 잡은 물고기는 장비 버프가 된다.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<!-- pixel font loads without blocking the first paint; the game starts with fallback fonts -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css"></noscript>
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -15,6 +17,7 @@
   <header class="top">
     <h1>심해 낚시꾼</h1>
     <span class="chip" id="runinfo" aria-live="polite"></span>
+    <button class="ibtn snd" id="mute" type="button" aria-pressed="false" aria-label="소리 끄기"><svg viewBox="0 0 11 9" width="22" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z" fill="currentColor"/><path class="w" d="M6 3h1v3H6zM8 1h1v1H8zM9 2h1v5H9zM8 7h1v1H8z" fill="currentColor"/><path class="x" d="M6 2h1v1H6zM7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM7 5h1v1H7zM6 6h1v1H6z" fill="currentColor"/></svg></button>
     <button class="ibtn" id="logbtn" type="button" aria-label="물고기 도감">도감</button>
     <button class="ibtn" id="pause" type="button" aria-label="일시정지">Ⅱ</button>
   </header>

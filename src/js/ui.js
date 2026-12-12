@@ -28,7 +28,7 @@ export function initUI() {
     shell: $('shell'), stage: $('stage'), ov: $('ov'), card: $('card'), hud: $('hud'),
     fname: $('fname'), fzone: $('fzone'), sta: $('sta'), fx: $('fx'), dist: $('dist'),
     knob: $('knob'), gauge: $('gauge'), gear: $('gear'), passives: $('passives'),
-    hold: $('hold'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'),
+    hold: $('hold'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'), mute: $('mute'),
     gslack: $('gslack'), gband: $('gband'), gdanger: $('gdanger'), ring: $('ring'), count: $('count'),
   };
   return el;
@@ -58,6 +58,15 @@ export function setRunInfo(run, caught, total) {
 }
 
 export function setPauseEnabled(on) { el.pause.disabled = !on; }
+
+/** Marks the shell with the current screen (the harbour hides the reel controls). */
+export function setScene(s) { el.shell.dataset.scene = s; }
+
+export function setMute(muted) {
+  el.mute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  el.mute.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+  el.mute.classList.toggle('off', muted);
+}
 
 // ---------- gear ----------
 export function renderGear(loadout) {
@@ -134,8 +143,9 @@ function banner(F) {
   const m = F.mods || {};
   const dive = F.move === 'dive';
   if (F.capped && F.practice && F.hold) return ['너무 세요! 손을 떼세요', 'warn'];
-  if (F.fs === 'tell') return [dive ? '잠수하려 한다! 곧 감으세요' : F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요', 'warn'];
-  if (F.fs === 'dash') return dive ? ['잠수 중! 감으세요', 'warn'] : ['돌진 중!', 'warn'];
+  // a dive adds distance but barely any tension: the answer is to keep reeling
+  if (F.fs === 'tell') return dive ? ['▼ 잠수 예고! 곧 감으세요', 'dive'] : [F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요', 'warn'];
+  if (F.fs === 'dash') return dive ? ['▼▼ 잠수! 계속 감으세요', 'dive'] : ['돌진 중!', 'warn'];
   if (F.twitch) return ['움찔! 곧 당긴다', 'warn'];
   if (F.T < F.tol.lo && F.slack > 0.8) return ['줄이 느슨해요! 감으세요', 'warn'];
   if (m.frozen) return ['먹물! 물고기가 멈췄다', 'go'];
@@ -162,7 +172,7 @@ let spritesP = null;
 function loadSprites() {
   if (!spritesP) {
     spritesP = import('./render/sprites.js')
-      .then(m => (m && typeof m.fishIcon === 'function' ? m : null))
+      .then(m => (m && typeof m.fishIcon === 'function' && typeof m.fishSprite === 'function' ? m : null))
       .catch(() => null);
   }
   return spritesP;
@@ -185,11 +195,24 @@ function silhouette(ctx, fish, w, h, col) {
 }
 
 /** Canvas markup for a fish icon; paintIcons() fills it in after insertion. */
-export function iconHTML(fish, w, h, dark, cls = '') {
-  return `<canvas class="${esc(cls)}" data-fish="${esc(fish.id)}" data-dark="${dark ? 1 : 0}" width="${w * 2}" height="${h * 2}" style="width:${w}px;height:${h}px" aria-hidden="true"></canvas>`;
+export function iconHTML(fish, w, h, dark, cls = '', crisp = false) {
+  return `<canvas class="${esc(cls)}" data-fish="${esc(fish.id)}" data-dark="${dark ? 1 : 0}"${crisp ? ' data-crisp="1"' : ''} width="${w * 2}" height="${h * 2}" style="width:${w}px;height:${h}px" aria-hidden="true"></canvas>`;
 }
 
 const DARK = '#06161d';
+
+/** Large sprite at a whole-number scale of CSS pixels, sized for the screen's DPR. */
+function paintCrisp(c, sp) {
+  if (!sp || !sp.box) return false;
+  const b = sp.box, cw = parseFloat(c.style.width), ch = parseFloat(c.style.height);
+  const k = Math.max(1, Math.floor(Math.min(cw / b.w, ch / b.h))), dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+  c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
+  const ctx = c.getContext('2d'), s = k * dpr, w = b.w * s, h = b.h * s;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.drawImage(sp, b.x, b.y, b.w, b.h, Math.floor((c.width - w) / 2), Math.floor((c.height - h) / 2), w, h);
+  return true;
+}
 
 /** Paints every canvas[data-fish] under root. Uses sprites.js when present. */
 export async function paintIcons(root, byId) {
@@ -200,6 +223,7 @@ export async function paintIcons(root, byId) {
     const f = byId.get(c.dataset.fish);
     if (!f) continue;
     const dark = c.dataset.dark === '1';
+    if (mod && c.dataset.crisp === '1' && paintCrisp(c, mod.fishSprite(f))) continue;
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
     let drawn = false;
