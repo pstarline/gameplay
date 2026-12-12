@@ -4,340 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>심해 낚시꾼</title>
-<meta name="claude:search" content="세로 화면 모바일 낚시 게임 프로토타입. 화면을 누르고 있으면 줄을 감고, 떼면 풀면서 텐션 게이지를 초록 구간에 유지해 물고기를 끌어올린다. 배 위에서 바라보는 1인칭 시점으로, 손에 든 낚싯대와 릴 너머 노을 진 바다에서 물고기 그림자가 다가온다. 장비 버튼 세 개가 있다. 잡은 물고기는 새 장비가 되는 로그라이트 낚시 게임.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE: 노을 지는 바다 위 혼자 하는 낚시. 조용하지만 손에 땀이 나는 순간.
-   IDEA: 낚싯배의 계기판. 텐션 게이지가 릴의 드랙 다이얼처럼 동작한다.
-   PICTURE: 배 위에서 보는 1인칭 시점. 손에 든 낚싯대와 릴, 수평선까지 이어진 바다, 줄 끝에서 다가오는 물고기 그림자.
-   COLOUR and TYPE: 깊은 청록 바다, 산호색 경고, 물거품 흰색. 제목과 버튼은 Jua, 본문은 Noto Sans KR.
-   LAYOUT: 화면 전체가 게임기. 위에 상태, 가운데 바다, 아래 텐션 게이지와 장비, 감기 버튼. */
-:root{color-scheme:light dark;--bg:light-dark(#dfeceb,#031017);--ink:light-dark(#06222b,#e6f4f2);
---sea:#0b4f5f;--deep:#04141d;--foam:#eaf6f4;--coral:#ff6a4d;--safe:#7fe0c9;--sun:#f6b46b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;
-user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.shell{height:100dvh;max-width:480px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--deep);color:var(--foam);
-padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:0 0 60px #0006}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#06222b}
-h1{font:28px/1.05 Jua,sans-serif;margin:0;flex:1;letter-spacing:.5px}
-.chip{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff14;white-space:nowrap}
-.ibtn{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff14;color:var(--foam);font:20px Jua,sans-serif;cursor:pointer}
-.stage{position:relative;overflow:hidden;touch-action:none;cursor:pointer}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
-.fishcard{background:#0009;border-radius:12px;padding:6px 10px;min-width:130px}
-.fishcard b{font:17px Jua,sans-serif;font-weight:400}
-.sta{height:6px;border-radius:3px;background:#ffffff26;margin-top:4px;overflow:hidden}
-.sta i{display:block;height:100%;width:100%;background:var(--sun)}
-.dist{font:30px/1 Jua,sans-serif;text-align:right;text-shadow:0 2px 8px #0008}
-.dist small{display:block;font:13px "Noto Sans KR",sans-serif;opacity:.8}
-.tell{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);font:22px Jua,sans-serif;padding:8px 16px;border-radius:14px;
-background:#000a;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
-.tell.on{opacity:1}.tell.warn{background:var(--coral);color:#260800}.tell.go{background:var(--safe);color:#022a20}
-.ctrl{padding:10px 12px 12px;background:#06222b;display:grid;gap:10px}
-.glabel{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
-.glabel b{font:16px Jua,sans-serif;font-weight:400;opacity:1}
-.gauge{position:relative;height:22px;border-radius:11px;background:#ffffff1a;overflow:hidden}
-.gauge .band{position:absolute;left:15%;width:65%;top:0;bottom:0;background:#7fe0c955}
-.gauge .danger{position:absolute;left:80%;right:0;top:0;bottom:0;background:#ff6a4d66}
-.gauge .slack{position:absolute;left:0;width:15%;top:0;bottom:0;background:repeating-linear-gradient(45deg,#ffffff10 0 6px,transparent 6px 12px)}
-.gauge .knob{position:absolute;top:2px;bottom:2px;width:8px;margin-left:-4px;border-radius:4px;background:var(--foam);box-shadow:0 0 10px #fff8;left:30%}
-.gauge.hot .knob{background:var(--coral);box-shadow:0 0 14px var(--coral)}
-.gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.gear button{position:relative;min-height:58px;border:0;border-radius:14px;background:#0b4f5f;color:var(--foam);padding:6px 4px;cursor:pointer;overflow:hidden;
-font:15px/1.15 Jua,sans-serif}
-.gear button small{display:block;font:11px/1.25 "Noto Sans KR",sans-serif;opacity:.75;margin-top:3px}
-.gear button::after{content:"";position:absolute;inset:0;background:#000b;transform-origin:bottom;transform:scaleY(var(--p,0))}
-.gear button.charm{background:#6b3f73}
-.gear button:focus-visible,.hold:focus-visible,.cta:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
-.hold{min-height:64px;border:0;border-radius:18px;background:var(--foam);color:#05303a;font:22px Jua,sans-serif;cursor:pointer;touch-action:none}
-.hold.on{background:var(--safe);transform:scale(.98)}
-.ov{position:absolute;inset:0;display:none;place-items:center;padding:20px;background:#031017cc;backdrop-filter:blur(3px)}
-.ov.on{display:grid}
-.card{width:100%;max-width:360px;max-height:100%;overflow:auto;background:#06222b;border-radius:20px;padding:22px 20px;text-align:center;box-shadow:0 10px 40px #000a}
-.card h2{font:32px/1.05 Jua,sans-serif;margin:0 0 8px;text-wrap:balance}
-.card p{margin:6px 0;font-size:15px;opacity:.9}
-.card ol{text-align:left;padding-left:20px;margin:12px 0;font-size:15px}
-.card ol li{margin:4px 0}
-.cta{min-height:52px;width:100%;border:0;border-radius:14px;background:var(--coral);color:#260800;font:21px Jua,sans-serif;margin-top:12px;cursor:pointer}
-.cta.alt{background:#ffffff1a;color:var(--foam)}
-.charmcard{background:#6b3f73;border-radius:14px;padding:12px;margin:12px 0}
-.charmcard b{font:20px Jua,sans-serif;font-weight:400}
-.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.slots button{min-height:48px;border:0;border-radius:12px;background:#0b4f5f;color:var(--foam);font:14px/1.15 Jua,sans-serif;cursor:pointer;padding:4px}
-@media (prefers-reduced-motion:reduce){.tell{transition:none}}
-</style>
+<meta name="claude:search" content="세로 화면 모바일 낚시 로그라이트. 화면을 누르고 있으면 줄을 감고, 떼면 풀면서 텐션 게이지를 초록 구간에 유지해 물고기를 끌어올린다. 10개의 바다 구역, 구역마다 낚시터 세 곳과 보스. 잡은 물고기는 장비 버프가 된다.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-<main class="shell">
-  <header>
+<main class="shell" id="shell">
+  <header class="top">
     <h1>심해 낚시꾼</h1>
-    <span class="chip" id="dex">도감 0/4</span>
-    <button class="ibtn" id="pause" aria-label="일시정지">Ⅱ</button>
+    <span class="chip" id="runinfo" aria-live="polite"></span>
+    <button class="ibtn" id="logbtn" type="button" aria-label="물고기 도감">도감</button>
+    <button class="ibtn" id="pause" type="button" aria-label="일시정지">Ⅱ</button>
   </header>
   <section class="stage" id="stage" aria-label="바다. 누르고 있으면 줄을 감습니다">
     <canvas id="c"></canvas>
-    <div class="hud">
-      <div class="fishcard"><b id="fname">정어리</b> <span id="fzone" style="font-size:12px;opacity:.75"></span>
-        <div class="sta"><i id="sta"></i></div></div>
-      <div class="dist"><span id="dist">18</span>m<small>남은 거리</small></div>
+    <div class="hud" id="hud" hidden>
+      <div class="fishcard">
+        <b id="fname"></b> <span class="fzone" id="fzone"></span>
+        <div class="sta" aria-hidden="true"><i id="sta"></i></div>
+        <div class="fx" id="fx"></div>
+      </div>
+      <div class="dist"><span id="dist">0</span>m<small>남은 거리</small></div>
     </div>
-    <div class="tell" id="tell"></div>
+    <div class="tell" id="tell" role="status"></div>
     <div class="ov on" id="ov"><div class="card" id="card"></div></div>
   </section>
   <section class="ctrl">
     <div>
       <div class="glabel"><span>느슨</span><b>텐션</b><span>끊김</span></div>
-      <div class="gauge" id="gauge"><div class="slack"></div><div class="band"></div><div class="danger"></div><div class="knob" id="knob"></div></div>
+      <div class="gauge" id="gauge" role="meter" aria-label="텐션" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
+        <div class="slack"></div><div class="band"></div><div class="danger"></div><div class="knob" id="knob"></div>
+      </div>
     </div>
     <div class="gear" id="gear"></div>
-    <button class="hold" id="hold">누르고 있으면 감기</button>
+    <div class="passives" id="passives"></div>
+    <button class="hold" id="hold" type="button">누르고 있으면 감기</button>
   </section>
 </main>
-<script>
-{
-const FISH=[
- {id:'sardine',name:'정어리',zone:'얕은 바다',str:.7,sta:30,dash:.25,col:'#a9cfe0',dist:18,shape:'slim',
-  charm:{id:'school',name:'떼 몰이',desc:'5초간 감기 2배',cd:15}},
- {id:'puffer',name:'복어',zone:'산호 절벽',str:.9,sta:45,dash:.35,col:'#f0c75e',dist:24,shape:'round',
-  charm:{id:'puff',name:'부풀기',desc:'6초간 안 끊김',cd:20}},
- {id:'octo',name:'문어',zone:'어두운 협곡',str:1,sta:55,dash:.4,col:'#d0607f',dist:30,shape:'octo',
-  charm:{id:'ink',name:'먹물',desc:'3초간 멈춤',cd:14}},
- {id:'marlin',name:'청새치',zone:'심해 · 보스',str:1.3,sta:80,dash:.6,col:'#4f8fd0',dist:40,shape:'bill',
-  charm:{id:'spear',name:'창 찌르기',desc:'체력 40% 감소',cd:18}}
-];
-const BASE=[{id:'yank',name:'갈고리 당기기',desc:'거리 −4m · 텐션 +20',cd:8},
- {id:'wiggle',name:'미끼 흔들기',desc:'돌진 취소',cd:12},
- {id:'drag',name:'드랙 풀기',desc:'텐션 −30',cd:10}];
-const $=id=>document.getElementById(id);
-const cv=$('c'),ctx=cv.getContext('2d'),stage=$('stage');
-let W=0,H=0,DPR=1;
-const G={mode:'title',idx:0,D:0,Dmax:0,T:30,sta:0,fs:'pull',ft:2,slack:0,t:0,hold:false,fx:{reel:0,puff:0,ink:0},tries:0};
-let gear=BASE.map(g=>({...g,ready:0}));
-let dex=[];
-try{dex=JSON.parse(localStorage.getItem('fish-dex')||'[]');if(!Array.isArray(dex))dex=[]}catch(e){dex=[]}
-const saveDex=()=>{try{localStorage.setItem('fish-dex',JSON.stringify(dex))}catch(e){}};
-const fish=()=>FISH[G.idx];
-const rnd=(a,b)=>a+Math.random()*(b-a);
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;
- cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
-const ro=new ResizeObserver(resize);ro.observe(stage);
-
-function setState(s,dur){G.fs=s;
- const tired=G.sta<=0;
- G.ft=dur??({pull:rnd(2,3.5),tell:.9,dash:rnd(1.2,1.8),rest:tired?3.5:rnd(1.5,2.5)})[s];
- if(s==='tell')buzz(60);if(s==='dash')buzz([40,30,40]);}
-function nextState(){const f=fish();
- if(G.fs==='pull')setState(G.sta>0&&Math.random()<f.dash?'tell':'rest');
- else if(G.fs==='tell')setState('dash');
- else setState('pull');}
-
-function cast(){const f=fish();G.D=G.Dmax=f.dist;G.T=35;G.sta=f.sta;G.slack=0;G.t=0;G.fx={reel:0,puff:0,ink:0};
- gear.forEach(g=>g.ready=0);setState('pull');G.mode='fight';G.tries++;hideOv();renderGear();}
-
-function useGear(i){const g=gear[i];if(!g||G.mode!=='fight'||G.t<g.ready)return;
- const f=fish();
- switch(g.id){
-  case'yank':G.D=Math.max(0,G.D-4);G.T+=20;break;
-  case'wiggle':if(G.fs==='tell'||G.fs==='dash')setState('rest',2);else G.T=Math.max(0,G.T-8);break;
-  case'drag':G.T=Math.max(0,G.T-30);break;
-  case'school':G.fx.reel=G.t+5;break;
-  case'puff':G.fx.puff=G.t+6;break;
-  case'ink':G.fx.ink=G.t+3;setState('rest',3);break;
-  case'spear':G.sta=Math.max(0,G.sta-f.sta*.4);break;}
- g.ready=G.t+g.cd;buzz(20);}
-
-function update(dt){
- if(G.mode!=='fight')return;
- const f=fish();G.t+=dt;G.ft-=dt;if(G.ft<=0)nextState();
- const tired=G.sta<=0;
- let pull=({pull:1,tell:.8,dash:2.8,rest:.25})[G.fs]*f.str*(tired?.5:1);
- if(G.t<G.fx.ink)pull=0;
- const reelMul=(G.fs==='rest'?1.6:G.fs==='dash'?.25:1)*(G.t<G.fx.reel?2:1);
- if(G.hold){G.T+=(6+24*pull)*dt;G.D-=3.2*reelMul*dt;}
- else{const tgt=22*pull;G.T+=(tgt-G.T)*Math.min(1,dt*2.2);G.D+=1.1*pull*dt*(G.fs==='dash'?2.2:1);}
- if(G.t<G.fx.puff)G.T=Math.min(G.T,95);
- G.T=Math.max(0,G.T);
- G.sta=Math.max(0,G.sta-dt*Math.max(0,G.T-15)/35);
- if(G.T<15)G.slack+=dt;else G.slack=Math.max(0,G.slack-dt*2);
- if(G.T>=100)return fail('줄이 끊어졌다!','텐션이 빨간 구간 끝까지 올라갔어요. 돌진 신호가 보이면 손을 떼세요.');
- if(G.slack>2.5)return fail('물고기가 빠졌다','줄이 너무 오래 느슨했어요. 물고기가 쉴 때 감아 주세요.');
- if(G.D>=G.Dmax*1.5)return fail('줄이 다 풀렸다','물고기가 너무 멀리 도망갔어요.');
- if(G.D<=0)caught();}
-
-function fail(title,tip){G.mode='fail';G.hold=false;buzz(200);
- showOv(`<h2>${title}</h2><p>${tip}</p><button class="cta" data-a="cast">다시 던지기</button><button class="cta alt" data-a="title">처음으로</button>`);}
-
-function caught(){G.mode='catch';G.hold=false;buzz([30,40,80]);const f=fish();
- if(!dex.includes(f.id)){dex.push(f.id);saveDex();}renderDex();
- const last=G.idx===FISH.length-1,c=f.charm;
- const owned=gear.some(g=>g.id===c.id);
- showOv(`<h2>${f.name}를 낚았다!</h2><p>${G.tries}번째 시도 만에 성공</p>
-  <div class="charmcard"><b>${c.name}</b><p>${c.desc} · 재충전 ${c.cd}초</p></div>
-  ${owned?'<p>이미 장착한 장비예요.</p>':`<p>장착하려면 바꿀 칸을 고르세요</p><div class="slots">${gear.map((g,i)=>`<button data-a="equip" data-i="${i}">${g.name}</button>`).join('')}</div>`}
-  <button class="cta" data-a="${last?'win':'next'}">${last?'결과 보기':'더 깊이 내려가기'}</button>`);}
-
-function equip(i){gear[i]={...fish().charm,ready:0,charm:true};renderGear();
- const s=$('card').querySelector('.slots');if(s)s.outerHTML=`<p>${gear[i].name} 장착 완료</p>`;}
-
-function showTitle(){G.mode='title';G.idx=0;G.tries=0;gear=BASE.map(g=>({...g,ready:0}));renderGear();
- showOv(`<h2>심해 낚시꾼</h2><p>줄 하나로 바다 네 곳의 물고기를 낚아 올리세요.</p>
-  <ol><li>화면이나 아래 버튼을 <b>누르고 있으면 감기</b>, 떼면 줄이 풀려요.</li>
-  <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 닿으면 줄이 끊기고, 오래 느슨하면 물고기가 빠져요.</li>
-  <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요.</li>
-  <li>잡은 물고기는 새 장비가 돼요.</li></ol>
-  <button class="cta" data-a="cast">던지기</button>`);}
-
-function showOv(html){$('card').innerHTML=html;$('ov').classList.add('on');}
-function hideOv(){$('ov').classList.remove('on');}
-function renderDex(){$('dex').textContent=`도감 ${dex.length}/${FISH.length}`;}
-function renderGear(){$('gear').innerHTML=gear.map((g,i)=>`<button data-g="${i}" class="${g.charm?'charm':''}">${g.name}<small>${g.desc}</small></button>`).join('');}
-
-function hud(){const f=fish();
- $('fname').textContent=f.name;$('fzone').textContent=f.zone;
- $('dist').textContent=Math.max(0,G.D).toFixed(1);
- $('sta').style.width=(G.sta/f.sta*100)+'%';
- $('knob').style.left=Math.min(100,G.T)+'%';
- $('gauge').classList.toggle('hot',G.mode==='fight'&&(G.T>80||G.T<15));
- $('gear').querySelectorAll('button').forEach((b,i)=>{const g=gear[i];
-  b.style.setProperty('--p',G.mode==='fight'?Math.max(0,(g.ready-G.t)/g.cd):0)});
- const tl=$('tell');let txt='',cls='';
- if(G.mode==='fight'){
-  if(G.fs==='tell'){txt='꼬리를 튼다! 손을 떼세요';cls='warn'}
-  else if(G.fs==='dash'){txt='돌진 중!';cls='warn'}
-  else if(G.T<15&&G.slack>.8){txt='줄이 느슨해요! 감으세요';cls='warn'}
-  else if(G.t<G.fx.ink){txt='먹물! 물고기가 멈췄다';cls='go'}
-  else if(G.sta<=0){txt='지쳤다! 지금 감으세요';cls='go'}
-  else if(G.fs==='rest'){txt='쉬는 중, 감을 기회';cls='go'}}
- tl.textContent=txt;tl.className='tell'+(txt?' on '+cls:'');
- $('hold').classList.toggle('on',G.hold);}
-
-/* ---------- drawing: first-person view from the boat ---------- */
-const parts=[];let reelA=0;
-const splash=(x,y,n,p)=>{for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-1,1)*70*p,vy:-rnd(50,130)*p,life:rnd(.4,.8),r:rnd(1.5,3.5)*p});};
-const qp=(a,b,c,u)=>(1-u)*(1-u)*a+2*(1-u)*u*b+u*u*c;
-
-function sky(t,hY){let g=ctx.createLinearGradient(0,0,0,hY);g.addColorStop(0,'#1b3550');g.addColorStop(.7,'#d9876d');g.addColorStop(1,'#f6b98a');
- ctx.fillStyle=g;ctx.fillRect(0,0,W,hY+1);
- const sx=W*.3,sr=Math.min(W,H)*.07;ctx.fillStyle='#ffe0a8';ctx.beginPath();ctx.arc(sx,hY,sr,Math.PI,0);ctx.fill();
- ctx.fillStyle='#ffffff22';for(let i=0;i<3;i++){const cx=((i*.37+t*.004)%1.2-.1)*W,cy=hY*(.3+i*.17);
-  ctx.beginPath();ctx.ellipse(cx,cy,W*.14,7,0,0,7);ctx.fill();}
- ctx.fillStyle='#4a3a55';ctx.beginPath();ctx.moveTo(W*.6,hY);ctx.quadraticCurveTo(W*.7,hY-24,W*.79,hY-9);
- ctx.quadraticCurveTo(W*.86,hY-17,W*.96,hY);ctx.fill();
- return sx;}
-
-function sea(t,hY,sx){const z=G.idx/(FISH.length-1);
- const g=ctx.createLinearGradient(0,hY,0,H);g.addColorStop(0,'#e7a383');g.addColorStop(.1,'#3f8a92');
- g.addColorStop(.6,`hsl(192,${62-z*20}%,${24-z*8}%)`);g.addColorStop(1,'#04161f');
- ctx.fillStyle=g;ctx.fillRect(0,hY,W,H-hY);
- for(let i=0;i<40;i++){const p=((i/40)+t*.03)%1,y=hY+p*p*(H-hY),w=(4+p*30)*(.6+.4*Math.sin(t*3+i*7));
-  ctx.fillStyle=`rgba(255,220,170,${.45*(1-p)})`;ctx.fillRect(sx-w/2+Math.sin(i*13.7+t)*p*30,y,w,1+p*2);}
- ctx.strokeStyle='#ffffff1c';ctx.lineWidth=1;
- for(let i=0;i<18;i++){const p=((i/18)+t*.02)%1,y=hY+p*p*(H-hY);ctx.beginPath();
-  for(let x=0;x<=W;x+=12)ctx.lineTo(x,y+Math.sin(x*(.04-p*.03)+t*1.5+i)*(1+p*4));ctx.stroke();}}
-
-function drawFish(f,x,y,dir,t,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s*dir,s);
- ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=2/s;let mouth=[-26,0],eye=[-16,-3];
- if(f.shape==='slim'){ctx.beginPath();ctx.ellipse(0,0,26,9,0,0,7);ctx.fill();
-  ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(38,-10+Math.sin(t*12)*3);ctx.lineTo(38,10+Math.sin(t*12)*3);ctx.fill();}
- else if(f.shape==='round'){for(let i=0;i<12;i++){const a=i/12*6.28;ctx.beginPath();ctx.moveTo(Math.cos(a)*16,Math.sin(a)*16);
-   ctx.lineTo(Math.cos(a)*24,Math.sin(a)*24);ctx.stroke();}
-  ctx.beginPath();ctx.arc(0,0,18,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(28,-8);ctx.lineTo(28,8);ctx.fill();mouth=[-18,2];eye=[-9,-5];}
- else if(f.shape==='octo'){ctx.lineWidth=5;ctx.lineCap='round';
-  for(let i=0;i<6;i++){const ox=-12+i*5;ctx.beginPath();ctx.moveTo(ox,8);
-   ctx.quadraticCurveTo(ox+Math.sin(t*4+i)*10,26,ox+Math.sin(t*3+i)*6,40);ctx.stroke();}
-  ctx.beginPath();ctx.ellipse(0,-4,16,19,0,0,7);ctx.fill();mouth=[-10,-18];eye=[-6,-8];}
- else{ctx.beginPath();ctx.ellipse(0,0,40,12,0,0,7);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-38,-2);ctx.lineTo(-64,0);ctx.lineTo(-38,3);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(4,-30);ctx.lineTo(14,-10);ctx.fill();
-  ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(54,-16+Math.sin(t*10)*3);ctx.lineTo(46,0);ctx.lineTo(54,16+Math.sin(t*10)*3);ctx.fill();mouth=[-62,0];eye=[-28,-3];}
- if(col===f.col){ctx.fillStyle='#ffffff40';ctx.beginPath();ctx.ellipse(-4,-4,f.shape==='bill'?24:10,3,0,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(eye[0],eye[1],3,0,7);ctx.fill();
-  ctx.fillStyle='#021';ctx.beginPath();ctx.arc(eye[0]-1,eye[1],1.5,0,7);ctx.fill();}
- ctx.restore();return{x:x+mouth[0]*s*dir,y:y+mouth[1]*s};}
-
-function gunwale(){const y=H*.9;
- const g=ctx.createLinearGradient(0,y-12,0,H);g.addColorStop(0,'#6b4129');g.addColorStop(1,'#2a160d');
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,y);ctx.quadraticCurveTo(W/2,y-16,W,y);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
- ctx.strokeStyle='#e0a87a88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.quadraticCurveTo(W/2,y-16,W,y);ctx.stroke();}
-
-function rod(tip,dt,s){const bx=W*.9,by=H+30,cx=W*.8-(G.T/100)*W*.08,cy=(H+tip.y)/2+(G.T/100)*H*.08;
- let px=bx,py=by;ctx.lineCap='round';
- for(let i=1;i<=14;i++){const u=i/14,x=qp(bx,cx,tip.x,u),y=qp(by,cy,tip.y,u);
-  ctx.strokeStyle='#1a1f24';ctx.lineWidth=(9-7*u)*s;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
-  ctx.strokeStyle='#ffffff30';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(px-2,py);ctx.lineTo(x-2,y);ctx.stroke();px=x;py=y;}
- const rx=qp(bx,cx,tip.x,.2)-16*s,ry=qp(by,cy,tip.y,.2);
- if(G.mode==='fight')reelA+=dt*(G.hold?14:-3);
- ctx.fillStyle='#2b3a40';ctx.beginPath();ctx.arc(rx,ry,22*s,0,7);ctx.fill();
- ctx.strokeStyle='#9fb3b8';ctx.lineWidth=3*s;ctx.beginPath();ctx.arc(rx,ry,18*s,0,7);ctx.stroke();
- const hx=rx+Math.cos(reelA)*26*s,hy=ry+Math.sin(reelA)*26*s;
- ctx.strokeStyle='#cfd8da';ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(hx,hy);ctx.stroke();
- ctx.fillStyle='#3a2a22';ctx.beginPath();ctx.ellipse(hx,hy,11*s,9*s,reelA,0,7);ctx.fill();
- const gx=qp(bx,cx,tip.x,.08),gy=qp(by,cy,tip.y,.08);
- ctx.fillStyle='#3a2a22';ctx.beginPath();ctx.ellipse(gx,gy,20*s,14*s,-.9,0,7);ctx.fill();
- ctx.fillStyle='#ffffff18';ctx.beginPath();ctx.ellipse(gx-4*s,gy-4*s,10*s,5*s,-.9,0,7);ctx.fill();}
-
-let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);
- if(W&&H){
-  const t=now/1000,f=fish(),hY=H*.36,nearY=H*.84,fight=G.mode==='fight';
-  const sx=sky(t,hY);sea(t,hY,sx);
-  const S=Math.max(.8,Math.min(1.5,W/360)),zr=3/(Math.max(0,G.D)+3),s=(.3+1.5*zr)*S*(f.shape==='bill'?1.1:1);
-  const fy=hY+(nearY-hY)*zr;
-  const wx=Math.sin(t*.8)*.55+(fight&&G.fs==='dash'?Math.sin(t*2.2)*.4:0);
-  const fx=W*.5+wx*W*(.18+.32*zr)+(fight&&G.fs==='tell'?Math.sin(t*60)*2:0);
-  const dir=Math.cos(t*.8)>0?-1:1;
-  ctx.save();ctx.globalAlpha=.5;drawFish(f,fx,fy+4*s,dir,t,s,'#03222b');
-  ctx.globalAlpha=Math.min(.95,zr*1.3);const m=drawFish(f,fx,fy+4*s,dir,t,s,f.col);ctx.restore();
-  for(let k=0;k<3;k++){const r=(t*.8+k/3)%1;ctx.strokeStyle=`rgba(255,255,255,${(1-r)*(.2+.3*zr)})`;ctx.lineWidth=1.2;
-   ctx.beginPath();ctx.ellipse(m.x,m.y,(6+r*34)*s,(2+r*10)*s,0,0,7);ctx.stroke();}
-  if(fight&&G.fs==='tell'&&Math.random()<.35)splash(fx,fy,1,s*.7);
-  if(fight&&G.fs==='dash')splash(fx,fy,2,s);
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-   if(p.life<=0){parts.splice(i,1);continue;}ctx.fillStyle=`rgba(255,255,255,${Math.min(1,p.life*1.6)})`;
-   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
-  gunwale();
-  const k=Math.min(100,G.T)/100,tip={x:W*.6+(fx-W*.6)*.3,y:hY-H*.1+k*H*.1};
-  const hot=G.T>80,jit=hot?(Math.random()-.5)*(G.T-80)/2:0,sag=(1-k)*70;
-  ctx.strokeStyle=hot?'#ff6a4d':`rgba(234,246,244,${.6+k*.35})`;ctx.lineWidth=hot?2.2:1.4;
-  ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.quadraticCurveTo((tip.x+m.x)/2+jit,(tip.y+m.y)/2+sag+jit,m.x,m.y);ctx.stroke();
-  rod(tip,dt,S);
-  if(fight&&G.fs==='tell'){ctx.fillStyle='#ff6a4d';ctx.font=`${Math.max(22,40*s)}px Jua`;ctx.textAlign='center';ctx.fillText('!',fx,fy-Math.max(18,30*s));}
- }
- hud();
- requestAnimationFrame(frame);}
-
-/* ---------- input ---------- */
-const down=e=>{if(G.mode!=='fight')return;if(e.target.closest('.gear,.ov'))return;G.hold=true;e.preventDefault();};
-const up=()=>{G.hold=false;};
-stage.addEventListener('pointerdown',down);$('hold').addEventListener('pointerdown',down);
-['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,up));
-$('hold').addEventListener('pointerleave',up);
-window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('keydown',e=>{if(e.code==='Space'){if(G.mode==='fight')G.hold=true;e.preventDefault();}
- if(['Digit1','Digit2','Digit3'].includes(e.code))useGear(+e.code.slice(-1)-1);});
-window.addEventListener('keyup',e=>{if(e.code==='Space')G.hold=false;});
-$('gear').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g]');if(b){e.preventDefault();useGear(+b.dataset.g);}});
-$('card').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='cast')cast();
- else if(a==='title')showTitle();
- else if(a==='equip')equip(+b.dataset.i);
- else if(a==='next'){G.idx++;G.tries=0;cast();}
- else if(a==='win')showOv(`<h2>모든 바다를 정복!</h2><p>청새치까지 낚아 올렸어요. 도감 ${dex.length}/${FISH.length}</p><button class="cta" data-a="title">처음부터 다시</button>`);
- else if(a==='resume'){G.mode='fight';hideOv();}});
-function pause(){if(G.mode!=='fight')return;G.mode='paused';G.hold=false;
- showOv(`<h2>일시정지</h2><p>${fish().name} · 남은 거리 ${G.D.toFixed(1)}m</p><button class="cta" data-a="resume">계속하기</button><button class="cta alt" data-a="title">처음으로</button>`);}
-$('pause').addEventListener('click',pause);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-
-renderDex();showTitle();resize();requestAnimationFrame(frame);
-}
-</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
