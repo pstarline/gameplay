@@ -5,6 +5,7 @@
 // Skill levels (starter gear only: 갈고리 / 미끼 흔들기 / 드랙 풀기):
 //   novice  250 ms reaction, notices 65% of telegraphs, cancels 30% of the noticed ones,
 //           pushes the needle to the band edge with ±6 noise, no 갈고리
+//   blind   diagnostic: novice timing, ignores every telegraph and all gear
 //   decent  120 ms reaction, notices 92%, cancels 60%, keeps 3 under the band edge
 //   expert   60 ms reaction, notices all, cancels 90%, uses 갈고리 in rests
 
@@ -15,6 +16,8 @@ export const SKILLS = {
   novice: { react: 0.25, notice: 0.65, wiggle: 0.3, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 92, yank: false },
   decent: { react: 0.12, notice: 0.92, wiggle: 0.6, hiOff: -3, noise: 3, hyst: 6, guard: 4, dragAt: 88, yank: true },
   expert: { react: 0.06, notice: 1.0, wiggle: 0.9, hiOff: -2, noise: 1, hyst: 4, guard: 5, dragAt: 86, yank: true },
+  // diagnostic: watches only the needle (novice timing), never reads a telegraph, never taps gear
+  blind: { react: 0.25, notice: 0, wiggle: 0, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 999, yank: false },
   idle: null, // never holds, never taps: used for the "letting go never snaps" check
 };
 

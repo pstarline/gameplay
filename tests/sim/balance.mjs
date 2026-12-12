@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import { FISH, ZONES } from '../../src/data/fish.js';
 import { createFight, update, tolerance, slackLimit, SNAP_AT } from '../../src/js/fight.js';
+import { createRun, rollSpots, zonePool, isRarePlus } from '../../src/js/run.js';
 import { playFight, checkLog, SKILLS, DT } from './bot.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -36,14 +37,14 @@ let maxFight = { t: 0 };
 const t0 = Date.now();
 for (const fish of FISH) {
   const zone = zoneOf(fish.zone);
-  for (const skill of [...PLAY, 'idle']) {
+  for (const skill of [...PLAY, 'blind', 'idle']) {
     const s = { n: 0, caught: 0, snap: 0, slack: 0, line: 0, timeout: 0, times: [], all: [] };
-    const runs = skill === 'idle' ? 5 : N;
+    const runs = skill === 'idle' ? 5 : skill === 'blind' ? Math.ceil(N / 2) : N;
     for (let i = 0; i < runs; i++) {
       const r = playFight(fish, zone, skill);
       s.n++; s[r.result]++; s.all.push(r.t);
       if (r.result === 'caught') s.times.push(r.t);
-      if (skill !== 'idle' && r.t > maxFight.t) maxFight = { t: r.t, fish: fish.id, skill, result: r.result };
+      if (PLAY.includes(skill) && r.t > maxFight.t) maxFight = { t: r.t, fish: fish.id, skill, result: r.result };
       for (const m of checkLog(fish, fish.zone, r)) bad('rhythm', `${fish.id} (${skill}): ${m}`);
     }
     if (skill === 'idle' && s.snap) bad('let-go', `${fish.id}: ${s.snap}/${s.n} snaps with the hand off the reel`);
@@ -106,6 +107,19 @@ for (const z of ZONES) {
 { const f = FISH[0]; const F = createFight(f, null, { zone: zoneOf(f.zone), distMul: 0.5 });
   if (Math.abs(F.D - f.stats.dist / 2) > 1e-9) bad('repeat', `distMul 0.5 gives D=${F.D}, want ${f.stats.dist / 2}`); }
 
+// rare pity (#7): after 6 casts without rare+, the 7th offer must hold an UNCAUGHT rare+
+for (const z of ZONES) {
+  const rares = zonePool(z.id).filter(isRarePlus);
+  if (rares.length < 2) continue;
+  const caught = rares[0].id, isCaught = id => id === caught;
+  let missing = 0, tries = 400;
+  for (let i = 0; i < tries; i++) {
+    const spots = rollSpots(createRun(z.id, { active: [], passive: [] }), Math.random, { pity: 6, isCaught });
+    if (!spots.some(s => isRarePlus(s.fish) && !isCaught(s.fish.id))) missing++;
+  }
+  if (missing) bad('pity', `zone ${z.id}: with ${caught} already caught, ${missing}/${tries} pity offers had no uncaught rare+ (a caught rare spot blocks the pity spot)`);
+}
+
 // ---------------- 3. report ----------------
 const out = [];
 const row = cells => out.push('| ' + cells.join(' | ') + ' |');
@@ -144,6 +158,11 @@ for (const f of FISH) {
 // pacing targets: regular fish 25-45 s, zones 1-3 decent mean <= 45 s
 const reg13 = agg(FISH.filter(f => f.zone <= 3 && !f.boss), 'decent');
 const mean13 = reg13.times.reduce((a, b) => a + b, 0) / Math.max(1, reg13.times.length);
+out.push('', '## 진단: 예고·장비 무시 봇(blind, novice 반응) 승률', '');
+row(['존', ...ZONES.map(z => z.id)]); row(Array(11).fill('---'));
+row(['일반', ...ZONES.map(z => { const a = agg(FISH.filter(f => f.zone === z.id && !f.boss), 'blind'); return `${pct(a.caught, a.n)}%`; })]);
+row(['보스', ...ZONES.map(z => { const a = agg(FISH.filter(f => f.zone === z.id && f.boss), 'blind'); return `${pct(a.caught, a.n)}%`; })]);
+row(['끊김', ...ZONES.map(z => agg(FISH.filter(f => f.zone === z.id), 'blind').snap)]);
 out.push('', '## 이상치', '', ...(outl.length ? outl.map(s => '- ' + s) : ['- 없음']));
 out.push('', '## 판 길이', '',
   `- 존 1–3 일반 물고기 decent 평균 포획 시간 ${f1(mean13)}초 (기준 ≤ 45초: ${mean13 <= 45 ? '통과' : '실패'})`,
@@ -157,7 +176,8 @@ out.push('', '## 수용 기준 검사', '',
   `- 손을 놓기만 하면 안 끊김(idle 봇 5판씩): ${violations.filter(v => v.startsWith('[let-go]')).length}건`,
   `- 느슨 2.5초(+유예) 실패: ${violations.filter(v => v.startsWith('[slack]')).length}건`,
   `- 존 구간/예고/유예 값: ${violations.filter(v => /^\[(band|tell|grace)\]/.test(v)).length}건`,
-  `- 반복 포획 거리 절반: ${violations.filter(v => v.startsWith('[repeat]')).length}건`);
+  `- 반복 포획 거리 절반: ${violations.filter(v => v.startsWith('[repeat]')).length}건`,
+  `- 희귀어 천장(7번째에 미포획 희귀어): ${violations.filter(v => v.startsWith('[pity]')).length}건`);
 if (violations.length) out.push('', '### 위반 목록 (최대 40개)', '', ...violations.slice(0, 40).map(v => '- ' + v));
 out.push('', `_${FISH.length}마리 × ${PLAY.length}봇 × ${N}판, seed ${SEED}, dt ${DT.toFixed(4)}s, ${simSec.toFixed(1)}초 소요_`);
 console.log(out.join('\n'));
