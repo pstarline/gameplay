@@ -125,7 +125,10 @@ export function createBuffEngine(loadout, opts = {}) {
       }
       case 'cancelDash':
         // prototype 'wiggle': stops a telegraph or dash; otherwise eases tension a little
-        if (F.fs === 'tell' || F.fs === 'dash') { F.chain = 0; setState(F, 'rest', n(e.rest, 2)); }
+        if (F.fs === 'tell' || F.fs === 'dash') {
+          // never shorter than the zone's guaranteed post-dash rest (zones 1-3: 1.2 s)
+          F.chain = 0; setState(F, 'rest', Math.max(n(e.rest, 2), (F.tol && F.tol.restAfterDash) || 0));
+        }
         else F.T = Math.max(0, F.T - 8);
         break;
       case 'staminaHit': F.sta = Math.max(0, F.sta - clamp(n(e.pct, 0), 0, 1) * F.staMax); break;
