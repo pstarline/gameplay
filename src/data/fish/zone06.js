@@ -98,6 +98,7 @@ export const ZONE06 = [
     id: 'frost-fang', name: '서리이빨', zone: 6, rarity: 'legendary', boss: true,
     stats: { str: 1.2, sta: 56, dash: 0.42, dist: 70 },
     behavior: { special: 'enrage', dashPull: 3.1,
+      gimmick: { id: 'freeze', first: 7, phases: [{ at: 1, every: [11, 14] }, { at: 0.5, every: [8, 10] }] },
       preview: '서리이빨은 체력이 30% 아래로 떨어지면 성이 나서 더 자주, 더 세게 돈다.' },
     buff: { id: 'frost-breath', name: '서리 숨결', desc: '6초힘-60%·체력-35%', type: 'active', cd: 14,
       effects: [{ kind: 'slow', mul: 0.4, dur: 6 }, { kind: 'staminaHit', pct: 0.35 }] },

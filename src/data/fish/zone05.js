@@ -96,6 +96,7 @@ export const ZONE05 = [
     id: 'night-net', name: '밤그물', zone: 5, rarity: 'legendary', boss: true,
     stats: { str: 1.1, sta: 52, dash: 0.33, dist: 70 },
     behavior: { special: 'double',
+      gimmick: { id: 'ink', first: 7, phases: [{ at: 1, every: [13, 16] }, { at: 0.5, every: [10, 12] }] },
       preview: '밤그물은 두 번 연달아 덮친다. 가짜 예고는 없으니 두 번째까지 손을 떼자!' },
     buff: { id: 'ink-curtain', name: '먹물 장막', desc: '4초간 멈춤·텐션 -20', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 4 }, { kind: 'tensionDrop', amount: 20 }] },

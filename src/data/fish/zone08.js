@@ -99,6 +99,7 @@ export const ZONE08 = [
     id: 'moon-halo', name: '달무리', zone: 8, rarity: 'legendary', boss: true,
     stats: { str: 1.3, sta: 63, dash: 0.43, dist: 70 },
     behavior: { special: 'feint',
+      gimmick: { id: 'hypno', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.66, every: [10, 12] }, { at: 0.33, every: [8, 10] }] },
       preview: '달무리의 예고 셋 중 하나는 가짜다. 예고 뒤에 쉬면 바로 감자!' },
     buff: { id: 'moon-lullaby', name: '달빛 자장가', desc: '6초 안끊김·감기1.5배', type: 'active', cd: 12,
       effects: [{ kind: 'noSnap', dur: 6 }, { kind: 'reelBoost', mul: 1.5, dur: 6 }] },

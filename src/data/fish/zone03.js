@@ -96,6 +96,7 @@ export const ZONE03 = [
     id: 'coral-helm', name: '산호투구', zone: 3, rarity: 'legendary', boss: true,
     stats: { str: 1, sta: 44, dash: 0.36, dist: 70 },
     behavior: { special: 'dive', dashPull: 3.6,
+      gimmick: { id: 'ram', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
       preview: '산호투구의 돌진은 유난히 무겁다. 꼬리를 틀면 바로 손을 떼자!' },
     buff: { id: 'helm-bash', name: '투구 박치기', desc: '체력 -30%·거리 -4m', type: 'active', cd: 13,
       effects: [{ kind: 'staminaHit', pct: 0.3 }, { kind: 'pullIn', m: 4, tension: 0 }] },

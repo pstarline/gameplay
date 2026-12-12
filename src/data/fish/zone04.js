@@ -96,6 +96,7 @@ export const ZONE04 = [
     id: 'anchor-lantern', name: '닻초롱', zone: 4, rarity: 'legendary', boss: true,
     stats: { str: 0.98, sta: 49, dash: 0.33, dist: 70 },
     behavior: { special: 'fakeRest', tell: 1.4, dashPull: 4.2,
+      gimmick: { id: 'decoy', first: 6, phases: [{ at: 1, every: [10, 13] }, { at: 0.5, every: [8, 10] }] },
       preview: '닻초롱은 오래 뜸을 들인 뒤 거대하게 돌진한다. 긴 예고를 끝까지 참자!' },
     buff: { id: 'lantern-light', name: '초롱 불빛', desc: '예고+0.35초·운+7%', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.35 }, { kind: 'luck', pct: 0.07 }] },

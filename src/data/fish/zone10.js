@@ -99,6 +99,9 @@ export const ZONE10 = [
     id: 'nine-fin', name: '아홉지느러미', zone: 10, rarity: 'legendary', boss: true,
     stats: { str: 1.35, sta: 72, dash: 0.42, dist: 70 },
     behavior: { special: 'enrage', rest: 0.8,
+      gimmick: { id: 'remix', first: 6, phases: [
+        { at: 1, ids: ['kelp', 'ram'], every: [10, 12] }, { at: 0.66, ids: ['freeze', 'heat'], every: [9, 11] },
+        { at: 0.33, ids: ['hypno', 'ink'], every: [8, 10] }] },
       preview: '아홉지느러미는 체력이 30% 아래로 떨어지면 깨어나 더 자주, 더 세게 몰아친다.' },
     buff: { id: 'sovereign-roar', name: '왕의 호령', desc: '체력-40%·3초 멈춤', type: 'active', cd: 13,
       effects: [{ kind: 'staminaHit', pct: 0.4 }, { kind: 'freeze', dur: 3 }] },

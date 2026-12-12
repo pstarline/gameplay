@@ -3,6 +3,7 @@
 
 import { EFFECTS } from '../data/schema.js';
 import { setState, NO_MODS } from './fight.js';
+import { cancelGim } from './gimmicks.js';
 
 export const ACTIVE_SLOTS = 3;
 export const PASSIVE_SLOTS = 2;
@@ -124,7 +125,9 @@ export function createBuffEngine(loadout, opts = {}) {
         break;
       }
       case 'cancelDash':
-        // prototype 'wiggle': stops a telegraph or dash; otherwise eases tension a little
+        // prototype 'wiggle': stops a telegraph or dash (or a cancellable boss gimmick,
+        // e.g. 별삼킴's black hole); otherwise eases tension a little
+        if (cancelGim(F, setState)) break;
         if (F.fs === 'tell' || F.fs === 'dash') {
           // never shorter than the zone's guaranteed post-dash rest (zones 1-3: 1.2 s)
           F.chain = 0; setState(F, 'rest', Math.max(n(e.rest, 2), (F.tol && F.tol.restAfterDash) || 0));

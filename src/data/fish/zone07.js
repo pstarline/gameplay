@@ -98,6 +98,7 @@ export const ZONE07 = [
     id: 'lava-tortoise', name: '불등거북', zone: 7, rarity: 'legendary', boss: true,
     stats: { str: 1.25, sta: 60, dash: 0.37, dist: 70 },
     behavior: { special: 'enrage', rest: 0.6,
+      gimmick: { id: 'heat', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
       preview: '불등거북은 거의 쉬지 않는다. 짧은 휴식마다 재빨리 감자!' },
     buff: { id: 'lava-shell', name: '용암 껍질', desc: '텐션-22%·줄+18%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.78 }, { kind: 'lineLength', mul: 1.18 }] },

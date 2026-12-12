@@ -98,6 +98,7 @@ export const ZONE09 = [
     id: 'star-swallower', name: '별삼킴', zone: 9, rarity: 'legendary', boss: true,
     stats: { str: 1.35, sta: 68, dash: 0.4, dist: 70 },
     behavior: { special: 'double', rest: 0.75,
+      gimmick: { id: 'blackhole', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.66, every: [10, 12] }, { at: 0.33, every: [8, 10] }] },
       preview: '별삼킴은 두 번 연달아 돌진한다. 두 번째 예고가 끝날 때까지 손을 떼자.' },
     buff: { id: 'black-hole', name: '블랙홀', desc: '거리 -8m·텐션 +20', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 8, tension: 20 }] },

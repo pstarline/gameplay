@@ -95,6 +95,7 @@ export const ZONE02 = [
     id: 'kelp-beard-king', name: '미역수염왕', zone: 2, rarity: 'legendary', boss: true,
     stats: { str: 0.9, sta: 40, dash: 0.5, dist: 70 },
     behavior: { special: 'zigzag', rest: 1.5,
+      gimmick: { id: 'kelp', first: 6, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
       preview: '미역수염왕은 거의 매번 꼬리를 튼다. 대신 쉴 때는 아주 오래 쉰다.' },
     buff: { id: 'beard-net', name: '수염 그물', desc: '쉴때감기+50% 유예+1초', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.5 }, { kind: 'slackGrace', sec: 1 }] },

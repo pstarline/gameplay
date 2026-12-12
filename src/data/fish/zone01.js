@@ -90,6 +90,7 @@ export const ZONE01 = [
     id: 'sunset-wing', name: '노을날개', zone: 1, rarity: 'legendary', boss: true,
     stats: { str: 0.9, sta: 37, dash: 0.3, dist: 70 },
     behavior: { special: 'double',
+      gimmick: { id: 'leap', first: 6, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
       preview: '노을날개는 두 번 연달아 돌진한다. 두 번째 예고까지 손을 떼자!' },
     buff: { id: 'sunset-glide', name: '노을 활공', desc: '돌진취소·3초 감기2배', type: 'active', cd: 12,
       effects: [{ kind: 'cancelDash', rest: 3 }, { kind: 'reelBoost', mul: 2, dur: 3 }] },
