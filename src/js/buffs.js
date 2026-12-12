@@ -75,12 +75,22 @@ export function passiveMods(loadout) {
   return p;
 }
 
+/** Every buff that can appear: starters plus each fish's buff, by id. */
+export function buffIndex(fish) {
+  const m = new Map(STARTER_ACTIVES.map(b => [b.id, b]));
+  for (const f of fish) if (f.buff && f.buff.id && !m.has(f.buff.id)) m.set(f.buff.id, f.buff);
+  return m;
+}
+
 /**
  * Per-fight engine. Pass it to createFight(fish, engine); the fight calls
  * engine.mods(F) every tick. The UI calls use(i, F) and cooldown(i, F.t).
+ * opts.cdMul scales cooldowns (zone collection bonus: 0.9).
  */
-export function createBuffEngine(loadout) {
+export function createBuffEngine(loadout, opts = {}) {
   const P = passiveMods(loadout);
+  const cdMul = clamp(n(opts.cdMul, 1), 0.5, 1.5);
+  const cdOf = b => clamp(n(b.cd, 10), 0, 60) * cdMul;
   const ready = new Array(ACTIVE_SLOTS).fill(0);
   const timed = { reelBoost: null, noSnap: 0, freeze: 0, slow: null };
 
@@ -126,19 +136,20 @@ export function createBuffEngine(loadout) {
   return {
     loadout,
     passive: P,
+    cdMul,
     mods,
     /** 0 = ready, 1 = just used. */
     cooldown(i, t) {
       const b = loadout.active[i];
       if (!b || !b.cd) return 0;
-      return clamp((ready[i] - t) / b.cd, 0, 1);
+      return clamp((ready[i] - t) / cdOf(b), 0, 1);
     },
     /** Uses active slot i during a fight. Returns true if it fired. */
     use(i, F) {
       const b = loadout.active[i];
       if (!b || !F || F.result || F.t < ready[i]) return false;
       for (const e of effectsOf(b)) apply(e, F);
-      ready[i] = F.t + clamp(n(b.cd, 10), 0, 60);
+      ready[i] = F.t + cdOf(b);
       return true;
     },
     /** Remaining seconds of timed effects, for HUD hints. */

@@ -5,26 +5,46 @@
 import { esc, iconHTML } from './ui.js';
 import {
   zoneInfo, zoneHasFish, zoneBoss, RARITY_LABEL, SIZE_LABEL, ENCOUNTERS, SPARE_LINES,
-  isBossEncounter, deepestReached,
+  isBossEncounter, deepestReached, PITY_AT,
 } from './run.js';
 import { isEquipped } from './buffs.js';
 
 const rarTag = f => `<span class="rar ${esc(f.rarity)}">${esc(RARITY_LABEL[f.rarity] || f.rarity)}</span>`;
 const sec1 = s => (Math.round(s * 10) / 10).toFixed(1);
+const date = ms => { const d = new Date(ms); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
 
-export function harbourHTML({ caught, total, deepest, zones }) {
+const SPECIAL_HINT = {
+  double: '두 번 연달아 돌진한다', feint: '꼬리를 틀어도 쉬는 척할 때가 있다',
+  enrage: '지칠수록 더 사나워진다', zigzag: '좌우로 흔들며 텐션을 튀긴다',
+  dive: '깊이 잠수해 거리를 벌린다. 감아야 한다', fakeRest: '쉬다가 움찔하면 곧 당긴다',
+};
+
+/** One-line behaviour hint for the log (from data, never hard-coded per fish). */
+export function fishHint(f) {
+  const sp = f.behavior && f.behavior.special;
+  if (SPECIAL_HINT[sp]) return SPECIAL_HINT[sp];
+  if (f.stats.dash >= 0.45) return '자주 꼬리를 틀어 돌진한다';
+  if (f.stats.sta >= 80) return '오래 버틴다. 쉬는 틈을 노리자';
+  if (f.stats.str >= 1.2) return '당기는 힘이 세다';
+  return '쉬는 틈에 감으면 어렵지 않다';
+}
+
+export function harbourHTML({ caught, total, deepest, zones, saved }) {
   const z = zoneInfo(deepest, zones);
+  const resume = saved
+    ? `<button class="cta" type="button" data-a="resume-run" data-focus>이어하기</button>
+       <p class="sub">${esc(zoneInfo(saved.zone, zones).name)} · 여분 줄 ${esc(saved.lines)}개 · 낚은 물고기 ${esc((saved.catches || []).length)}마리</p>` : '';
   return `<h2>심해 낚시꾼</h2>
   <p>항구에서 출항해 바다 깊은 곳의 주인을 낚아 올리세요.</p>
   <ol>
     <li>화면이나 아래 버튼을 <b>누르고 있으면 감기</b>, 떼면 줄이 풀려요.</li>
-    <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 닿으면 끊기고, 오래 느슨하면 빠져요.</li>
+    <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 오래 닿으면 끊기고, 오래 느슨하면 빠져요.</li>
     <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요.</li>
     <li>구역마다 낚시터 ${ENCOUNTERS}곳과 보스. 여분 줄 ${SPARE_LINES}개가 다 떨어지면 귀환해요.</li>
-    <li>잡은 물고기는 장비가 돼요. 1·2·3 키로도 쓸 수 있어요.</li>
   </ol>
   <p class="sub">도감 ${esc(caught)}/${esc(total)} · 가장 깊이: ${esc(z.name)}</p>
-  <button class="cta" type="button" data-a="start" data-focus>출항하기</button>
+  ${resume}
+  <button class="cta${saved ? ' alt' : ''}" type="button" data-a="start"${saved ? '' : ' data-focus'}>${saved ? '새로 출항하기' : '출항하기'}</button>
   <button class="cta alt" type="button" data-a="log">물고기 도감</button>`;
 }
 
@@ -43,21 +63,29 @@ export function zonesHTML({ zones, unlocked, store, fish }) {
   <button class="cta alt" type="button" data-a="harbour">항구로</button>`;
 }
 
-export function spotsHTML(run) {
+export function spotsHTML({ run, pity, bonus }) {
   const z = zoneInfo(run.zone);
   const boss = isBossEncounter(run);
   const spots = run.spots || [];
   const cards = spots.map((s, i) => `<button class="spot${s.boss ? ' boss' : ''}" type="button" data-a="spot" data-i="${i}"${i === 0 ? ' data-focus' : ''}>
       ${s.sparkle ? '<span class="spark" aria-label="반짝임">✦</span>' : ''}
-      <span>${s.boss ? '보스의 둥지' : `낚시터 ${i + 1}`}</span>
+      <span>${s.boss ? esc(s.fish.name) : `낚시터 ${i + 1}`}</span>
       <span class="sil ${esc(s.size)}"></span>
       <small>${esc(SIZE_LABEL[s.size])}${s.sparkle ? '<br>물결이 반짝인다' : '<br>잔잔한 물결'}</small>
     </button>`).join('');
+  const preview = boss && spots[0] && spots[0].fish.behavior && spots[0].fish.behavior.preview;
+  const notes = [];
+  if (z.newRule && run.encounter === 0 && !boss) notes.push(`이 바다: ${esc(z.newRule)}`);
+  if (spots.some(s => s.pity)) notes.push('희귀한 기척이 느껴진다! (반짝이는 곳)');
+  else if (!boss && pity > 0) notes.push(`희귀어 천장 ${esc(pity)}/${PITY_AT}`);
+  if (bonus.cdMul < 1) notes.push('도감 보너스: 장비 재충전 −10%');
+  if (boss && bonus.tell > 0) notes.push('도감 보너스: 보스 예고 +0.2초');
   return `<h2>${boss ? '보스 출현!' : esc(z.name)}</h2>
   <p class="sub">${esc(z.name)} · ${esc(z.depthLabel)} · ${boss ? '마지막 낚시터' : `${run.encounter + 1}/${ENCOUNTERS}번째 낚시터`}</p>
-  <p>${boss ? '거대한 그림자가 다가온다. 준비되면 던지세요.' : '어느 쪽에 던질까요? 그림자 크기와 반짝임을 보세요.'}</p>
+  <p>${boss ? (preview ? `<b>${esc(preview)}</b>` : '거대한 그림자가 다가온다.') : '어느 쪽에 던질까요? 그림자 크기와 반짝임을 보세요.'}</p>
   <div class="spots${spots.length === 1 ? ' one' : ''}">${cards}</div>
-  <p class="sub">여분 줄 ${esc(run.lines)}개</p>
+  ${notes.map(n => `<p class="sub">${n}</p>`).join('')}
+  <p class="sub">여분 줄 ${esc(run.lines)}개${boss ? ' · 보스에게 처음 지면 한 번 더 도전' : ''}</p>
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
@@ -66,7 +94,7 @@ function buffCard(b) {
   return `<div class="buffcard ${esc(b.type)}"><b>${esc(b.name)}</b><p>${esc(b.desc)}</p><p>${kind}</p></div>`;
 }
 
-export function catchHTML({ fish, sec, tries, first, info, loadout, equippedSlot, runOver }) {
+export function catchHTML({ fish, sec, size, tries, first, info, loadout, equippedSlot, runOver }) {
   const b = fish.buff;
   const group = b.type === 'passive' ? loadout.passive : loadout.active;
   let equip = '';
@@ -83,37 +111,56 @@ export function catchHTML({ fish, sec, tries, first, info, loadout, equippedSlot
   return `<h2>${esc(fish.name)} 낚음!</h2>
   <p>${rarTag(fish)}${first ? ' <span class="rar legendary">첫 포획</span>' : ''}</p>
   ${iconHTML(fish, 192, 112, false, 'bigicon')}
-  <p class="sub">${sec1(sec)}초 · ${esc(tries)}번째 시도</p>
+  <p class="sub">${esc(size)}cm · ${sec1(sec)}초 · ${esc(tries)}번째 시도 · 도감에 저장됨</p>
   ${bossLine}
   ${buffCard(b)}
   ${equip}
   <button class="cta" type="button" data-a="next">${nextLabel}</button>`;
 }
 
-const FAIL = {
-  snap: ['줄이 끊어졌다!', '텐션이 빨간 구간 끝까지 올라갔어요. 돌진 신호가 보이면 손을 떼세요.'],
-  slack: ['물고기가 빠졌다', '줄이 너무 오래 느슨했어요. 물고기가 쉴 때 감아 주세요.'],
-  line: ['줄이 다 풀렸다', '물고기가 너무 멀리 도망갔어요. 쉬는 틈에 거리를 줄이세요.'],
-};
+/** First line of the fail screen: the exact cause with this fight's numbers. */
+export function failCause(e) {
+  if (e.reason === 'snap') {
+    const how = e.dashHold > 0.05 ? `돌진 중에 ${sec1(e.dashHold)}초 동안 감았어요` : `${sec1(e.holdRun)}초 동안 쉬지 않고 감았어요`;
+    return ['줄이 끊어졌다!', `${how}. 텐션이 끝까지 오르면 바로 손을 떼세요.`];
+  }
+  if (e.reason === 'slack') {
+    return ['물고기가 빠졌다', `텐션 ${Math.round(e.lo)} 아래로 ${sec1(e.slack)}초 동안 느슨했어요. 쉬는 틈에 감아 주세요.`];
+  }
+  return ['줄이 다 풀렸다', `물고기가 ${e.D.toFixed(1)}m까지 도망갔어요 (한계 ${e.limit.toFixed(0)}m). 돌진이 끝나면 바로 감으세요.`];
+}
 
-export function failHTML({ reason, run, fish }) {
-  const [title, tip] = FAIL[reason] || FAIL.snap;
+export function failHTML({ end, outcome, run, fish }) {
+  const [title, cause] = failCause(end);
+  const left = Math.max(0, end.D).toFixed(1);
+  let buttons, note;
+  if (outcome === 'rescue') {
+    note = `거의 잡았어요! 남은 거리 ${left}m. 지친 상태(체력 70%)로 한 번 더 도전할 수 있어요.`;
+    buttons = '<button class="cta" type="button" data-a="rescue" data-focus>한 번 더!</button>';
+  } else if (outcome === 'bossRetry') {
+    note = '보스에게는 한 번 더 도전할 수 있어요. 장비는 그대로예요. 다시 지면 귀환합니다.';
+    buttons = '<button class="cta" type="button" data-a="retry" data-focus>재도전</button>';
+  } else {
+    note = `여분 줄 1개를 썼어요. 남은 여분 줄 ${esc(run.lines)}개.`;
+    buttons = '<button class="cta" type="button" data-a="retry" data-focus>다시 던지기</button>';
+  }
   return `<h2>${title}</h2>
-  <p>${tip}</p>
-  <p class="sub">${esc(fish.name)} · 여분 줄 ${esc(run.lines)}개 남음</p>
-  <button class="cta" type="button" data-a="retry" data-focus>다시 던지기</button>
+  <p><b>${cause}</b></p>
+  <p class="sub">${esc(fish.name)} · ${note}</p>
+  ${buttons}
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
 export function pauseHTML({ F }) {
   return `<h2>일시정지</h2>
-  <p>${esc(F.fish.name)} · 남은 거리 ${esc(Math.max(0, F.D).toFixed(1))}m</p>
+  <p>${esc(F.fish.name)} · 남은 거리 ${esc(Math.max(0, F.D).toFixed(1))}m · 텐션 ${esc(Math.round(F.T))}</p>
+  <p class="sub">계속하면 3초 뒤에 다시 시작해요. 그동안 물고기도 멈춰 있어요.</p>
   <button class="cta" type="button" data-a="resume" data-focus>계속하기</button>
   <button class="cta alt" type="button" data-a="log">물고기 도감</button>
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
-const SUMMARY_TITLE = { lines: '여분 줄이 떨어졌다', giveup: '항구로 귀환', complete: '탐사 완료!' };
+const SUMMARY_TITLE = { lines: '여분 줄이 떨어졌다', boss: '보스에게 졌다', giveup: '항구로 귀환', complete: '탐사 완료!' };
 
 export function summaryHTML({ run, reason, byId }) {
   const names = run.catches.map(c => byId.get(c.id)).filter(Boolean);
@@ -130,23 +177,36 @@ export function summaryHTML({ run, reason, byId }) {
   <button class="cta" type="button" data-a="harbour" data-focus>항구로</button>`;
 }
 
+function logItem(f, store) {
+  const e = store.entry(f.id);
+  const boss = f.boss ? ' boss' : '';
+  if (e) {
+    const bits = [`×${esc(e.count)}`];
+    if (e.bestSec) bits.push(`최고 ${esc(sec1(e.bestSec))}초`);
+    const meta = [];
+    if (e.firstAt) meta.push(date(e.firstAt));
+    if (e.maxSize) meta.push(`최대 ${esc(e.maxSize)}cm`);
+    if (e.firstTry) meta.push(`${esc(e.firstTry)}번째 시도`);
+    return `<div class="logitem${boss}" title="${esc(f.lore)}">${iconHTML(f, 64, 40, false)}<b>${esc(f.name)}</b>
+      ${bits.join(' · ')}<br><span class="sub">${meta.join(' · ')}</span></div>`;
+  }
+  if (store.isSeen(f.id)) {
+    return `<div class="logitem seen${boss}">${iconHTML(f, 64, 40, true)}<b>${esc(f.name)} <span class="sub">목격</span></b>
+      <span class="sub">${esc(fishHint(f))}</span></div>`;
+  }
+  return `<div class="logitem unk${boss}">${iconHTML(f, 64, 40, true)}<b>???</b><span class="sub">${f.boss ? '보스' : esc(RARITY_LABEL[f.rarity] || '')}</span></div>`;
+}
+
 export function logHTML({ fish, zones, store }) {
   const caught = fish.filter(f => store.isCaught(f.id)).length;
   const sections = zones.filter(z => zoneHasFish(z.id, fish)).map(z => {
     const inZone = fish.filter(f => f.zone === z.id).sort((a, b) => (a.boss - b.boss));
     const got = inZone.filter(f => store.isCaught(f.id)).length;
-    const items = inZone.map(f => {
-      const e = store.entry(f.id);
-      const cls = `logitem${f.boss ? ' boss' : ''}${e ? '' : ' unk'}`;
-      if (!e) return `<div class="${cls}">${iconHTML(f, 64, 40, true)}<b>???</b>${f.boss ? '보스' : '&nbsp;'}</div>`;
-      return `<div class="${cls}" title="${esc(f.lore)}">${iconHTML(f, 64, 40, false)}<b>${esc(f.name)}</b>
-        ×${esc(e.count)}${e.bestSec ? ` · ${esc(sec1(e.bestSec))}초` : ''}</div>`;
-    }).join('');
     return `<h3 class="logzone">${esc(z.id)}. ${esc(z.name)} <small>${esc(z.depthLabel)} · ${got}/${inZone.length}</small></h3>
-    <div class="loglist">${items}</div>`;
+    <div class="loglist">${inZone.map(f => logItem(f, store)).join('')}</div>`;
   }).join('');
   return `<h2>물고기 도감</h2>
-  <p class="sub">${caught}/${fish.length}마리 · 숫자는 잡은 횟수 · 초는 최고 기록</p>
+  <p class="sub">${caught}/${fish.length}마리 · 구역의 절반을 모으면 장비 재충전 −10%, 전부 모으면 보스 예고 +0.2초</p>
   ${sections}
   <button class="cta" type="button" data-a="closelog" data-focus>닫기</button>`;
 }

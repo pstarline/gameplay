@@ -1,7 +1,7 @@
 // DOM side: overlay card, header chip, fight HUD, gear buttons with cooldown
 // sweep, passive chips, and fish icons. Screen markup lives in screens.js.
 
-import { isEnraged, SLACK_BAND } from './fight.js';
+import { isEnraged, slackLimit } from './fight.js';
 import { zoneInfo, SPARE_LINES, ENCOUNTERS } from './run.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -29,6 +29,7 @@ export function initUI() {
     fname: $('fname'), fzone: $('fzone'), sta: $('sta'), fx: $('fx'), dist: $('dist'),
     knob: $('knob'), gauge: $('gauge'), gear: $('gear'), passives: $('passives'),
     hold: $('hold'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'),
+    gslack: $('gslack'), gband: $('gband'), gdanger: $('gdanger'), ring: $('ring'), count: $('count'),
   };
   return el;
 }
@@ -83,6 +84,19 @@ function updateGear(engine, t, fighting) {
   }
 }
 
+// ---------- gauge band, countdown ----------
+/** Draws the green band [lo,hi] (percent) from zone data. */
+export function setBand(lo, hi) {
+  el.gslack.style.width = lo + '%';
+  el.gband.style.left = lo + '%'; el.gband.style.width = (hi - lo) + '%';
+  el.gdanger.style.left = hi + '%';
+}
+
+export function setCountdown(n) {
+  el.count.textContent = n ? String(n) : '';
+  el.count.classList.toggle('on', !!n);
+}
+
 // ---------- HUD ----------
 const TIMER_TEXT = { reelBoost: '감기 강화', noSnap: '안 끊김', freeze: '멈춤', slow: '약화' };
 
@@ -97,7 +111,11 @@ export function updateHUD(F, engine, fighting) {
   el.sta.parentNode.classList.toggle('rage', isEnraged(F));
   put(el.knob, 'left', Math.min(100, F.T).toFixed(1) + '%', 'style');
   put(el.gauge, 'aria-valuenow', String(Math.round(Math.min(100, F.T))), 'attr');
-  el.gauge.classList.toggle('hot', fighting && (F.T > 80 || F.T < SLACK_BAND));
+  el.gauge.classList.toggle('hot', fighting && (F.T > F.tol.hi || F.T < F.tol.lo));
+  el.gauge.classList.toggle('flash', fighting && F.fs === 'tell');
+  const lim = slackLimit(F), sf = fighting && F.slack > 0.8 ? Math.min(1, (F.slack - 0.8) / (lim - 0.8)) : 0;
+  put(el.ring, '--s', sf.toFixed(3), 'style');
+  el.ring.classList.toggle('on', sf > 0);
   updateGear(engine, F.t, fighting);
   let fx = '';
   if (engine && fighting) {
@@ -105,19 +123,25 @@ export function updateHUD(F, engine, fighting) {
     fx = Object.keys(TIMER_TEXT).filter(k => tm[k] > 0).map(k => `${TIMER_TEXT[k]} ${tm[k].toFixed(1)}초`).join(' · ');
   }
   put(el.fx, 'fx', fx);
-  let txt = '', cls = '';
-  if (fighting) {
-    const m = F.mods || {};
-    if (F.fs === 'tell') { txt = F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요'; cls = 'warn'; }
-    else if (F.fs === 'dash') { txt = '돌진 중!'; cls = 'warn'; }
-    else if (F.T < SLACK_BAND && F.slack > 0.8) { txt = '줄이 느슨해요! 감으세요'; cls = 'warn'; }
-    else if (m.frozen) { txt = '먹물! 물고기가 멈췄다'; cls = 'go'; }
-    else if (F.sta <= 0) { txt = '지쳤다! 지금 감으세요'; cls = 'go'; }
-    else if (F.fs === 'rest') { txt = '쉬는 중, 감을 기회'; cls = 'go'; }
-  }
+  const [txt, cls] = fighting ? banner(F) : ['', ''];
   put(el.tell, 'text', txt);
   put(el.tell, 'cls', 'tell' + (txt ? ' on ' + cls : ''), 'class');
   el.hold.classList.toggle('on', !!F.hold && fighting);
+}
+
+/** One status line at a time, most urgent first. */
+function banner(F) {
+  const m = F.mods || {};
+  const dive = F.move === 'dive';
+  if (F.capped && F.practice && F.hold) return ['너무 세요! 손을 떼세요', 'warn'];
+  if (F.fs === 'tell') return [dive ? '잠수하려 한다! 곧 감으세요' : F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요', 'warn'];
+  if (F.fs === 'dash') return dive ? ['잠수 중! 감으세요', 'warn'] : ['돌진 중!', 'warn'];
+  if (F.twitch) return ['움찔! 곧 당긴다', 'warn'];
+  if (F.T < F.tol.lo && F.slack > 0.8) return ['줄이 느슨해요! 감으세요', 'warn'];
+  if (m.frozen) return ['먹물! 물고기가 멈췄다', 'go'];
+  if (F.sta <= 0) return ['지쳤다! 지금 감으세요', 'go'];
+  if (F.fs === 'rest') return ['쉬는 중, 감을 기회', 'go'];
+  return ['', ''];
 }
 
 /** HUD outside fights: no fish card, idle gauge. */
@@ -126,7 +150,8 @@ export function idleHUD() {
   put(el.tell, 'text', '');
   put(el.tell, 'cls', 'tell', 'class');
   put(el.knob, 'left', '30%', 'style');
-  el.gauge.classList.remove('hot');
+  el.gauge.classList.remove('hot', 'flash');
+  el.ring.classList.remove('on');
   el.hold.classList.remove('on');
   updateGear(null, 0, false);
 }

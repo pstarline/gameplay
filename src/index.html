@@ -29,13 +29,14 @@
       <div class="dist"><span id="dist">0</span>m<small>남은 거리</small></div>
     </div>
     <div class="tell" id="tell" role="status"></div>
+    <div class="count" id="count" aria-live="assertive"></div>
     <div class="ov on" id="ov"><div class="card" id="card"></div></div>
   </section>
   <section class="ctrl">
     <div>
-      <div class="glabel"><span>느슨</span><b>텐션</b><span>끊김</span></div>
+      <div class="glabel"><span class="slackw"><i class="ring" id="ring" aria-hidden="true"></i>느슨</span><b>텐션</b><span>끊김</span></div>
       <div class="gauge" id="gauge" role="meter" aria-label="텐션" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
-        <div class="slack"></div><div class="band"></div><div class="danger"></div><div class="knob" id="knob"></div>
+        <div class="slack" id="gslack"></div><div class="band" id="gband"></div><div class="danger" id="gdanger"></div><div class="knob" id="knob"></div>
       </div>
     </div>
     <div class="gear" id="gear"></div>

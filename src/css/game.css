@@ -19,7 +19,7 @@ h1{font:700 22px/1.1 var(--f-ui);margin:0;flex:1;white-space:nowrap;overflow:hid
 .ibtn{min-width:44px;height:40px;padding:0 8px;border-radius:var(--r);border:0;background:#ffffff1a;color:var(--foam);font:11px var(--f-ui);cursor:pointer;box-shadow:var(--bevel)}
 .ibtn:disabled{opacity:.35;cursor:default}
 .stage{position:relative;overflow:hidden;touch-action:none;cursor:pointer}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage > canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 .hud[hidden]{display:none}
 .fishcard{background:#000a;border-radius:var(--r);padding:6px 10px;min-width:140px;max-width:62%}
@@ -42,9 +42,16 @@ background:#000a;white-space:nowrap;pointer-events:none;opacity:0;transition:opa
 .gauge .danger{position:absolute;left:80%;right:0;top:0;bottom:0;background:#ff6a4d66}
 .gauge .slack{position:absolute;left:0;width:15%;top:0;bottom:0;background:repeating-linear-gradient(45deg,#ffffff10 0 6px,transparent 6px 12px)}
 .gauge .knob{position:absolute;top:2px;bottom:2px;width:8px;margin-left:-4px;background:var(--foam);box-shadow:0 0 8px #fff8;left:30%}
+.gauge.flash{animation:gflash .18s steps(2) infinite}
+@keyframes gflash{50%{box-shadow:inset 0 0 0 2px #0006,0 0 0 3px var(--coral)}}
+.slackw{display:flex;align-items:center;gap:4px}
+.ring{display:inline-block;width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--s,0)*1turn),#ffffff26 0);opacity:.35}
+.ring.on{opacity:1}
+.count{position:absolute;inset:0;display:none;place-items:center;font:56px/1 var(--f-body);color:var(--foam);text-shadow:0 4px 0 #000a;background:#03101788;pointer-events:none}
+.count.on{display:grid}
 .gauge.hot .knob{background:var(--coral);box-shadow:0 0 12px var(--coral)}
 .gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.gear button{position:relative;min-height:54px;border:0;border-radius:var(--r);background:var(--sea);color:var(--foam);padding:6px 4px;cursor:pointer;overflow:hidden;
+.gear button{position:relative;min-height:56px;border:0;border-radius:var(--r);background:var(--sea);color:var(--foam);padding:6px 4px;cursor:pointer;overflow:hidden;
 font:700 11px/1.3 var(--f-ui);box-shadow:var(--bevel);touch-action:manipulation}
 .gear button small{display:block;font:400 11px/1.25 var(--f-ui);opacity:.75;margin-top:2px}
 .gear button .key{position:absolute;left:4px;top:2px;font:400 11px var(--f-ui);opacity:.45}
@@ -97,14 +104,17 @@ box-shadow:var(--bevel);font:700 14px var(--f-body);display:grid;justify-items:c
 .bigicon{display:block;margin:6px auto;image-rendering:pixelated}
 .rar{display:inline-block;font:11px var(--f-ui);padding:1px 6px;border-radius:2px;background:#ffffff1a}
 .rar.rare{background:#2f5f99}.rar.epic{background:#6b3f73}.rar.legendary{background:#a8741a}.rar.uncommon{background:#3f6f4f}
-.loglist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.loglist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .logitem{background:#ffffff0d;border-radius:var(--r);padding:6px 4px;font:11px/1.35 var(--f-ui)}
 .logitem canvas{display:block;margin:0 auto 4px;width:64px;height:40px;image-rendering:pixelated}
 .logitem b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logitem.boss{box-shadow:inset 0 0 0 2px #a8741a}
 .logitem.unk{opacity:.7}
+.logitem .sub{display:block;font:11px/1.4 var(--f-ui);opacity:.7}
+.logitem.seen{box-shadow:inset 0 0 0 1px #ffffff26}
 .logzone{display:flex;justify-content:space-between;align-items:baseline}
 .logzone small{font:11px var(--f-ui);opacity:.7}
 .summary{text-align:left;font:11px/1.6 var(--f-ui);background:#ffffff0d;padding:8px 10px;border-radius:var(--r);margin:8px 0}
 @media (prefers-reduced-motion:reduce){.tell{transition:none}.spot .spark{animation:none}}
-@media (max-height:680px){.top{padding:6px 10px}.ctrl{gap:6px;padding:6px 10px 8px}.gear button{min-height:48px}.hold{min-height:50px;font-size:14px}.card{padding:14px 12px}.card h2{font-size:22px}}
+@media (max-width:380px){h1{font-size:14px}.chip{padding:4px 6px}}
+@media (max-height:680px){.top{padding:6px 10px}.ctrl{gap:6px;padding:6px 10px 8px}.gear button{min-height:56px}.hold{min-height:50px;font-size:14px}.card{padding:14px 12px}.card h2{font-size:22px}}
