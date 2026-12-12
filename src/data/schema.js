@@ -24,9 +24,25 @@
  * @property {number} [tell]     telegraph seconds before a dash (default 0.9)
  * @property {number} [dashPull] pull during a dash (default 2.8)
  * @property {number} [rest]     multiplier on rest length (default 1)
- * @property {'none'|'double'|'feint'|'enrage'} [special]
- *   double: dashes twice in a row; feint: some telegraphs end in a rest;
- *   enrage: below 30% stamina, dash chance +0.25 and str +20%
+ * @property {'none'|'double'|'feint'|'enrage'|'zigzag'|'dive'|'fakeRest'} [special]
+ *   double: bosses only, two dashes with a fresh 0.6 s telegraph between (never 3);
+ *   feint: some telegraphs end in a rest; enrage: below 30% stamina, dash chance
+ *   +0.25 and str +20%; zigzag: pull phases swing side to side with short tension
+ *   spikes; dive: a telegraphed dive that adds distance instead of tension;
+ *   fakeRest: some rests end early in a pull (signalled by a twitch)
+ * @property {string} [preview] bosses: one-line Korean pattern preview shown before the fight
+ */
+
+/**
+ * @typedef {Object} Zone  (exported as ZONES from src/data/fish.js)
+ * @property {number} id          1..10
+ * @property {string} name        Korean
+ * @property {string} depthLabel  e.g. '수심 0–20m'
+ * @property {[number,number]} band  green tension band in %, e.g. [15,80] zone 1 → [30,70] zone 10
+ * @property {number} tell        dash telegraph seconds (0.9 zones 1–3, 0.75 zones 4–7, 0.6 zones 8–10)
+ * @property {number} snapGrace   seconds tension may sit at >=100 before the line snaps (0.5 zones 1–3, 0.25 after)
+ * @property {string} newRule     the one behaviour this zone introduces (Korean, one line)
+ * Bosses: band narrowed 2.5 points at each end, tell 1.0 s.
  */
 
 /**
