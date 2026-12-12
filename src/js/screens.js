@@ -87,7 +87,7 @@ export function spotsHTML({ run, pity, bonus }) {
   if (bonus.cdMul < 1) notes.push('도감 보너스: 장비 재충전 −10%');
   if (boss && bonus.tell > 0) notes.push('도감 보너스: 보스 예고 +0.2초');
   const intro = boss && spots[0] ? `<div class="warnbar" role="alert"><span aria-hidden="true">WARNING</span><b>보스 출현</b><span aria-hidden="true">WARNING</span></div>
-  <div class="bossart">${iconHTML(spots[0].fish, 240, 112, false, 'bigicon', true)}</div>` : '';
+  <div class="bossart">${iconHTML(spots[0].fish, 240, 112, false, 'bigicon', 'fitw')}</div>` : '';
   return `${intro}<h2>${boss ? esc(spots[0] ? spots[0].fish.name : '보스 출현!') : esc(z.name)}</h2>
   <p class="sub">${esc(z.name)} · ${esc(z.depthLabel)} · ${boss ? '마지막 낚시터' : `${run.encounter + 1}/${ENCOUNTERS}번째 낚시터`}</p>
   <p${boss ? ' class="preview"' : ''}>${boss ? (preview ? `<b>${esc(preview)}</b>` : '거대한 그림자가 다가온다.') : '어느 쪽에 던질까요? 그림자 크기와 반짝임을 보세요.'}</p>

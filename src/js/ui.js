@@ -194,9 +194,10 @@ function silhouette(ctx, fish, w, h, col) {
   ctx.lineTo(cx + rx + w * 0.14, cy + h * 0.2); ctx.closePath(); ctx.fill();
 }
 
-/** Canvas markup for a fish icon; paintIcons() fills it in after insertion. */
+/** Canvas markup for a fish icon; paintIcons() fills it in after insertion.
+ *  crisp: whole-number pixel scale; 'fitw' also resizes the canvas to the largest scale that fits its parent's width. */
 export function iconHTML(fish, w, h, dark, cls = '', crisp = false) {
-  return `<canvas class="${esc(cls)}" data-fish="${esc(fish.id)}" data-dark="${dark ? 1 : 0}"${crisp ? ' data-crisp="1"' : ''} width="${w * 2}" height="${h * 2}" style="width:${w}px;height:${h}px" aria-hidden="true"></canvas>`;
+  return `<canvas class="${esc(cls)}" data-fish="${esc(fish.id)}" data-dark="${dark ? 1 : 0}"${crisp ? ' data-crisp="1"' : ''}${crisp === 'fitw' ? ' data-fit="w"' : ''} width="${w * 2}" height="${h * 2}" style="width:${w}px;height:${h}px" aria-hidden="true"></canvas>`;
 }
 
 const DARK = '#06161d';
@@ -204,7 +205,13 @@ const DARK = '#06161d';
 /** Large sprite at a whole-number scale of CSS pixels, sized for the screen's DPR. */
 function paintCrisp(c, sp) {
   if (!sp || !sp.box) return false;
-  const b = sp.box, cw = c.clientWidth || parseFloat(c.style.width), ch = c.clientHeight || parseFloat(c.style.height);
+  const b = sp.box;
+  if (c.dataset.fit === 'w') { // boss intro: biggest whole-number scale for the card width, height kept to about a third of the screen
+    const aw = (c.parentElement && c.parentElement.clientWidth) || 240, ah = Math.max(b.h, Math.floor((window.innerHeight || 640) * .34));
+    const k = Math.max(1, Math.floor(Math.min(aw / b.w, ah / b.h)));
+    c.style.width = b.w * k + 'px'; c.style.height = b.h * k + 'px';
+  }
+  const cw = c.clientWidth || parseFloat(c.style.width), ch = c.clientHeight || parseFloat(c.style.height);
   const k = Math.max(1, Math.floor(Math.min(cw / b.w, ch / b.h))), dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
   c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
   const ctx = c.getContext('2d'), s = k * dpr, w = b.w * s, h = b.h * s;
