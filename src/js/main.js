@@ -1,6 +1,6 @@
 // Boot, main loop, input and screen flow.
 // The renderer is chosen on the next line only (legacy.js or pixel.js).
-import { createRenderer } from './render/legacy.js';
+import { createRenderer } from './render/pixel.js';
 import { FISH, ZONES } from '../data/fish.js';
 import { createFight, update as stepFight } from './fight.js';
 import { createLoadout, createBuffEngine, equipBuff, buffIndex } from './buffs.js';
