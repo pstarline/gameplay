@@ -25,7 +25,9 @@ export function buildFish(g, S, rng, W, pad) {
   const tailMul = { fan: 1.35, pointed: .85, lunate: 1.05 }[S.tail] || 1;
   const TL = Math.max(3, Math.round(W * P.tail * tailMul));
   const L = W - bill - TL;
-  const Hh = Math.max(2.5, L * P.asp / 2 * rng.range(.94, 1.06));
+  // readable floor: thin bodies (long/slim/billed) keep ~11-12 px of height at s/m, more for l/xl
+  const minH = { s: 4.6, m: 5.2, l: 6.6, xl: 9 }[S.size] * (S.body === 'eel' ? .62 : 1);
+  const Hh = Math.max(minH, L * P.asp / 2 * rng.range(.94, 1.06));
   const x0 = pad + bill, cy0 = Math.floor(g.h / 2) + .5, ph = rng() * 6.28;
   const f = u => P.mn * u + (1 - P.mn * u) * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), P.p)), P.q);
   const fb = S.body === 'shark' ? (u => f(u) * Math.sqrt(smooth(0, .25, u))) : f;

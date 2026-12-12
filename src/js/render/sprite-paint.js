@@ -150,7 +150,7 @@ export function drawEyes(img, g, S, A, ramps, size) {
   const gr = ramps[R.GLOW], er = ramps[R.EYE], base = ramps[R.BASE];
   const pal = {
     w: [255, 255, 250], p: glow ? gr[0] : [16, 10, 28], k: base[0],
-    i: glow ? gr[4] : big ? er[3] : er[4], s: glow ? gr[2] : [236, 232, 220],
+    i: glow ? gr[4] : big ? er[3] : er[4], s: glow ? gr[4] : [236, 232, 220], // light glow ring reads on any back colour
   };
   for (const [ex, ey] of A.eyes) {
     if (A.crab) { // stalk tips: a small light knob around the eye
