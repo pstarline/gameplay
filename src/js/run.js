@@ -75,6 +75,10 @@ export function serializeRun(run) {
     catches: run.catches, fails: run.fails, bossesCleared: run.bossesCleared, startedAt: run.startedAt,
     active: run.loadout.active.map(b => (b ? b.id : null)),
     passive: run.loadout.passive.map(b => (b ? b.id : null)),
+    // Keep the offered spots and the boss/rescue counters so a reload cannot
+    // re-roll spots or reset the "second boss loss ends the run" rule.
+    spots: Array.isArray(run.spots) ? run.spots.map(s => ({ id: s.fish.id, pity: !!s.pity })) : null,
+    bossLosses: run.bossLosses, rescueUsed: run.rescueUsed,
   };
 }
 
@@ -95,6 +99,15 @@ export function restoreRun(o, buffs, loadout) {
   });
   fill(o.active, run.loadout.active, 'active');
   fill(o.passive, run.loadout.passive, 'passive');
+  if (Array.isArray(o.spots) && o.spots.length) {
+    const spots = o.spots.slice(0, SPOTS).map(x => {
+      const f = x && FISH.find(ff => ff.id === x.id && ff.zone === run.zone);
+      return f && (x.pity ? { ...spotFor(f), pity: true } : spotFor(f));
+    });
+    if (spots.every(Boolean)) { run.spots = spots; run.keepSpots = true; }
+  }
+  run.bossLosses = Math.max(0, Math.min(1, Number(o.bossLosses) || 0));
+  run.rescueUsed = !!o.rescueUsed;
   return run;
 }
 
@@ -121,7 +134,9 @@ export const luckOf = run => passiveMods(run.loadout).luck;
  * holds an uncaught rare (opts.isCaught tells which are uncaught).
  */
 export function rollSpots(run, rng = Math.random, opts = {}) {
-  run.target = null; run.tries = 0; run.rescueUsed = false; run.bossLosses = 0;
+  run.target = null; run.tries = 0;
+  if (run.keepSpots && run.spots) { run.keepSpots = false; return run.spots; } // restored save
+  run.keepSpots = false; run.rescueUsed = false; run.bossLosses = 0;
   if (isBossEncounter(run)) {
     const boss = zoneBoss(run.zone);
     if (boss) return (run.spots = [spotFor(boss)]);
