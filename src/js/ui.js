@@ -236,6 +236,20 @@ export async function paintIcons(root, byId) {
     let drawn = false;
     if (mod) {
       try {
+        // Draw the sprite's own box at a whole-number device-pixel scale so pixels stay crisp;
+        // only sprites larger than the slot are scaled down (smoothly, never to a blurry fraction above 1).
+        const sp = mod.fishSprite(f), b = sp && sp.box;
+        if (b && b.w && b.h) {
+          const fit = Math.min(w / b.w, h / b.h), k = fit >= 1 ? Math.floor(fit) : fit;
+          const dw = Math.round(b.w * k), dh = Math.round(b.h * k);
+          ctx.imageSmoothingEnabled = fit < 1;
+          ctx.drawImage(sp, b.x, b.y, b.w, b.h, Math.floor((w - dw) / 2), Math.floor((h - dh) / 2), dw, dh);
+          drawn = true;
+        }
+      } catch { drawn = false; }
+    }
+    if (mod && !drawn) {
+      try {
         const ic = mod.fishIcon(f, Math.max(w, h));
         if (ic && ic.width && ic.height) {
           const k = Math.min(w / ic.width, h / ic.height);
