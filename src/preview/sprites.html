@@ -124,7 +124,7 @@ const err = document.getElementById('err');
 if (new URLSearchParams(location.search).has('real')) {
   const { FISH } = await import('../data/fish.js');
   document.querySelectorAll('h2,.grid,.scene').forEach(e => e.remove());
-  const grid = document.createElement('div'); grid.className = 'grid'; grid.id = 'real'; grid.style.padding = '10px';
+  const grid = document.createElement('div'); grid.className = 'grid'; grid.id = 'real'; grid.style.padding = '10px'; grid.style.alignItems = 'flex-start';
   document.body.append(grid);
   const q = new URLSearchParams(location.search), only = q.get('only'), k = +q.get('k') || 2;
   for (const f of FISH) {
@@ -182,12 +182,13 @@ try {
   if (q.has('f')) sel.value = q.get('f');
   if (q.has('fs')) st[q.get('fs')] = true;
   if (q.has('hold')) st.hold = true;
+  const real = q.has('fid') ? (await import('../data/fish.js')).FISH.find(f => f.id === q.get('fid')) : null; // ?fid=star-swallower
   const frame = now => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const D = +$('d').value, T = +$('t').value, zone = +$('z').value;
     $('dv').textContent = D.toFixed(1) + 'm'; $('tv').textContent = T; $('zv').textContent = zone;
     const t = q.has('t0') ? +q.get('t0') : now / 1000;
-    R.draw({ t, dt, mode: 'fight', fish: SAMPLES[+sel.value], zone, D, Dmax: 60, T,
+    R.draw({ t, dt, mode: 'fight', fish: real || SAMPLES[+sel.value], zone, D, Dmax: 60, T,
       fs: st.tell ? 'tell' : st.dash ? 'dash' : st.rest ? 'rest' : 'pull', hold: st.hold, tired: st.tired, inked: st.inked });
     requestAnimationFrame(frame);
   };
