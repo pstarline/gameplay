@@ -19,8 +19,16 @@ export const PRACTICE_FISH = 3;
 function empty() { return { caught: {}, deepestZone: 1, seen: {}, attempts: {}, pity: {}, practice: PRACTICE_FISH }; }
 
 function storage() {
-  try { return globalThis.localStorage || null; } catch { return null; }
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return null;
+    ls.setItem('deep-angler-probe', '1'); ls.removeItem('deep-angler-probe');
+    return ls;
+  } catch { return null; }
 }
+
+/** False when the browser blocks storage: progress will not survive a reload. */
+export const isPersistent = () => storage() !== null;
 
 const okId = id => typeof id === 'string' && id.length > 0 && id.length <= 64;
 const pos = v => { const x = Number(v); return x > 0 && isFinite(x) ? x : null; };
