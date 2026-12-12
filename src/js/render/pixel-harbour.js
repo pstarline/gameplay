@@ -9,6 +9,7 @@ const INK = [40, 22, 46];                       // dark plum outline, never blac
 const STONE = makeRamp('#6a5866'), WOOD = makeRamp('#8a5a3a'), DECK = makeRamp('#a87048');
 const RED = makeRamp('#d8463a'), WHITE = makeRamp('#ece4d4'), TEAL = makeRamp('#2f6a70'), GLASS = makeRamp('#ffd27a', { warm: 60 });
 const CAT = ['..k...k..', '.kok.kok.', '.kooooook', 'kowoooook', '.kooooooook', '..kooooook.', '..kk..kk...'];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 const GULL = [['k...k', '.k.k.', '..k..'], ['.....', 'kkkkk', '..k..']];
 const BOAT = [
   '..............m...........',
@@ -115,16 +116,20 @@ export function drawHarbour(ctx, S, t) {
     const x = ((t * (6 + k * 2) + k * 70) % (W + 20)) - 10, y = hY * (.25 + k * .13) + Math.sin(t * 1.3 + k) * 2;
     sprite(ctx, GULL[Math.floor(t * 4 + k) % 2], Math.round(x), Math.round(y), { k: mixRgb(INK, P.hor, .25) });
   }
-  // turning beam: a dithered wedge whose length follows the lamp's rotation
-  const a = Math.cos(t * 1.4), len = Math.round(Math.abs(a) * W * .55), dir = Math.sign(a), ly = gy - 4;
-  const beam = mixRgb(P.hor, [255, 240, 190], .55);
-  for (let i = 4; i < len; i++) {
-    const half = Math.floor(i * .09) + 1;
-    for (let j = -half; j <= half; j++) {
-      if ((i + j) % 2 && i > len * .5) continue;
-      const x = lx + dir * i, y = ly + j;
-      if (x < 0 || x >= W || y < 0 || y >= hY) continue;
-      ctx.fillStyle = rgbCss(beam, .35 + .4 * (1 - i / len)); ctx.fillRect(x, y, 1, 1);
+  // turning beam: a soft cone from the lamp, bright core fading to an ordered-dither fringe
+  // toward its edges and its far end; its length follows the lamp's rotation
+  const a = Math.cos(t * 1.4), len = Math.round(Math.abs(a) * W * .6), dir = Math.sign(a), ly = gy - 4;
+  const beam = mixRgb(P.hor, [255, 240, 190], .55), core = mixRgb(beam, [255, 250, 225], .5);
+  for (let i = 3; i < len; i++) {
+    const along = 1 - i / len, half = 1 + i * .17 * (.55 + .45 * Math.abs(a)), x = lx + dir * i;
+    if (x < 0 || x >= W) continue;
+    for (let j = Math.floor(-half); j <= Math.ceil(half); j++) {
+      const y = ly + j;
+      if (y < 0 || y >= hY) continue;
+      const across = 1 - Math.pow(Math.abs(j) / (half + .5), 1.6), I = Math.pow(along, .6) * across;
+      if (I <= 0 || I < BAYER[(y & 3) * 4 + (x & 3)] * .5) continue; // dithered falloff
+      ctx.fillStyle = I > .62 ? rgbCss(core, .55) : I > .34 ? rgbCss(beam, .38) : rgbCss(beam, .22);
+      ctx.fillRect(x, y, 1, 1);
     }
   }
   ctx.drawImage(S.canvas, 0, 0);
