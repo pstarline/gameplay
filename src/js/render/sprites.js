@@ -148,11 +148,27 @@ function crop(img, g, A) {
     for (let k = 0; k < 4; k++) out.data[d + k] = img[s + k];
   }
   cv.getContext('2d').putImageData(out, 0, 0);
-  let mx = 0;
-  while (mx < w - 1 && !out.data[(half * w + mx) * 4 + 3]) mx++;
-  cv.mouth = { x: mx, y: half };
+  cv.mouth = mouthAt(out.data, w, h, half);
   cv.box = { x: 0, y: y0 + dy, w, h: y1 - y0 + 1 };
   return cv;
+}
+
+/** line anchor: first solid pixel on the mouth row, unless that row is a gap between arms
+ *  (squid, octopus) - then the left-edge pixel nearest the mouth row (arm or tentacle tip) */
+function mouthAt(d, w, h, my) {
+  const solid = (x, y) => d[(y * w + x) * 4 + 3] > 200;
+  let mx = 0, xmin = w;
+  while (mx < w - 1 && !solid(mx, my)) mx++;
+  for (let y = 0; y < h; y++) for (let x = 0; x < Math.min(xmin, w); x++) if (solid(x, y)) { xmin = x; break; }
+  if (mx - xmin <= 2) return { x: mx, y: my };
+  let best = null, bc = Infinity;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!solid(x, y)) continue;
+    const c = x + Math.abs(y - my) * .8;
+    if (c < bc) { bc = c; best = { x, y }; }
+    break; // only the leftmost solid pixel of each row is on the silhouette edge
+  }
+  return best || { x: mx, y: my };
 }
 
 const cache = new Map(), shadows = new Map();
