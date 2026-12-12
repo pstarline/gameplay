@@ -2,6 +2,10 @@
    IDEA: 낚싯배의 계기판. 텐션 게이지가 릴의 드랙 다이얼처럼 동작한다.
    TYPE: Galmuri 픽셀 글꼴(정수 배율 크기: 11/22, 14/28). 버튼은 각진 픽셀 테두리.
    LAYOUT: 위에 상태, 가운데 바다, 아래 텐션 게이지와 장비, 감기 버튼. */
+/* Galmuri by Lee Minseo, SIL OFL 1.1 (fonts/OFL.txt); self-hosted so the game works offline */
+@font-face{font-family:Galmuri11;font-weight:400;font-display:swap;src:url(../fonts/Galmuri11.woff2) format('woff2')}
+@font-face{font-family:Galmuri11;font-weight:700;font-display:swap;src:url(../fonts/Galmuri11-Bold.woff2) format('woff2')}
+@font-face{font-family:Galmuri14;font-weight:400;font-display:swap;src:url(../fonts/Galmuri14.woff2) format('woff2')}
 :root{--bg:#031017;--deep:#04141d;--panel:#06222b;--sea:#0b4f5f;--foam:#eaf6f4;--coral:#ff6a4d;--safe:#7fe0c9;--sun:#f6b46b;--charm:#6b3f73;--pass:#3f5f2f;
 --f-body:Galmuri14,Galmuri11,"Noto Sans KR",system-ui,sans-serif;--f-ui:Galmuri11,"Noto Sans KR",system-ui,sans-serif;
 --bevel:inset -3px -3px 0 #0007,inset 3px 3px 0 #ffffff26;--r:4px}
@@ -120,6 +124,7 @@ box-shadow:var(--bevel);font:700 14px var(--f-body);display:grid;justify-items:c
 .summary{text-align:left;font:11px/1.6 var(--f-ui);background:#ffffff0d;padding:8px 10px;border-radius:var(--r);margin:8px 0}
 @media (prefers-reduced-motion:reduce){.tell{transition:none}.spot .spark{animation:none}}
 @media (max-width:380px){h1{font-size:14px}.chip{padding:4px 6px}}
+@media (max-width:420px){.shell:not([data-scene=harbour]) h1{display:none}.shell:not([data-scene=harbour]) .chip{margin-right:auto;font-size:14px}}
 @media (max-height:680px){.top{padding:6px 10px}.ctrl{gap:6px;padding:6px 10px 8px}.gear button{min-height:56px}.hold{min-height:50px;font-size:14px}.card{padding:14px 12px}.card h2{font-size:22px}}
 
 /* ---- header sound toggle ---- */
@@ -171,8 +176,12 @@ background:radial-gradient(closest-side,var(--rc,#ffffff22),transparent);--rc:#7
 .warnbar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:-4px -4px 8px;padding:8px 6px;color:#ffd84a;
 background:#2a0a0e;border-block:6px solid transparent;border-image:repeating-linear-gradient(45deg,#ffcc33 0 6px,#2a0a0e 6px 12px) 6;
 font:700 11px var(--f-ui);letter-spacing:2px}
-.warnbar b{font:700 22px/1 var(--f-body);letter-spacing:0;color:#ff6a4d;text-shadow:0 2px 0 #000a;animation:tw .5s steps(2) 4}
+.warnbar b{font:700 22px/1 var(--f-body);letter-spacing:0;color:#ffe27a;text-shadow:0 2px 0 #000a;animation:tw .5s steps(2) 4}
 .warnbar span{animation:tw .5s steps(2) infinite}
 .bossart{display:grid;place-items:center;padding:6px 0;background:radial-gradient(closest-side,#ff6a4d33,transparent)}
 .preview{color:#ffd8c8}
 @media (prefers-reduced-motion:reduce){.tell.dive,.newb,.trophy.shine::after,.sp,.warnbar b,.warnbar span{animation:none}.sp{opacity:.8}}
+/* short screens: reel controls only while a fight is on the canvas */
+@media (max-height:700px){
+.shell:is([data-scene=catch],[data-scene=spots],[data-scene=fail],[data-scene=zones],[data-scene=summary],[data-scene=log]) .ctrl{display:none}
+.trophy .bigicon{width:200px!important;height:96px!important}.bossart .bigicon{width:200px!important;height:92px!important}}

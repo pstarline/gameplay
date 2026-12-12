@@ -204,7 +204,7 @@ const DARK = '#06161d';
 /** Large sprite at a whole-number scale of CSS pixels, sized for the screen's DPR. */
 function paintCrisp(c, sp) {
   if (!sp || !sp.box) return false;
-  const b = sp.box, cw = parseFloat(c.style.width), ch = parseFloat(c.style.height);
+  const b = sp.box, cw = c.clientWidth || parseFloat(c.style.width), ch = c.clientHeight || parseFloat(c.style.height);
   const k = Math.max(1, Math.floor(Math.min(cw / b.w, ch / b.h))), dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
   c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
   const ctx = c.getContext('2d'), s = k * dpr, w = b.w * s, h = b.h * s;

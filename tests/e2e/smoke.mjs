@@ -27,7 +27,7 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 // ---------- static server for src/ ----------
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const file = path.normalize(path.join(SRC, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
@@ -196,6 +196,7 @@ try {
   await p2.click('#card [data-a=start]');
   await p2.waitForSelector('#card [data-a=spot]');
   await shot(p2, '360-spots');
+  await sleep(350); // card taps within 300 ms of the previous one are ignored (double-tap guard)
   await p2.click('#card [data-a=spot]');
   // hold without letting go: the practice line must not snap
   await p2.keyboard.down('Space');
