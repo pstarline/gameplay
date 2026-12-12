@@ -1,6 +1,7 @@
 // Non-visual feedback: a generated line-creak sound (WebAudio, no files) that
 // starts at tension 85 and speeds up toward 100, vibration pulses from 90,
-// and one-shot vibration cues. Audio starts only after a user gesture.
+// and one-shot vibration + sound cues. Audio goes through sfx.js (one shared
+// AudioContext, created on the first user gesture, muted with the header toggle).
 
 export const CREAK_AT = 85;
 export const PULSE_AT = 90;
@@ -33,12 +34,14 @@ function creakBuffer(ac) {
   return buf;
 }
 
-export function createFeedback() {
-  let ac = null, buf = null, gain = null;
+export function createFeedback(sfx = null) {
+  let buf = null, gain = null, bufCtx = null;
   let creakIn = 0, pulseIn = 0;
 
   function creak(level) {
-    if (!ac || ac.state !== 'running') return;
+    const ac = sfx && !sfx.muted ? sfx.ctx() : null;
+    if (!ac) return;
+    if (bufCtx !== ac) { bufCtx = ac; buf = creakBuffer(ac); gain = ac.createGain(); gain.connect(sfx.out()); }
     const src = ac.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = 0.8 + level * 0.5 + Math.random() * 0.1;
@@ -51,19 +54,7 @@ export function createFeedback() {
 
   return {
     /** Call from a pointerdown/keydown handler; creates or resumes the AudioContext. */
-    unlock() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!ac) {
-          ac = new AC();
-          buf = creakBuffer(ac);
-          gain = ac.createGain();
-          gain.connect(ac.destination);
-        }
-        if (ac.state === 'suspended') ac.resume().catch(() => {});
-      } catch { ac = null; }
-    },
+    unlock() { if (sfx) sfx.unlock(); },
     /** Per frame during a fight. `active` false silences everything. */
     tension(T, dt, active) {
       if (!active) { creakIn = 0; pulseIn = 0; return; }
@@ -77,8 +68,9 @@ export function createFeedback() {
         if (pulseIn <= 0) { vibrate(20); pulseIn = PULSE_EVERY; }
       } else pulseIn = 0;
     },
-    /** One-shot cues from fight events. */
-    cue(name) {
+    /** One-shot cues from fight events (F: the fight, for dash vs dive). */
+    cue(name, F) {
+      if (sfx) sfx.cue(name, F);
       if (name === 'tell') vibrate(60);
       else if (name === 'dash') vibrate([40, 30, 40]);
       else if (name === 'twitch') vibrate(30);
@@ -86,6 +78,5 @@ export function createFeedback() {
       else if (name === 'snap' || name === 'slack' || name === 'line') vibrate(200);
       else if (name === 'gear') vibrate(20);
     },
-    suspend() { try { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); } catch { /* ignore */ } },
   };
 }
