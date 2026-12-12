@@ -45,7 +45,8 @@ export function buildFish(g, S, rng, W, pad) {
   }
   if (bill) {
     const c0 = col(.02), S2 = [];
-    for (let k = 0; k <= 8; k++) { const t = k / 8; S2.push({ x: x0 + 3 - t * (bill + 3), y: c0.c - (1 - t) * Hh * .12, r: Math.max(.55, (1 - t) * Math.max(1.1, Hh * .2)) }); }
+    const nb = Math.ceil(bill + 3) * 2;
+    for (let k = 0; k <= nb; k++) { const t = k / nb; S2.push({ x: x0 + 3 - t * (bill + 3), y: c0.c - (1 - t) * Hh * .12, r: Math.max(.55, (1 - t) * Math.max(1.1, Hh * .2)) }); }
     g.tube(S2, M.BODY, { ramp: 0 });
   }
   const A = { kind: 'fish', x0, x1: x0 + L, L, Hh, cy: cy0, col, xAt, mouth: [pad, Math.floor(cy0)], eyes: [] };
@@ -199,6 +200,8 @@ function mouthGape(g, A, k, big) {
     if ((x - x0) % 2 === 0) { g.set(x, yt, M.TEETH, { over: true, only: [M.MOUTH] }); g.set(x, yb - 1, M.TEETH, { over: true, only: [M.MOUTH] }); }
     if (k > .8 && (x - x0) % 2 === 0 && x - x0 < gl * .5) g.set(x, yt + 1, M.TEETH, { over: true, only: [M.MOUTH] });
   }
+  for (let y = Math.floor(c - gh); y <= c + gh; y++) for (let x = x0; x < x0 + gl; x++)
+    if (g.get(x, y) === M.MOUTH && x - x0 > gl * .45) g.t[g.idx(x, y)] = -1;
   // the wedge's front column is open water so the jaw reads as a gape
   for (let y = Math.ceil(c - gh * .55); y <= Math.floor(c + gh * .55) - 1; y++) if (g.get(x0, y) === M.MOUTH) g.m[g.idx(x0, y)] = 0;
 }

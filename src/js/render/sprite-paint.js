@@ -11,7 +11,7 @@ const LX = -.5, LY = -.72, LZ = .62, LN = Math.hypot(LX, LY, LZ);
 function pattern(g, S, A, rng, big) {
   const n = g.w * g.h, ramp = new Uint8Array(n).fill(255), dt = new Int8Array(n);
   const noise = makeNoise(rng.int(1, 1e6)), seed = rng() * 6.28;
-  const nb = rng.int(4, 6), cell = big ? 5 : 4;
+  const nb = rng.int(4, 6), cell = big ? 5 : 4, mk = .18 * 50 / Math.max(50, A.L);
   const spots = [];
   if (S.pattern === 'spots') {
     const cnt = Math.round(A.L * A.Hh / (big ? 26 : 16));
@@ -34,7 +34,7 @@ function pattern(g, S, A, rng, big) {
       case 'bands': { const fr = (u * nb + v * .18 + 10) % 1; if (u > .14 && u < .9 && fr < .2) { if (belly) dt[i] = -1; else ramp[i] = R.ACC; } break; }
       case 'tiger': { const fr = (u * nb * 1.3 + .14 * Math.sin(v * 4 + seed) + (noise(x * .3, y * .3) - .5) * .35 + 10) % 1; if (!belly && u > .1 && fr < .26) { ramp[i] = R.ACC; dt[i] = -1; } break; }
       case 'gradient': { const lim = -.3 + (noise(x * .2, 3) - .5) * .3 + (A.kind === 'fish' ? 0 : .3); if (v < lim) ramp[i] = R.ACC; else if (big && v < lim + 1.2 / A.Hh && (x + y) % 2) ramp[i] = R.ACC; break; }
-      case 'marble': { const nv = noise(x * .18, y * .18) * 9 + u * 5; if (Math.abs(Math.sin(nv)) < .24) ramp[i] = R.ACC; break; }
+      case 'marble': { const nv = noise(x * mk, y * mk) * 9 + u * 5; if (Math.abs(Math.sin(nv)) < .24) ramp[i] = R.ACC; break; }
       case 'dots': { const cx = Math.floor(x / cell), cy = Math.floor(y / cell), h = Math.abs(Math.sin(cx * 12.9898 + cy * 78.233) * 43758.5) % 1;
         if (h < .55 && x === cx * cell + Math.floor(h * 7) % cell && y === cy * cell + Math.floor(h * 13) % cell && !head) { ramp[i] = belly ? R.BASE : R.BELLY; dt[i] = 2; } break; }
       case 'scales': { if (u < .18 || u > .93) break; const sc = A.L > 80 ? 6 : big ? 4 : 3, c = Math.floor(x / sc), ly = (y + (c & 1) * (sc >> 1)) % sc, lx = x % sc;
@@ -66,7 +66,8 @@ export function paint(g, S, A, ramps, rng, big) {
       T = 3 + (b - LZ / LN) * 3.4;
       if (m === M.BODY && A.kind === 'fish' && g.u[i] >= 0) T -= g.v[i] * .5;
     } else if (m === M.FIN) {
-      T = g.f[i] & F.RAY ? 2 : 3;
+      const fr = g.fins[g.fin[i] - 1], ov = fr && fr.over ? 1 : 0;
+      T = (g.f[i] & F.RAY ? 2 : 3) + ov;
     } else T = { [M.GLOW]: 4, [M.TEETH]: 4, [M.MOUTH]: 2 }[m] ?? 3;
     if (g.f[i] & F.BACK) T -= 1;
     T += P.dt[i];
@@ -144,7 +145,7 @@ export function drawEyes(img, g, S, A, ramps, size) {
   if (!A.eyes.length) return;
   const glow = S.eye === 'glow', big = S.eye === 'big' || glow;
   let key = size === 's' || size === 'm' ? (big ? 'big4' : 'small2') : (big ? (size === 'xl' ? 'big8' : 'big6') : 'small4');
-  if (A.crab || A.seahorse) key = big ? 'big4' : (size === 'xl' ? 'small4' : 'small2');
+  if (A.crab || A.seahorse || A.ray) key = big && !A.ray ? 'big4' : (size === 'xl' ? 'small4' : 'small2');
   const st = EYES[key], ox = Math.floor(st[0].length / 2), oy = Math.floor(st.length / 2);
   const gr = ramps[R.GLOW], er = ramps[R.EYE], base = ramps[R.BASE];
   const pal = {

@@ -235,16 +235,22 @@ export class Grid {
   /** remove 1-px spurs and fill 1-px notches in the given materials */
   clean(mats) {
     const { w, h, m } = this;
-    for (let pass = 0; pass < 2; pass++)
+    for (let pass = 0; pass < 2; pass++) {
+      const snap = m.slice(), at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : snap[y * w + x]);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = y * w + x, n = [this.get(x - 1, y), this.get(x + 1, y), this.get(x, y - 1), this.get(x, y + 1)];
+        const i = y * w + x, n = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
         const filled = n.filter(Boolean).length;
-        if (m[i] && mats.includes(m[i]) && !(this.f[i] & F.NOLINE) && filled <= 1) m[i] = 0;
-        else if (!m[i] && filled >= 3) {
-          const src = n.find(v => mats.includes(v));
-          if (src) { const j = [i - 1, i + 1, i - w, i + w].find(k => k >= 0 && k < w * h && m[k] === src); this.copy(j, i); }
+        if (snap[i] && mats.includes(snap[i]) && !(this.f[i] & F.NOLINE) && filled === 0) m[i] = 0;
+        else if (snap[i] && mats.includes(snap[i]) && filled === 1 && this.r[i] === 255 && !(this.f[i] & F.NOLINE)) {
+          // a lone stub sticking out sideways from a straight edge
+          const diag = [at(x - 1, y - 1), at(x + 1, y - 1), at(x - 1, y + 1), at(x + 1, y + 1)].filter(Boolean).length;
+          if (diag === 0) m[i] = 0;
+        } else if (!snap[i] && filled >= 3) {
+          const k = [i - 1, i + 1, i - w, i + w].find(j => j >= 0 && j < w * h && mats.includes(snap[j]));
+          if (k !== undefined) this.copy(k, i);
         }
       }
+    }
   }
   copy(j, i) {
     this.m[i] = this.m[j]; this.r[i] = this.r[j]; this.t[i] = 0; this.f[i] = this.f[j];

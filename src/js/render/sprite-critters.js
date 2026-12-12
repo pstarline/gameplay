@@ -7,8 +7,9 @@ export function spline(P, per = 6) {
   const out = [];
   for (let i = 0; i + 1 < P.length; i++) {
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
-    for (let k = 0; k < per; k++) {
-      const t = k / per, t2 = t * t, t3 = t2 * t;
+    const pn = Math.max(per, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 1.5));
+    for (let k = 0; k < pn; k++) {
+      const t = k / pn, t2 = t * t, t3 = t2 * t;
       const c = j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3);
       out.push({ x: c(0), y: c(1), r: Math.max(.3, c(2)) });
     }
@@ -35,8 +36,8 @@ export const CRITTERS = {
     g.curve(pts.slice(4), M.FIN, { ramp: 2, flag: F.NOLINE, tone: -1 });
     for (const sgn of [-1, 1]) g.ellipse(x0 + Lb * .95, cy + sgn * Sh * .12, Lb * .06, Sh * .07, M.FIN, { fin: g.addFin({}) });
     if (S.dorsal !== 'none') g.finPoly([[tx + tl * .08, cy - 1], [tx + tl * .16, cy - Math.max(2.5, W * .035)], [tx + tl * .2, cy - .5]], tx, cy + 2, {}, 2);
-    const ex = Math.round(x0 + Lb * .17), es = Math.round(Sh * sh(.17) * .5);
-    return base(g, W, pad, { L: Lb, Hh: Sh, cy, mouth: [x0, Math.floor(cy)], eyes: [[ex, Math.floor(cy) - es], [ex, Math.floor(cy) + es - 1]],
+    const ex = Math.round(x0 + Lb * .2), es = Math.round(Sh * sh(.2) * .32);
+    return base(g, W, pad, { L: Lb, Hh: Sh, cy, ray: true, mouth: [x0, Math.floor(cy)], eyes: [[ex, Math.floor(cy) - es], [ex, Math.floor(cy) + es - 1]],
       head: [x0 + 3, Math.floor(cy) - 2], chin: [x0 + 3, Math.floor(cy) + 2] });
   },
 
@@ -75,15 +76,15 @@ export const CRITTERS = {
   squid(g, S, rng, W, pad) {
     const cy = Math.floor(g.h / 2) + .5, x0 = pad, Hh = W * .12, hx = x0 + W * .4;
     const mant = [];
-    for (let k = 0; k <= 8; k++) { const t = k / 8; mant.push([hx + W * .1 + t * W * .48, cy - t * Hh * .15, Hh * (1 - .8 * Math.pow(t, 1.8)) + .4]); }
+    for (let k = 0; k <= 8; k++) { const t = k / 8; mant.push([hx + W * .1 + t * W * .5, cy - t * Hh * .1, Hh * (1.05 - .9 * Math.pow(t, 1.15)) + .4]); }
     g.tube(spline(mant, 4), M.BODY);
     const fx = x0 + W * .74, tip = x0 + W * .99, gap = W > 80 ? 3 : 2;
-    g.finPoly([[fx, cy - Hh * .45], [x0 + W * .9, cy - Hh * 1.25], [tip, cy - Hh * .2]], fx + W * .1, cy, {}, gap);
-    g.finPoly([[fx, cy + Hh * .3], [x0 + W * .9, cy + Hh * 1.05], [tip, cy - Hh * .05]], fx + W * .1, cy - 1, {}, gap);
+    g.finPoly([[fx - W * .06, cy - Hh * .3], [x0 + W * .88, cy - Hh * 1.45], [tip, cy - Hh * .1]], fx + W * .1, cy, {}, gap);
+    g.finPoly([[fx - W * .06, cy + Hh * .3], [x0 + W * .88, cy + Hh * 1.3], [tip, cy]], fx + W * .1, cy - 1, {}, gap);
     g.ellipse(hx, cy + .3, Hh * .8, Hh * .72, M.BODY, { uv: true });
     for (let k = 0; k < 8; k++) {
       const s0 = (k - 3.5) / 3.5, P = [];
-      for (let j = 0; j <= 4; j++) { const t = j / 4; P.push([hx - Hh * .5 - t * W * .22, cy + s0 * Hh * (.45 + t * .55) + Math.sin(t * 3 + k) * .6, Hh * .26 * (1 - t * .75) + .4]); }
+      for (let j = 0; j <= 4; j++) { const t = j / 4; P.push([hx - Hh * .5 - t * W * .2, cy + s0 * Hh * (.4 + t * 1.1) + Math.sin(t * 3 + k) * .6, Hh * .2 * (1 - t * .7) + .4]); }
       g.tube(spline(P, 4), M.BODY, { flag: k % 2 ? F.BACK : 0 });
     }
     for (const s1 of [-1, 1]) {

@@ -148,7 +148,9 @@ function crop(img, g, A) {
     for (let k = 0; k < 4; k++) out.data[d + k] = img[s + k];
   }
   cv.getContext('2d').putImageData(out, 0, 0);
-  cv.mouth = { x: Math.max(0, A.mouth[0] - x0), y: half };
+  let mx = 0;
+  while (mx < w - 1 && !out.data[(half * w + mx) * 4 + 3]) mx++;
+  cv.mouth = { x: mx, y: half };
   cv.box = { x: 0, y: y0 + dy, w, h: y1 - y0 + 1 };
   return cv;
 }
