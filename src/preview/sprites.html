@@ -120,6 +120,27 @@ const card = (f, k, alt) => {
   return c;
 };
 const err = document.getElementById('err');
+// ?real=1[&only=id,body][&k=4]: all 100 fish from src/data/fish.js at 2x (red pixel = .mouth line anchor) + 64px log icon
+if (new URLSearchParams(location.search).has('real')) {
+  const { FISH } = await import('../data/fish.js');
+  document.querySelectorAll('h2,.grid,.scene').forEach(e => e.remove());
+  const grid = document.createElement('div'); grid.className = 'grid'; grid.id = 'real'; grid.style.padding = '10px';
+  document.body.append(grid);
+  const q = new URLSearchParams(location.search), only = q.get('only'), k = +q.get('k') || 2;
+  for (const f of FISH) {
+    if (only && !only.split(',').some(w => f.id.includes(w) || f.sprite.body === w)) continue;
+    const c = document.createElement('div'); c.className = 'card';
+    const sp = fishSprite(f), cv = document.createElement('canvas'), x = cv.getContext('2d');
+    cv.width = sp.width; cv.height = sp.height; cv.style.width = sp.width * k + 'px'; cv.style.height = sp.height * k + 'px';
+    x.drawImage(sp, 0, 0); x.fillStyle = '#ff0040'; x.fillRect(sp.mouth.x, sp.mouth.y, 1, 1);
+    const ic = fishIcon(f, 64); ic.style.background = '#123c48';
+    c.append(cv, ic);
+    c.insertAdjacentHTML('beforeend', `<b>${f.zone}-${f.name}</b><small>${f.sprite.body} ${f.sprite.size} · ${sp.box.w}×${sp.box.h}</small>`);
+    grid.append(c);
+  }
+  document.body.dataset.sprites = 'ready';
+  await new Promise(() => {}); // stop here: the sample grids and scene demo are not built
+}
 try {
   SAMPLES.forEach((f, i) => document.getElementById('g2').append(card(f, 2, i % 9 === 4)));
   SAMPLES.forEach(f => document.getElementById('g4').append(card(f, 4)));
