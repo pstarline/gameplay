@@ -185,7 +185,8 @@ async function buffChecks() {
     },
     cancelDash(e, one, foe) {
       let { E, F } = fight(one, foe); Fi.setState(F, 'tell'); E.use(0, F);
-      if (F.fs !== 'rest' || !near(F.ft, e.rest, 1e-6)) return `on a telegraph: fs=${F.fs} ft=${r3(F.ft)}, want rest ${e.rest}s`;
+      const wantRest = Math.max(e.rest, (F.tol && F.tol.restAfterDash) || 0); // never below the zone's post-dash rest
+      if (F.fs !== 'rest' || !near(F.ft, wantRest, 1e-6)) return `on a telegraph: fs=${F.fs} ft=${r3(F.ft)}, want rest ${wantRest}s`;
       ({ E, F } = fight(one, foe)); force(F, 'dash'); F.ft = 1; E.use(0, F);
       if (F.fs !== 'rest') return `during a dash: fs=${F.fs}, want rest`;
       ({ E, F } = fight(one, foe)); force(F, 'pull', 50); E.use(0, F);

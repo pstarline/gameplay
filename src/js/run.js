@@ -145,8 +145,10 @@ export function rollSpots(run, rng = Math.random, opts = {}) {
   }
   const pool = zonePool(run.zone), luck = luckOf(run);
   run.spots = Array.from({ length: SPOTS }, () => spotFor(pickFish(pool, luck, rng)));
-  if ((opts.pity || 0) >= PITY_AT && !run.spots.some(s => s.sparkle)) {
-    const pityFish = pityPick(pool, opts.isCaught || (() => false), rng);
+  const isCaught = opts.isCaught || (() => false);
+  // Pity promises an UNCAUGHT rare-or-better; an already-caught rare spot does not count.
+  if ((opts.pity || 0) >= PITY_AT && !run.spots.some(s => s.sparkle && !isCaught(s.fish.id))) {
+    const pityFish = pityPick(pool, isCaught, rng);
     if (pityFish) run.spots[Math.floor(rng() * SPOTS)] = { ...spotFor(pityFish), pity: true };
   }
   return run.spots;
