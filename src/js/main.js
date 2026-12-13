@@ -3,12 +3,13 @@
 import { createRenderer } from './render/pixel.js';
 import { FISH, ZONES } from '../data/fish.js';
 import { createFight, update as stepFight } from './fight.js';
+import { gimView } from './gimmicks.js';
 import { createLoadout, createBuffEngine, equipBuff, buffIndex } from './buffs.js';
 import * as Run from './run.js';
 import * as UI from './ui.js';
 import * as SC from './screens.js';
 import { createStore, isPersistent } from './store.js';
-import { createFeedback } from './feedback.js';
+import { createFeedback, vibrate } from './feedback.js';
 import { createSfx } from './sfx.js';
 import { LEAP_END } from './render/pixel-fx.js';
 
@@ -240,6 +241,21 @@ const ACTIONS = {
   closelog: () => closeLog(),
 };
 
+// Boss gimmick and dash-jolt cues: sound through the existing cues, own vibration patterns.
+const GIM_CUE = { 'gim-warn': ['tell', [60, 40, 60, 40, 60]], 'gim-act': ['dash', [90]], 'gim-hit': ['dash', [70]],
+  'gim-miss': ['snap', [40, 30, 120]], 'gim-phase': ['tell', [120, 60, 120]], jolt: ['snap', [30, 20, 160]] };
+let bandShown = '';
+function gimCue(e, F) {
+  const c = GIM_CUE[e];
+  if (!c) return fb.cue(e, F);
+  fb.cue(c[0], F); vibrate(c[1]);
+}
+/** Keeps the HUD band in step with gimmicks that move or narrow it (kelp, heat). */
+function syncBand(F) {
+  const key = F && F.band ? F.band.map(v => v.toFixed(1)).join() : '';
+  if (key && key !== bandShown) { bandShown = key; UI.setBand(F.band[0], F.band[1]); }
+}
+
 // ---------- loop ----------
 function viewFor(t, dt) {
   const mode = FIGHT_MODE[G.screen === 'log' ? G.prev : G.screen];
@@ -249,7 +265,8 @@ function viewFor(t, dt) {
       t, dt, mode, fish: F.fish, zone: F.fish.zone, D: F.D, Dmax: F.Dmax, T: F.T, fs: F.fs,
       hold: G.hold && mode === 'fight', tired: F.sta <= 0, inked: !!(F.mods && F.mods.frozen),
       // extras beyond the schema contract (renderers may ignore them)
-      band: [F.tol.lo, F.tol.hi], move: F.move, swing: F.swing, twitch: F.twitch,
+      band: F.band || [F.tol.lo, F.tol.hi], move: F.move, swing: F.swing, twitch: F.twitch,
+      gimmick: gimView(F), banner: F.banner, jolt: F.t - F.joltAt, joltN: F.jolts, // boss gimmick + dash jolt
       landT: F.result === 'caught' ? Math.max(0, t - G.landAt) : null,
       rare: Run.isRarePlus(F.fish) || !!F.fish.boss,
     };
@@ -275,7 +292,7 @@ function step(now) {
     for (let k = 0; k < SPEED && G.screen === 'fight'; k++) {
       G.F.hold = G.hold;
       const res = stepFight(G.F, dt);
-      for (const e of G.F.events) fb.cue(e, G.F);
+      for (const e of G.F.events) gimCue(e, G.F);
       G.F.events.length = 0;
       if (res) onResult(res);
     }
@@ -283,7 +300,7 @@ function step(now) {
   } else sfx.reel(dt, 0, false);
   fb.tension(G.F ? G.F.T : 0, dt, G.screen === 'fight' && !!G.F);
   renderer.draw(viewFor(now / 1000, dt));
-  if (G.F && FIGHT_MODE[G.screen === 'log' ? G.prev : G.screen]) UI.updateHUD(G.F, G.B, G.screen === 'fight');
+  if (G.F && FIGHT_MODE[G.screen === 'log' ? G.prev : G.screen]) { syncBand(G.F); UI.updateHUD(G.F, G.B, G.screen === 'fight'); }
   else UI.idleHUD();
 }
 

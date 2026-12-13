@@ -153,7 +153,7 @@ export function cancelGim(F, setState) {
 function splash(F, spike) {
   F.T = Math.min(100, F.T + spike);
   if (F.T >= 100 && !F.practice) F.over = Math.max(F.over, F.tol.shock);
-  F.joltAt = F.t; F.events.push('jolt');
+  F.joltAt = F.t; F.jolts++; F.events.push('jolt');
 }
 
 /** One ram impact: a braced (let-go) line takes only `soft` of the bump. */
@@ -265,6 +265,7 @@ export function gimView(F) {
     phase: g.phase + 1, phases: g.spec.phases.length, phaseNew, name: d.name || '',
     answer: d.answer || null, hideGauge: g.st === 'act' && !!d.hideGauge,
     invert: g.st === 'act' && g.id === 'hypno', frozen: g.st === 'act' && g.id === 'freeze',
+    hits: (g.st === 'act' && g.data.hits) || 0,
   };
 }
 
