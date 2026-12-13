@@ -1,12 +1,12 @@
-// DOM side: overlay card, header chip, fight HUD, gear buttons with cooldown
-// sweep, passive chips, and fish icons. Screen markup lives in screens.js.
+// DOM side: overlay card, header chip, fight HUD (vertical tension gauge),
+// the gear rail with cooldown sweep, passive badges, the gear detail popover,
+// and fish icons. Screen markup lives in screens.js, gear markup in gear-ui.js.
 
 import { isEnraged, slackLimit } from './fight.js';
 import { zoneInfo, SPARE_LINES, ENCOUNTERS } from './run.js';
+import { esc, railGearHTML, badgesHTML, popHTML } from './gear-ui.js';
 
-const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-/** Escapes text for insertion into HTML (content and attribute values). */
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+export { esc };
 
 const $ = id => document.getElementById(id);
 let el = null;
@@ -28,7 +28,7 @@ export function initUI() {
     shell: $('shell'), stage: $('stage'), ov: $('ov'), card: $('card'), hud: $('hud'),
     fname: $('fname'), fzone: $('fzone'), sta: $('sta'), fx: $('fx'), dist: $('dist'),
     knob: $('knob'), gauge: $('gauge'), gear: $('gear'), passives: $('passives'),
-    hold: $('hold'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'), mute: $('mute'),
+    rail: $('rail'), pop: $('pop'), hint: $('hint'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'), mute: $('mute'),
     gslack: $('gslack'), gband: $('gband'), gdanger: $('gdanger'), ring: $('ring'), count: $('count'),
   };
   return el;
@@ -68,37 +68,70 @@ export function setMute(muted) {
   el.mute.classList.toggle('off', muted);
 }
 
-// ---------- gear ----------
+// ---------- gear rail ----------
+let cdMul = 1;
 export function renderGear(loadout) {
-  el.gear.innerHTML = loadout.active.map((b, i) => b
-    ? `<button type="button" data-g="${i}" class="${b.starter ? '' : 'charm'}" aria-label="${esc(b.name)}: ${esc(b.desc)} (${i + 1}번 키)">`
-      + `<span class="key">${i + 1}</span>${esc(b.name)}<small>${esc(b.desc)}</small></button>`
-    : `<button type="button" data-g="${i}" disabled>빈 칸</button>`).join('');
+  el.gear.innerHTML = railGearHTML(loadout);
+  el.gear._lo = loadout;
   for (const k of [...last.keys()]) if (k.startsWith('g')) last.delete(k);
 }
 
 export function renderPassives(loadout) {
-  el.passives.innerHTML = '<span>패시브</span>' + loadout.passive.map(b => b
-    ? `<span class="pchip" title="${esc(b.desc)}">${esc(b.name)} · ${esc(b.desc)}</span>`
-    : '<span class="pchip empty">빈 칸</span>').join('');
+  el.passives.innerHTML = badgesHTML(loadout);
+  el.passives._lo = loadout;
 }
 
+/** Cooldown sweep (clockwise shadow that shrinks) plus whole seconds left; a pixel flash when ready. */
 function updateGear(engine, t, fighting) {
-  const btns = el.gear.children;
+  const btns = el.gear.children, lo = el.gear._lo;
+  if (engine) cdMul = engine.cdMul || 1;
   for (let i = 0; i < btns.length; i++) {
     const p = fighting && engine ? engine.cooldown(i, t) : 0;
     const v = p > 0 ? p.toFixed(3) : '0';
     const k = 'g' + i;
-    if (last.get(k) !== v) { last.set(k, v); btns[i].style.setProperty('--p', v); }
+    if (last.get(k) === v) continue;
+    const was = last.get(k);
+    last.set(k, v);
+    const b = btns[i], buff = lo && lo.active[i];
+    b.style.setProperty('--p', v);
+    b.classList.toggle('cooling', p > 0);
+    const n = b.querySelector('.cdn');
+    if (n) n.textContent = p > 0 && buff ? String(Math.ceil(p * (buff.cd || 0) * cdMul)) : '';
+    if (p === 0 && was && was !== '0' && fighting) {
+      b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready');
+    }
   }
 }
 
+/** Mirrors the rail to the left edge (and the gauge to the right). */
+export function setLefty(on) { el.shell.classList.toggle('lefty', !!on); }
+
+/** Reel state for CSS and tests. */
+export function setReeling(on) { el.shell.dataset.reel = on ? '1' : '0'; }
+
+/** First-time "바다를 누르고 있으면 감기" hint over the sea. */
+export function setHint(on) { el.hint.classList.toggle('on', !!on); }
+
+// ---------- gear detail popover ----------
+/** Opens the popover for active slot (kind 'g') or passive slot ('p'). Returns false if empty. */
+export function openPop(kind, i) {
+  const lo = (kind === 'p' ? el.passives : el.gear)._lo;
+  const b = lo && (kind === 'p' ? lo.passive : lo.active)[i];
+  if (!b) return false;
+  el.pop.innerHTML = popHTML(b);
+  el.pop.dataset.for = kind + i;
+  el.pop.hidden = false;
+  return true;
+}
+export function closePop() { if (!el.pop.hidden) { el.pop.hidden = true; el.pop.innerHTML = ''; delete el.pop.dataset.for; } }
+export const popOpen = () => !el.pop.hidden;
+
 // ---------- gauge band, countdown ----------
-/** Draws the green band [lo,hi] (percent) from zone data. */
+/** Draws the green band [lo,hi] (percent, bottom = slack, top = snap) from zone data. */
 export function setBand(lo, hi) {
-  el.gslack.style.width = lo + '%';
-  el.gband.style.left = lo + '%'; el.gband.style.width = (hi - lo) + '%';
-  el.gdanger.style.left = hi + '%';
+  el.gslack.style.height = lo + '%';
+  el.gband.style.bottom = lo + '%'; el.gband.style.height = (hi - lo) + '%';
+  el.gdanger.style.bottom = hi + '%';
 }
 
 export function setCountdown(n) {
@@ -118,7 +151,7 @@ export function updateHUD(F, engine, fighting) {
   put(el.dist, 'dist', Math.max(0, F.D).toFixed(1));
   put(el.sta, 'width', (F.sta / F.staMax * 100).toFixed(1) + '%', 'style');
   el.sta.parentNode.classList.toggle('rage', isEnraged(F));
-  put(el.knob, 'left', Math.min(100, F.T).toFixed(1) + '%', 'style');
+  put(el.knob, 'bottom', Math.min(100, F.T).toFixed(1) + '%', 'style');
   put(el.gauge, 'aria-valuenow', String(Math.round(Math.min(100, F.T))), 'attr');
   el.gauge.classList.toggle('hot', fighting && (F.T > F.tol.hi || F.T < F.tol.lo));
   el.gauge.classList.toggle('flash', fighting && F.fs === 'tell');
@@ -135,7 +168,6 @@ export function updateHUD(F, engine, fighting) {
   const [txt, cls] = fighting ? banner(F) : ['', ''];
   put(el.tell, 'text', txt);
   put(el.tell, 'cls', 'tell' + (txt ? ' on ' + cls : ''), 'class');
-  el.hold.classList.toggle('on', !!F.hold && fighting);
 }
 
 /** One status line at a time, most urgent first. */
@@ -159,10 +191,9 @@ export function idleHUD() {
   el.hud.hidden = true;
   put(el.tell, 'text', '');
   put(el.tell, 'cls', 'tell', 'class');
-  put(el.knob, 'left', '30%', 'style');
+  put(el.knob, 'bottom', '30%', 'style');
   el.gauge.classList.remove('hot', 'flash');
   el.ring.classList.remove('on');
-  el.hold.classList.remove('on');
   updateGear(null, 0, false);
 }
 

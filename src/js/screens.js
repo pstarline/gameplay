@@ -3,6 +3,7 @@
 // main.js handles them with one delegated click listener.
 
 import { esc, iconHTML } from './ui.js';
+import { buffCardHTML, slotCardHTML } from './gear-ui.js';
 import {
   zoneInfo, zoneHasFish, zoneBoss, RARITY_LABEL, SIZE_LABEL, ENCOUNTERS, SPARE_LINES,
   isBossEncounter, deepestReached, PITY_AT,
@@ -31,7 +32,11 @@ export function fishHint(f) {
 
 const NO_SAVE = '저장 불가: 이 브라우저에서는 기록이 남지 않아요';
 
-export function harbourHTML({ caught, total, deepest, zones, saved, persistent = true }) {
+/** "왼손 모드" switch (harbour and pause card). */
+const leftyHTML = on => `<button class="cta alt toggle" type="button" data-a="lefty" aria-pressed="${on ? 'true' : 'false'}">
+  왼손 모드 <span class="sw${on ? ' on' : ''}">${on ? '켬 · 장비 왼쪽' : '끔 · 장비 오른쪽'}</span></button>`;
+
+export function harbourHTML({ caught, total, deepest, zones, saved, persistent = true, lefty = false }) {
   const z = zoneInfo(deepest, zones), pct = total ? Math.round(caught / total * 100) : 0;
   const resume = saved
     ? `<button class="cta" type="button" data-a="resume-run" data-focus>이어하기</button>
@@ -46,12 +51,14 @@ export function harbourHTML({ caught, total, deepest, zones, saved, persistent =
   <button class="cta${saved ? ' alt' : ''}" type="button" data-a="start"${saved ? '' : ' data-focus'}>${saved ? '새로 출항하기' : '출항하기'}</button>
   <details class="howto"${caught === 0 && !saved ? ' open' : ''}><summary>조작법</summary>
   <ol>
-    <li>화면이나 아래 버튼을 <b>누르고 있으면 감기</b>, 떼면 줄이 풀려요.</li>
+    <li>바다 아무 곳이나 <b>누르고 있으면 감기</b>, 떼면 줄이 풀려요.</li>
+    <li>${lefty ? '왼쪽' : '오른쪽'} 둥근 버튼은 장비예요. 누르면 사용, <b>길게 누르면 설명</b>이 나와요. 감다가 손가락을 옮겨 눌러도 감기가 이어져요.</li>
     <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 오래 닿으면 끊기고, 오래 느슨하면 빠져요.</li>
     <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요. 파란 "잠수!"는 계속 감으세요.</li>
     <li>구역마다 낚시터 ${ENCOUNTERS}곳과 보스. 여분 줄 ${SPARE_LINES}개가 다 떨어지면 귀환해요.</li>
   </ol></details>
-  <button class="cta alt" type="button" data-a="log">물고기 도감</button>`;
+  <button class="cta alt" type="button" data-a="log">물고기 도감</button>
+  ${leftyHTML(lefty)}`;
 }
 
 export function zonesHTML({ zones, unlocked, store, fish }) {
@@ -97,25 +104,15 @@ export function spotsHTML({ run, pity, bonus }) {
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
-function buffCard(b) {
-  const kind = b.type === 'active' ? `사용 장비 · 재충전 ${esc(b.cd)}초` : '패시브 · 항상 적용';
-  return `<div class="buffcard ${esc(b.type)}"><b>${esc(b.name)}</b><p>${esc(b.desc)}</p><p>${kind}</p></div>`;
-}
-
 const RARE_PLUS = ['rare', 'epic', 'legendary'];
 const SPARKS = '<i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i><i class="sp s4"></i><i class="sp s5"></i>';
 
 export function catchHTML({ fish, sec, size, tries, first, info, loadout, equippedSlot, runOver, persistent = true }) {
   const b = fish.buff;
-  const group = b.type === 'passive' ? loadout.passive : loadout.active;
+  const canSwap = equippedSlot == null && !isEquipped(loadout, b);
   let equip = '';
-  if (equippedSlot != null) equip = `<p>${esc(b.name)} 장착 완료 (${equippedSlot + 1}번 칸)</p>`;
-  else if (isEquipped(loadout, b)) equip = '<p>이미 장착한 장비예요.</p>';
-  else {
-    equip = `<p class="sub">${b.type === 'passive' ? '패시브' : '장비'} 칸을 골라 바꾸세요. 고르지 않으면 지금 장비를 유지해요.</p>
-    <div class="slots${group.length === 2 ? ' two' : ''}">${group.map((g, i) => `<button type="button" data-a="equip" data-slot="${i}">
-      ${g ? esc(g.name) : '빈 칸'}<small>${i + 1}번 칸</small></button>`).join('')}</div>`;
-  }
+  if (equippedSlot != null) equip = `<p class="done">${esc(b.name)} 장착 완료 (${equippedSlot + 1}번 칸)</p>`;
+  else if (!canSwap) equip = '<p>이미 장착한 장비예요.</p>';
   const bossLine = info.boss
     ? `<p><b>보스 격파!</b>${info.unlocked && zoneHasFish(info.unlocked) ? ` ${esc(zoneInfo(info.unlocked).name)}에서도 출발할 수 있어요.` : ''}</p>` : '';
   const nextLabel = runOver ? '결과 보기' : info.boss ? '더 깊이 내려가기' : '다음 낚시터';
@@ -125,9 +122,40 @@ export function catchHTML({ fish, sec, size, tries, first, info, loadout, equipp
   <p class="catchmeta"><span class="cm"><b>${esc(size)}</b>cm</span>${rarTag(fish)}${fish.boss ? '<span class="rar boss">보스</span>' : ''}</p>
   <p class="sub">${sec1(sec)}초 · ${esc(tries)}번째 시도 · ${persistent ? '도감에 저장됨' : NO_SAVE}</p>
   ${bossLine}
-  ${buffCard(b)}
+  ${buffCardHTML(b, { head: '<span class="bc-slot new">새 장비</span>' })}
   ${equip}
-  <button class="cta" type="button" data-a="next">${nextLabel}</button>`;
+  ${canSwap ? `<button class="cta" type="button" data-a="compare" data-focus>장비와 비교하고 고르기</button>` : ''}
+  <button class="cta${canSwap ? ' alt' : ''}" type="button" data-a="next">${canSwap ? `지금 장비 유지 · ${nextLabel}` : nextLabel}</button>`;
+}
+
+/**
+ * Compare-and-choose: the new buff on top, then every current slot of its
+ * type as a full card. Tap a card, then 교체; empty slots fill directly.
+ */
+export function compareHTML({ fish, loadout, pick = null }) {
+  const b = fish.buff, passive = b.type === 'passive';
+  const group = passive ? loadout.passive : loadout.active;
+  const what = passive ? '패시브' : '사용 장비';
+  return `<h2>${what} 바꾸기</h2>
+  <p class="sub">새 ${what}와 지금 ${what} ${group.length}개를 비교하고 바꿀 칸을 고르세요.</p>
+  ${buffCardHTML(b, { head: '<span class="bc-slot new">새로 얻음</span>', cls: 'newcard' })}
+  <h3 class="cmph">지금 ${what} · ${group.length}칸</h3>
+  <div class="cmp">${group.map((g, i) => slotCardHTML(g, i, b.type, i === 0)).join('')}</div>
+  <div class="cmpbar">
+    <button class="cta alt" type="button" data-a="keep">지금 장비 유지</button>
+    <button class="cta" type="button" data-a="swap"${pick != null ? '' : ' disabled'}>${pick != null ? `교체 (${pick + 1}번 칸)` : '칸을 고르세요'}</button>
+  </div>`;
+}
+
+/** Marks the picked slot card and arms the 교체 button without re-rendering (keeps the scroll). */
+export function markPick(card, i) {
+  for (const c of card.querySelectorAll('.cmp [data-a=pick]')) {
+    const on = Number(c.dataset.slot) === i;
+    c.classList.toggle('sel', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  const sw = card.querySelector('[data-a=swap]');
+  if (sw) { sw.disabled = false; sw.textContent = `교체 (${i + 1}번 칸)`; }
 }
 
 /** First line of the fail screen: the exact cause with this fight's numbers. */
@@ -163,12 +191,13 @@ export function failHTML({ end, outcome, run, fish }) {
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
-export function pauseHTML({ F }) {
+export function pauseHTML({ F, lefty = false }) {
   return `<h2>일시정지</h2>
   <p>${esc(F.fish.name)} · 남은 거리 ${esc(Math.max(0, F.D).toFixed(1))}m · 텐션 ${esc(Math.round(F.T))}</p>
   <p class="sub">계속하면 3초 뒤에 다시 시작해요. 그동안 물고기도 멈춰 있어요.</p>
   <button class="cta" type="button" data-a="resume" data-focus>계속하기</button>
   <button class="cta alt" type="button" data-a="log">물고기 도감</button>
+  ${leftyHTML(lefty)}
   <button class="cta alt" type="button" data-a="giveup">항구로 돌아가기</button>`;
 }
 
