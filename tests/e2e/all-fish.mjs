@@ -1,7 +1,8 @@
 // All-fish browser test: serves src/, loads the game page and, inside it,
 //   (a) builds fishSprite / fishIcon(64) / shadowSprite for all 100 fish and checks sizes,
 //       opaque pixels, the mouth anchor and the shadow mask;
-//   (b) draws the pixel renderer for every fish at D = dist, dist/2, 1 × T 30/90 × every fs
+//   (b) draws the pixel renderer for every fish at D = dist, dist/2, 1 × T 30/90 × every fs,
+//       plus every boss gimmick (warn + act, held and released) through the real engine
 //       (plus the other modes) and checks that the fish is visible up close;
 //   (c) applies every buff (starters + 100 fish buffs, actives and passives) through the
 //       real buff engine in a fight against a fish of the buff's zone and checks that each
@@ -119,6 +120,28 @@ async function rendererChecks() {
       if (diff < 200) fails.push(`${f.id}: fish barely visible at D=1 (${diff} screen px differ)`);
     } catch (e) { fails.push(`${f.id} visibility: ${e && e.stack || e}`); }
   }
+  // boss gimmicks: run each gimmick through the real engine and draw every frame
+  const { createFight, update } = await import('/js/fight.js');
+  const { gimmickOf, startGim, gimView, GIMMICK_IDS } = await import('/js/gimmicks.js');
+  const seen = new Set();
+  for (const f of FISH.filter(x => x.boss)) {
+    const spec = gimmickOf(f);
+    const ids = spec.id === 'remix' ? [...new Set(spec.phases.flatMap(p => p.ids))] : [spec.id];
+    for (const id of ids) for (const hold of [true, false]) {
+      const F = createFight(f, null, { practice: true });
+      F.t = 2; startGim(F, id);
+      for (let i = 0; i < 60 * 9 && !F.result; i++) {
+        F.hold = hold;
+        update(F, 1 / 60);
+        const g = gimView(F);
+        if (g && g.st === 'act') seen.add(id);
+        const view = { t: F.t, dt: 1 / 60, mode: 'fight', fish: f, zone: f.zone, D: F.D, Dmax: F.Dmax, T: F.T, fs: F.fs,
+          hold, tired: false, inked: false, band: F.band, gimmick: g, banner: F.banner, jolt: F.t - F.joltAt, joltN: F.jolts };
+        try { R.draw(view); draws++; } catch (e) { fails.push(`${f.id} gimmick ${id}: ${e && e.stack || e}`); break; }
+      }
+    }
+  }
+  for (const id of GIMMICK_IDS) if (!seen.has(id)) fails.push(`gimmick ${id} never reached its act in the renderer pass`);
   return { fails, draws };
 }
 

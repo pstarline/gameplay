@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EFFECTS, RARITIES } from '../../src/data/schema.js';
 import { FISH, ZONES } from '../../src/data/fish.js';
+import { GIMMICK_IDS, GIMMICK_SPECS, GIM_MIN_WARN } from '../../src/js/gimmicks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const errors = [];
@@ -75,6 +76,31 @@ function descMatches(b) {
   return bad;
 }
 
+// ---------------- boss gimmicks (Gimmick typedef in schema.js) ----------------
+const gimIds = [];
+function checkGimmick(w, g) {
+  if (!g || typeof g !== 'object') return err(w, 'boss needs behavior.gimmick');
+  if (!GIMMICK_SPECS.includes(g.id)) return err(w, `gimmick id ${g.id} not in ${GIMMICK_SPECS.join('/')}`);
+  gimIds.push(g.id);
+  for (const k of Object.keys(g)) if (!['id', 'first', 'every', 'phases', 'warn', 'dur', 'params', 'telegraph'].includes(k)) err(w, `unknown gimmick key ${k}`);
+  if (g.first !== undefined && !inRange(g.first, 4, 15)) err(w, `gimmick.first ${g.first} outside 4..15 s`);
+  if (g.warn !== undefined && !inRange(g.warn, GIM_MIN_WARN, 2)) err(w, `gimmick.warn ${g.warn}: telegraph must be ${GIM_MIN_WARN}..2 s`);
+  if (g.dur !== undefined && !inRange(g.dur, 0.8, 6)) err(w, `gimmick.dur ${g.dur} outside 0.8..6 s`);
+  if (g.telegraph !== undefined && !(Array.isArray(g.telegraph) && g.telegraph.length === 2 && g.telegraph.every(t => typeof t === 'string' && HANGUL.test(t) && t.length <= 24)))
+    err(w, 'gimmick.telegraph must be [warn text, act text], Korean, <= 24 chars each');
+  const ph = Array.isArray(g.phases) ? g.phases : [];
+  if (ph.length < 2 || ph.length > 3) err(w, `boss gimmick needs 2-3 phases (got ${ph.length})`);
+  let prev = 2;
+  for (const p of ph) {
+    if (!inRange(p.at, 0.2, 1) || p.at >= prev) err(w, `phase at ${p.at}: stamina thresholds must fall from 1 within 0.2..1`);
+    prev = p.at;
+    if (!Array.isArray(p.every) || p.every.length !== 2 || !inRange(p.every[0], 5, 20) || !inRange(p.every[1], p.every[0], 20)) err(w, `phase every ${p.every}: [a,b] with 5 <= a <= b <= 20`);
+    if (p.ids !== undefined && !(Array.isArray(p.ids) && p.ids.length && p.ids.every(id => GIMMICK_IDS.includes(id)))) err(w, `phase ids ${p.ids} invalid`);
+    if (g.id === 'remix' && !Array.isArray(p.ids)) err(w, 'remix phases must list their gimmick ids');
+  }
+  if (ph[0] && ph[0].at !== 1) err(w, 'the first phase starts at at: 1');
+}
+
 // ---------------- zones ----------------
 if (!Array.isArray(ZONES) || ZONES.length !== 10) err('ZONES', `expected 10 zones, got ${ZONES && ZONES.length}`);
 ZONES.forEach((z, i) => {
@@ -82,17 +108,24 @@ ZONES.forEach((z, i) => {
   if (z.id !== i + 1) err(w, `ids must run 1..10 in order (index ${i})`);
   for (const k of ['name', 'depthLabel', 'newRule']) if (typeof z[k] !== 'string' || !HANGUL.test(z[k])) err(w, `${k} missing or not Korean`);
   if (!Array.isArray(z.band) || z.band.length !== 2 || !(z.band[0] < z.band[1])) err(w, 'band must be [lo, hi] with lo < hi');
-  else if (!inRange(z.band[0], 15, 30) || !inRange(z.band[1], 70, 80)) err(w, `band ${z.band} outside [15..30, 70..80]`);
-  const tell = z.id <= 3 ? 0.9 : z.id <= 7 ? 0.75 : 0.6, grace = z.id <= 3 ? 0.5 : 0.25;
+  else if (!inRange(z.band[0], 15, 34) || !inRange(z.band[1], 66, 80) || z.band[1] - z.band[0] < 34) err(w, `band ${z.band} outside [15..34, 66..80] or narrower than 34`);
+  // tell: research steps. snapGrace: research 0.5 s in zones 1-3; from zone 4 the difficulty
+  // pass may shorten the research's 0.25 s down to 0.18 s (docs/design/fish-design.md §2).
+  const tell = z.id <= 3 ? 0.9 : z.id <= 7 ? 0.75 : 0.6;
   if (z.tell !== tell) err(w, `tell ${z.tell}, research says ${tell}`);
-  if (z.snapGrace !== grace) err(w, `snapGrace ${z.snapGrace}, research says ${grace}`);
+  if (z.id <= 3 ? z.snapGrace !== 0.5 : !inRange(z.snapGrace, 0.18, 0.25)) err(w, `snapGrace ${z.snapGrace} (zones 1-3: 0.5, then 0.18..0.25)`);
+  if (i > 0 && z.snapGrace > ZONES[i - 1].snapGrace) err(w, 'snapGrace must never grow with depth');
+  // dash jolt: must leave at least 0.05 s of grace so an instant let-go still saves the line
+  const j = z.jolt;
+  if (!j || !inRange(j.spike, 0, 60) || !inRange(j.shock, 0, z.snapGrace - 0.05)) err(w, `jolt ${JSON.stringify(j)}: spike 0..60, shock 0..snapGrace-0.05`);
+  if (!inRange(z.dashRun, 2.2, 3.5)) err(w, `dashRun ${z.dashRun} outside 2.2..3.5`);
   if (i > 0) {
     const p = ZONES[i - 1];
     if (z.band[0] < p.band[0] || z.band[1] > p.band[1]) err(w, 'band must never widen with depth');
   }
 });
 if (ZONES[0] && (ZONES[0].band[0] !== 15 || ZONES[0].band[1] !== 80)) err('zone 1', 'band must be [15,80]');
-if (ZONES[9] && (ZONES[9].band[0] !== 30 || ZONES[9].band[1] !== 70)) err('zone 10', 'band must be [30,70]');
+if (ZONES[9] && (ZONES[9].band[1] - ZONES[9].band[0] < 34)) err('zone 10', 'band must stay at least 34 wide');
 
 // ---------------- fish ----------------
 if (!Array.isArray(FISH) || FISH.length !== 100) err('FISH', `expected 100 fish, got ${FISH && FISH.length}`);
@@ -118,7 +151,7 @@ FISH.forEach((f, idx) => {
   if (!inRange(s.str, 0.5, 2.2)) err(w, `str ${s.str} outside 0.5..2.2`);
   if (!inRange(s.sta, 20, 260)) err(w, `sta ${s.sta} outside 20..260`);
   if (!inRange(s.dash, 0, 0.85)) err(w, `dash ${s.dash} outside 0..0.85`);
-  if (!inRange(s.dist, 12, 70)) err(w, `dist ${s.dist} outside 12..70`);
+  if (!inRange(s.dist, 12, 110)) err(w, `dist ${s.dist} outside 12..110`);
   if (f.zone === 1 && !f.boss && s.dash > 0.25) err(w, 'zone 1 fish dash at most 25% (research)');
   for (const k of Object.keys(s)) if (!['str', 'sta', 'dash', 'dist'].includes(k)) err(w, `unknown stat ${k}`);
 
@@ -127,7 +160,8 @@ FISH.forEach((f, idx) => {
   if (b !== undefined) {
     if (typeof b !== 'object' || b === null) err(w, 'behavior must be an object');
     else {
-      for (const k of Object.keys(b)) if (!['tell', 'dashPull', 'rest', 'special', 'preview'].includes(k)) err(w, `unknown behavior key ${k}`);
+      for (const k of Object.keys(b)) if (!['tell', 'dashPull', 'rest', 'special', 'preview', 'gimmick'].includes(k)) err(w, `unknown behavior key ${k}`);
+      if (b.gimmick !== undefined && !f.boss) err(w, 'gimmick is for bosses only');
       if (b.special !== undefined && !SPECIALS.includes(b.special)) err(w, `special ${b.special}`);
       if (b.special === 'double' && !f.boss) err(w, "only bosses may use 'double'");
       if (b.tell !== undefined && !inRange(b.tell, 0.6, 1.6)) err(w, `tell ${b.tell} outside 0.6..1.6`);
@@ -142,6 +176,7 @@ FISH.forEach((f, idx) => {
   if (selfSnap > 100) err(w, `released tension during a dash reaches ${selfSnap.toFixed(0)} (> 100)`);
   if (f.boss) {
     if (!b || typeof b.preview !== 'string' || !HANGUL.test(b.preview) || b.preview.length > 60) err(w, 'boss needs a Korean preview (<= 60 chars)');
+    checkGimmick(w, b && b.gimmick);
   }
 
   // buff
@@ -210,6 +245,7 @@ for (let z = 1; z <= 10; z++) {
   }
   if (new Set(all.map(f => f.sprite && f.sprite.body + f.sprite.palette?.base)).size !== all.length) err(w, 'two fish share body and base colour');
 }
+if (new Set(gimIds).size !== gimIds.length) err('bosses', `every boss needs its own gimmick (${gimIds.join(', ')})`);
 const order = FISH.map(f => f.zone * 100 + RARITIES.indexOf(f.rarity) * 2 + (f.boss ? 1 : 0));
 if (order.some((v, i) => i && v < order[i - 1])) err('FISH', 'must be ordered by zone, then rarity (boss last)');
 if (regLegend < 4 || regLegend > 6) err('FISH', `${regLegend} regular legendaries, want about 5`);

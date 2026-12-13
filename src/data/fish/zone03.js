@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE03 = [
   {
     id: 'clownfish', name: '흰동가리', zone: 3, rarity: 'common', boss: false,
-    stats: { str: 0.7, sta: 28, dash: 0.22, dist: 66 },
+    stats: { str: 0.7, sta: 45, dash: 0.37, dist: 86 },
     buff: { id: 'anemone-hug', name: '말미잘 품', desc: '돌진 취소 +1.5초 휴식', type: 'active', cd: 10,
       effects: [{ kind: 'cancelDash', rest: 1.5 }] },
     lore: '말미잘 속에서 사는 주황색 꼬마. 집 밖으로 세 뼘만 나가도 엄마 생각이 난다.',
@@ -15,7 +15,7 @@ export const ZONE03 = [
   },
   {
     id: 'damselfish', name: '자리돔', zone: 3, rarity: 'common', boss: false,
-    stats: { str: 0.66, sta: 28, dash: 0.24, dist: 66 },
+    stats: { str: 0.66, sta: 45, dash: 0.39, dist: 86 },
     behavior: { special: 'dive' },
     buff: { id: 'turf-guard', name: '텃세', desc: '희귀어 확률 +8%', type: 'passive',
       effects: [{ kind: 'luck', pct: 0.08 }] },
@@ -25,7 +25,7 @@ export const ZONE03 = [
   },
   {
     id: 'butterflyfish', name: '나비고기', zone: 3, rarity: 'common', boss: false,
-    stats: { str: 0.64, sta: 28, dash: 0.2, dist: 66 },
+    stats: { str: 0.64, sta: 45, dash: 0.35, dist: 86 },
     behavior: { special: 'dive' },
     buff: { id: 'false-eye', name: '가짜 눈', desc: '체력 소모 +25%', type: 'passive',
       effects: [{ kind: 'staminaDrain', mul: 1.25 }] },
@@ -35,7 +35,7 @@ export const ZONE03 = [
   },
   {
     id: 'parrotfish', name: '비늘돔', zone: 3, rarity: 'common', boss: false,
-    stats: { str: 0.74, sta: 28, dash: 0.2, dist: 66 },
+    stats: { str: 0.74, sta: 45, dash: 0.35, dist: 86 },
     behavior: { special: 'dive' },
     buff: { id: 'coral-crunch', name: '산호 갉기', desc: '거리 -4m 텐션 +16', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 4, tension: 16 }] },
@@ -45,7 +45,7 @@ export const ZONE03 = [
   },
   {
     id: 'moray', name: '곰치', zone: 3, rarity: 'uncommon', boss: false,
-    stats: { str: 0.82, sta: 31, dash: 0.25, dist: 68 },
+    stats: { str: 0.82, sta: 50, dash: 0.4, dist: 88 },
     behavior: { special: 'dive' },
     buff: { id: 'burrow', name: '굴 숨기', desc: '2.5초간 멈춤', type: 'active', cd: 11,
       effects: [{ kind: 'freeze', dur: 2.5 }] },
@@ -55,7 +55,7 @@ export const ZONE03 = [
   },
   {
     id: 'scorpionfish', name: '쏨뱅이', zone: 3, rarity: 'uncommon', boss: false,
-    stats: { str: 0.85, sta: 31, dash: 0.18, dist: 68 },
+    stats: { str: 0.85, sta: 50, dash: 0.33, dist: 88 },
     buff: { id: 'rock-mimic', name: '바위 흉내', desc: '유예+0.8초·소모+15%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 0.8 }, { kind: 'staminaDrain', mul: 1.15 }] },
     lore: '바위인 척 꼼짝 않다가 먹이를 덥석 문다. 너무 오래 바위인 척하다가 진짜 따개비가 붙기도 한다.',
@@ -64,7 +64,7 @@ export const ZONE03 = [
   },
   {
     id: 'mantis-shrimp', name: '갯가재', zone: 3, rarity: 'rare', boss: false,
-    stats: { str: 0.78, sta: 34, dash: 0.26, dist: 69 },
+    stats: { str: 0.78, sta: 54, dash: 0.41, dist: 90 },
     behavior: { special: 'dive' },
     buff: { id: 'mantis-punch', name: '갯가재 펀치', desc: '체력 -35%', type: 'active', cd: 11,
       effects: [{ kind: 'staminaHit', pct: 0.35 }] },
@@ -74,7 +74,7 @@ export const ZONE03 = [
   },
   {
     id: 'ocean-sunfish', name: '개복치', zone: 3, rarity: 'rare', boss: false,
-    stats: { str: 0.8, sta: 34, dash: 0.14, dist: 69 },
+    stats: { str: 0.8, sta: 54, dash: 0.29, dist: 90 },
     behavior: { tell: 1.1 },
     buff: { id: 'easygoing', name: '태평함', desc: '텐션-10%·줄+12%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.9 }, { kind: 'lineLength', mul: 1.12 }] },
@@ -84,7 +84,7 @@ export const ZONE03 = [
   },
   {
     id: 'blue-marlin', name: '청새치', zone: 3, rarity: 'epic', boss: false,
-    stats: { str: 0.9, sta: 37, dash: 0.3, dist: 70 },
+    stats: { str: 0.9, sta: 59, dash: 0.45, dist: 91 },
     behavior: { special: 'dive' },
     buff: { id: 'spear-thrust', name: '창 찌르기', desc: '체력 -50%·텐션 +15', type: 'active', cd: 11,
       effects: [{ kind: 'staminaHit', pct: 0.5 }, { kind: 'pullIn', m: 0, tension: 15 }] },
@@ -94,9 +94,10 @@ export const ZONE03 = [
   },
   {
     id: 'coral-helm', name: '산호투구', zone: 3, rarity: 'legendary', boss: true,
-    stats: { str: 1, sta: 44, dash: 0.36, dist: 70 },
+    stats: { str: 1, sta: 70, dash: 0.45, dist: 109 },
     behavior: { special: 'dive', dashPull: 3.6,
-      preview: '산호투구의 돌진은 유난히 무겁다. 꼬리를 틀면 바로 손을 떼자!' },
+      gimmick: { id: 'ram', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
+      preview: '산호투구는 배를 세 번 들이받는다. 쿵 할 때마다 손을 떼자!' },
     buff: { id: 'helm-bash', name: '투구 박치기', desc: '체력 -30%·거리 -4m', type: 'active', cd: 13,
       effects: [{ kind: 'staminaHit', pct: 0.3 }, { kind: 'pullIn', m: 4, tension: 0 }] },
     lore: '머리에 자란 산호가 투구처럼 굳어 버린 대왕 물고기. 박치기 한 번에 절벽이 한 칸씩 낮아졌다는 소문이 있다.',

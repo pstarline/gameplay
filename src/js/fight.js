@@ -1,6 +1,11 @@
 // Fight state machine. The reel/tension formulas in update() are the
 // prototype's, unchanged; zones, Behavior and buffs only change tolerances
 // (band, snap grace, telegraph length) and plug in multipliers that default to 1.
+// Two additions on top: the dash jolt (holding when a dash starts spikes the
+// tension: react to the telegraph, not to the needle) and boss gimmicks
+// (gimmicks.js), which scale or override terms only while they act.
+
+import { createGim, stepGim, NO_GIM, gimBanner } from './gimmicks.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -15,6 +20,12 @@ export const CHAIN_TELL = 0.6;  // telegraph before a boss's second dash
 export const TWITCH = 0.4;      // fakeRest: twitch shown this long before the rest ends
 export const DIVE_SPEED = 2.6;  // dive: metres per second added (times str)
 export const RESCUE_AT = 0.2;   // "한 번 더!" when failing with D <= 20% of Dmax
+export const DASH_RUN = 2.2;    // released line runs out this much faster during a dash (zone default)
+/** Dash jolt by zone (Zone.jolt overrides): tension spike and snap-grace seconds it uses up. */
+export const JOLT = Object.freeze({ spike: 45, shock: 0.3 });
+export const BOSS_SPARE = 0.05; // bosses: a jolt leaves at most this much snap grace
+export const BOSS_LINE = 1.4;   // bosses: line runs out at D >= Dmax * 1.3 (tug of war; gear helps)
+export const BOSS_RUN = 0.3;    // bosses: extra dashRun
 
 /** Modifiers when no buff engine is attached. buffs.js returns the same shape. */
 export const NO_MODS = Object.freeze({
@@ -45,10 +56,16 @@ export function tolerance(fish, zone, bonus = {}) {
   let tell = num(fish.behavior && fish.behavior.tell, zoneTell);
   if (fish.boss) tell = Math.max(1.0, tell);
   tell += num(bonus.tell, 0);
+  const j = z.jolt || {};
+  const snapGrace = num(z.snapGrace, zid <= 3 ? 0.5 : 0.25);
+  let shock = num(j.shock, JOLT.shock);
+  if (fish.boss) shock = Math.max(shock, snapGrace - BOSS_SPARE);
   return {
-    lo, hi, tell,
-    snapGrace: num(z.snapGrace, zid <= 3 ? 0.5 : 0.25),
+    lo, hi, tell, snapGrace,
     restAfterDash: zid <= 3 ? 1.2 : 0, // zones 1-3: every dash is followed by a rest
+    spike: num(j.spike, JOLT.spike), shock,
+    dashRun: num(z.dashRun, DASH_RUN) + (fish.boss ? BOSS_RUN : 0),
+    lineOut: fish.boss ? BOSS_LINE : LINE_OUT,
   };
 }
 
@@ -72,8 +89,13 @@ export function createFight(fish, buffs = null, opts = {}) {
     move: 'dash',       // 'dash' | 'dive' while fs === 'dash'
     chain: 0, fake: false, twitch: false, swing: 0, capped: false,
     holdRun: 0, dashHold: 0,
+    reeling: false,     // effective hold of the last tick (inverted by the hypnosis gimmick)
+    joltAt: -9, jolts: 0,
+    band: null, banner: null, gm: NO_GIM,
     result: null, end: null, events: [], mods: NO_MODS,
   };
+  F.band = [F.tol.lo, F.tol.hi];
+  F.gim = createGim(fish);
   setState(F, 'pull');
   return F;
 }
@@ -113,7 +135,7 @@ function nextState(F) {
   } else if (F.fs === 'tell') {
     // feint: some telegraphs end in a rest instead of a dash
     if (sp === 'feint' && F.chain === 0 && Math.random() < 0.35) setState(F, 'rest');
-    else setState(F, 'dash');
+    else { setState(F, 'dash'); if (F.reeling && F.move !== 'dive') jolt(F); } // a dive is reeled through
   } else if (F.fs === 'dash' && sp === 'double' && F.chain === 0 && F.sta > 0) {
     F.chain = 1; F.move = 'dash';        // bosses: one more dash, never a third
     setState(F, 'tell');
@@ -127,14 +149,29 @@ function nextState(F) {
   }
 }
 
+/**
+ * Dash jolt: the dash starts while the reel is held. Tension jumps by tol.spike;
+ * if that reaches the snap point, tol.shock seconds of the snap grace are used up,
+ * so a player who reads only the needle is too late. Letting go on the
+ * telegraph avoids it entirely; noSnap and the practice line still cap it.
+ */
+function jolt(F) {
+  if (!(F.tol.spike > 0)) return;
+  F.T = Math.min(SNAP_AT, F.T + F.tol.spike);
+  if (F.T >= SNAP_AT && !F.practice) F.over = Math.max(F.over, F.tol.shock);
+  F.joltAt = F.t; F.jolts++;
+  F.events.push('jolt');
+}
+
 function end(F, result, extra = {}) {
   F.result = result;
   F.hold = false;
   F.end = {
     reason: result, t: F.t, D: Math.max(0, F.D), Dmax: F.Dmax,
-    limit: F.Dmax * LINE_OUT * F.mods.lineLength, lo: F.tol.lo,
+    limit: F.Dmax * F.tol.lineOut * F.mods.lineLength, lo: F.tol.lo,
     slack: F.slack, dashHold: F.dashHold, holdRun: F.holdRun,
-    rescue: result !== 'caught' && F.D <= RESCUE_AT * F.Dmax, ...extra,
+    rescue: result !== 'caught' && F.D <= RESCUE_AT * F.Dmax,
+    jolt: F.t - F.joltAt < 1.2, gimmick: F.gim && F.gim.st === 'act' ? F.gim.id : null, ...extra,
   };
   F.events.push(result);
   return result;
@@ -148,7 +185,11 @@ export function update(F, dt) {
   if (F.result) return F.result;
   const m = F.mods = F.buffs ? F.buffs.mods(F) : NO_MODS;
   const f = F.fish;
-  F.t += dt; F.ft -= dt;
+  F.t += dt;
+  const gm = F.gm = F.gim ? stepGim(F, dt, setState) : NO_GIM;
+  const hold = gm.invert ? !F.hold : F.hold;
+  F.reeling = hold;
+  if (!F.gim || F.gim.st === 'idle' || (F.gim.st === 'act' && F.gim.def.rhythm)) F.ft -= dt; // the state timer waits while a gimmick plays
   if (F.fake && !F.twitch && F.ft <= TWITCH) { F.twitch = true; F.events.push('twitch'); }
   if (F.ft <= 0) nextState(F);
   const tired = F.sta <= 0;
@@ -160,27 +201,39 @@ export function update(F, dt) {
     pull *= 0.85 + 0.9 * Math.pow(Math.max(0, Math.sin(F.t * 4.5)), 6); // short spikes
   } else F.swing *= 0.9;
   if (m.frozen) pull = 0;
-  pull *= m.pullMul;
-  const reelMul = (F.fs === 'rest' ? 1.6 * m.restReel : dive ? 0.6 : F.fs === 'dash' ? 0.25 : 1) * m.reel;
-  if (F.hold) { F.T += (6 + 24 * pull) * dt * m.tensionGain; F.D -= 3.2 * reelMul * dt; }
-  else { const tgt = 22 * pull; F.T += (tgt - F.T) * Math.min(1, dt * 2.2); F.D += 1.1 * pull * dt * (F.fs === 'dash' ? 2.2 : 1); }
+  pull *= m.pullMul * gm.pullMul;
+  const reelMul = (F.fs === 'rest' ? 1.6 * m.restReel : dive ? 0.6 : F.fs === 'dash' ? 0.25 : 1) * m.reel * gm.reel;
+  if (hold) {
+    if (gm.holdTarget != null) F.T += (gm.holdTarget - F.T) * Math.min(1, dt * 3); // leap: reeling takes up the slack
+    else F.T += (6 + 24 * pull) * dt * m.tensionGain * gm.holdGain;
+    if (!gm.holdOff) F.D -= 3.2 * reelMul * dt;
+  } else {
+    const tgt = gm.relTarget ?? 22 * pull;
+    F.T += (tgt - F.T) * Math.min(1, dt * 2.2 * gm.relRate);
+    F.D += 1.1 * pull * dt * (F.fs === 'dash' ? F.tol.dashRun : 1);
+  }
   if (dive && !m.frozen) F.D += DIVE_SPEED * f.stats.str * (tired ? 0.5 : 1) * m.pullMul * dt;
+  if (gm.runOut) F.D += gm.runOut * (m.frozen ? 0 : m.pullMul) * dt;
+  const snapAt = gm.snapAt ?? SNAP_AT, grace = gm.grace ?? F.tol.snapGrace;
+  const [lo, hi] = F.band = gm.band || [F.tol.lo, F.tol.hi];
   F.capped = false;
   if (m.noSnap || F.practice) {
-    if (F.T > PRACTICE_CAP) { F.T = PRACTICE_CAP; F.capped = true; }
+    const cap = Math.min(PRACTICE_CAP, snapAt - 5);
+    if (F.T > cap) { F.T = cap; F.capped = true; }
   }
   F.T = Math.max(0, F.T);
   F.sta = Math.max(0, F.sta - dt * Math.max(0, F.T - STAMINA_BAND) / 35 * m.staminaDrain);
-  if (F.T < F.tol.lo) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
+  if (F.T < lo) F.slack += dt * gm.slackMul; else F.slack = Math.max(0, F.slack - dt * 2);
+  F.banner = gimBanner(F);
   // diagnostics for the fail screen
-  F.holdRun = F.hold ? F.holdRun + dt : 0;
-  if (F.fs === 'dash' || F.fs === 'tell') { if (F.hold) F.dashHold += dt; } else F.dashHold = 0;
-  if (F.T >= SNAP_AT) {
-    F.T = SNAP_AT; F.over += dt;
-    if (F.over >= F.tol.snapGrace) return end(F, 'snap', { inDash: F.fs === 'dash' || F.fs === 'tell' });
+  F.holdRun = hold ? F.holdRun + dt : 0;
+  if (F.fs === 'dash' || F.fs === 'tell') { if (hold) F.dashHold += dt; } else F.dashHold = 0;
+  if (F.T >= snapAt) {
+    F.T = snapAt; F.over += dt;
+    if (F.over >= grace) return end(F, 'snap', { inDash: F.fs === 'dash' || F.fs === 'tell', snapAt, hi });
   } else F.over = 0;
   if (F.slack > slackLimit(F)) return end(F, 'slack');
-  if (F.D >= F.Dmax * LINE_OUT * m.lineLength) return end(F, 'line');
+  if (F.D >= F.Dmax * F.tol.lineOut * m.lineLength) return end(F, 'line');
   if (F.D <= 0) return end(F, 'caught');
   return null;
 }

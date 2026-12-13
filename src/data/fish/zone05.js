@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE05 = [
   {
     id: 'blackthroat', name: '눈볼대', zone: 5, rarity: 'common', boss: false,
-    stats: { str: 0.92, sta: 35, dash: 0.29, dist: 68 },
+    stats: { str: 0.92, sta: 56, dash: 0.48, dist: 85 },
     behavior: { special: 'feint' },
     buff: { id: 'red-flash', name: '붉은 섬광', desc: '텐션-15·3초 힘-30%', type: 'active', cd: 9,
       effects: [{ kind: 'tensionDrop', amount: 15 }, { kind: 'slow', mul: 0.7, dur: 3 }] },
@@ -16,7 +16,7 @@ export const ZONE05 = [
   },
   {
     id: 'skate', name: '홍어', zone: 5, rarity: 'common', boss: false,
-    stats: { str: 0.95, sta: 35, dash: 0.27, dist: 68 },
+    stats: { str: 0.95, sta: 56, dash: 0.46, dist: 85 },
     behavior: { special: 'feint' },
     buff: { id: 'wide-wings', name: '넓은 날개', desc: '줄 길이 +22%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.22 }] },
@@ -26,7 +26,7 @@ export const ZONE05 = [
   },
   {
     id: 'sandfish', name: '도루묵', zone: 5, rarity: 'common', boss: false,
-    stats: { str: 0.9, sta: 35, dash: 0.31, dist: 68 },
+    stats: { str: 0.9, sta: 56, dash: 0.5, dist: 85 },
     buff: { id: 'back-to-mook', name: '도로 묵', desc: '돌진 취소+2초 휴식', type: 'active', cd: 10,
       effects: [{ kind: 'cancelDash', rest: 2 }] },
     lore: '임금님이 "도로 묵이라 불러라" 했다는 전설의 주인공. 이름을 두 번 바꾼 물고기는 흔치 않다.',
@@ -35,7 +35,7 @@ export const ZONE05 = [
   },
   {
     id: 'squid', name: '오징어', zone: 5, rarity: 'common', boss: false,
-    stats: { str: 0.88, sta: 35, dash: 0.33, dist: 68 },
+    stats: { str: 0.88, sta: 56, dash: 0.52, dist: 85 },
     behavior: { special: 'feint' },
     buff: { id: 'jet-ink', name: '제트 먹물', desc: '2초간 멈춤', type: 'active', cd: 10,
       effects: [{ kind: 'freeze', dur: 2 }] },
@@ -45,7 +45,7 @@ export const ZONE05 = [
   },
   {
     id: 'hagfish', name: '먹장어', zone: 5, rarity: 'uncommon', boss: false,
-    stats: { str: 0.98, sta: 38, dash: 0.27, dist: 70 },
+    stats: { str: 0.98, sta: 61, dash: 0.46, dist: 88 },
     behavior: { special: 'feint' },
     buff: { id: 'slime-coat', name: '미끌 점액', desc: '느슨 유예 +1.6초', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1.6 }] },
@@ -55,7 +55,7 @@ export const ZONE05 = [
   },
   {
     id: 'chimaera', name: '은상어', zone: 5, rarity: 'uncommon', boss: false,
-    stats: { str: 1, sta: 38, dash: 0.29, dist: 70 },
+    stats: { str: 1, sta: 61, dash: 0.48, dist: 88 },
     buff: { id: 'silver-spine', name: '은빛 가시', desc: '텐션-10·4초 힘-50%', type: 'active', cd: 10,
       effects: [{ kind: 'tensionDrop', amount: 10 }, { kind: 'slow', mul: 0.5, dur: 4 }] },
     lore: '상어도 아니고 가오리도 아닌 애매한 족보의 소유자. 명절마다 친척들에게 설명하느라 바쁘다.',
@@ -64,7 +64,7 @@ export const ZONE05 = [
   },
   {
     id: 'barreleye', name: '배럴아이', zone: 5, rarity: 'rare', boss: false,
-    stats: { str: 0.94, sta: 41, dash: 0.33, dist: 70 },
+    stats: { str: 0.94, sta: 66, dash: 0.52, dist: 88 },
     behavior: { special: 'feint' },
     buff: { id: 'glass-head', name: '투명 머리', desc: '돌진 예고 +0.3초', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.3 }] },
@@ -74,7 +74,7 @@ export const ZONE05 = [
   },
   {
     id: 'goblin-shark', name: '마귀상어', zone: 5, rarity: 'rare', boss: false,
-    stats: { str: 1.04, sta: 41, dash: 0.31, dist: 70 },
+    stats: { str: 1.04, sta: 66, dash: 0.5, dist: 88 },
     behavior: { special: 'dive' },
     buff: { id: 'jaw-launch', name: '턱 발사', desc: '4초 감기2배·체력-10%', type: 'active', cd: 13,
       effects: [{ kind: 'reelBoost', mul: 2, dur: 4 }, { kind: 'staminaHit', pct: 0.1 }] },
@@ -84,7 +84,7 @@ export const ZONE05 = [
   },
   {
     id: 'echo-ray', name: '메아리박쥐어', zone: 5, rarity: 'epic', boss: false,
-    stats: { str: 1.06, sta: 44, dash: 0.33, dist: 70 },
+    stats: { str: 1.06, sta: 70, dash: 0.52, dist: 88 },
     behavior: { special: 'feint' },
     buff: { id: 'echo-call', name: '메아리', desc: '돌진취소·3초간 멈춤', type: 'active', cd: 15,
       effects: [{ kind: 'cancelDash', rest: 1 }, { kind: 'freeze', dur: 3 }] },
@@ -94,9 +94,10 @@ export const ZONE05 = [
   },
   {
     id: 'night-net', name: '밤그물', zone: 5, rarity: 'legendary', boss: true,
-    stats: { str: 1.1, sta: 52, dash: 0.33, dist: 70 },
+    stats: { str: 1.1, sta: 84, dash: 0.36, dist: 105 },
     behavior: { special: 'double',
-      preview: '밤그물은 두 번 연달아 덮친다. 가짜 예고는 없으니 두 번째까지 손을 떼자!' },
+      gimmick: { id: 'ink', first: 7, phases: [{ at: 1, every: [11, 13] }, { at: 0.5, every: [8, 10] }] },
+      preview: '밤그물은 먹물로 게이지를 가린다. 찌가 잠기면 손을 떼자.' },
     buff: { id: 'ink-curtain', name: '먹물 장막', desc: '4초간 멈춤·텐션 -20', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 4 }, { kind: 'tensionDrop', amount: 20 }] },
     lore: '여덟 팔로 먹물 그물을 짜서 협곡을 밤으로 덮는다는 대문어. 뜨개질 솜씨는 바다 제일이다.',

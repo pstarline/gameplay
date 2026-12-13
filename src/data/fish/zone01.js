@@ -7,7 +7,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE01 = [
   {
     id: 'sardine', name: '정어리', zone: 1, rarity: 'common', boss: false,
-    stats: { str: 0.55, sta: 22, dash: 0.15, dist: 64 },
+    stats: { str: 0.55, sta: 35, dash: 0.17, dist: 83 },
     buff: { id: 'school-rush', name: '떼 몰이', desc: '5초간 감기 1.8배', type: 'active', cd: 15,
       effects: [{ kind: 'reelBoost', mul: 1.8, dur: 5 }] },
     lore: '혼자서는 소심하지만 떼로 모이면 바다를 접수한다. 한 마리를 낚으면 친구들이 줄 서서 구경한다.',
@@ -16,7 +16,7 @@ export const ZONE01 = [
   },
   {
     id: 'mackerel', name: '고등어', zone: 1, rarity: 'common', boss: false,
-    stats: { str: 0.62, sta: 22, dash: 0.2, dist: 64 },
+    stats: { str: 0.62, sta: 35, dash: 0.22, dist: 83 },
     buff: { id: 'blue-back', name: '등푸른 힘', desc: '감을 때 텐션 -12%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.88 }] },
     lore: '쉬지 않고 헤엄쳐서 등 근육이 탄탄하다. 본인은 운동이라 부르지만 사실 멈추면 숨이 차서 그렇다.',
@@ -25,7 +25,7 @@ export const ZONE01 = [
   },
   {
     id: 'halfbeak', name: '학공치', zone: 1, rarity: 'common', boss: false,
-    stats: { str: 0.5, sta: 22, dash: 0.25, dist: 64 },
+    stats: { str: 0.5, sta: 35, dash: 0.25, dist: 83 },
     buff: { id: 'beak-poke', name: '부리 찌르기', desc: '거리-3.5m 텐션+12', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 3.5, tension: 12 }] },
     lore: '아랫부리가 윗부리보다 길어서 늘 삐친 얼굴이다. 기분은 사실 꽤 좋다.',
@@ -34,7 +34,7 @@ export const ZONE01 = [
   },
   {
     id: 'blue-crab', name: '꽃게', zone: 1, rarity: 'common', boss: false,
-    stats: { str: 0.6, sta: 22, dash: 0.12, dist: 64 },
+    stats: { str: 0.6, sta: 35, dash: 0.14, dist: 83 },
     buff: { id: 'claw-hold', name: '집게 버티기', desc: '느슨 유예 +1.2초', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1.2 }] },
     lore: '옆으로 걷지만 인생은 똑바로 산다고 주장한다. 집게에 물려 보면 그 주장을 믿게 된다.',
@@ -43,7 +43,7 @@ export const ZONE01 = [
   },
   {
     id: 'filefish', name: '쥐치', zone: 1, rarity: 'uncommon', boss: false,
-    stats: { str: 0.65, sta: 25, dash: 0.18, dist: 66 },
+    stats: { str: 0.65, sta: 40, dash: 0.2, dist: 86 },
     buff: { id: 'leather-shield', name: '가죽 방패', desc: '텐션 -28', type: 'active', cd: 9,
       effects: [{ kind: 'tensionDrop', amount: 28 }] },
     lore: '가죽이 질겨서 손질하는 아저씨들이 한숨을 쉰다. 정작 본인은 쥐포가 될 생각이 전혀 없다.',
@@ -52,7 +52,7 @@ export const ZONE01 = [
   },
   {
     id: 'puffer', name: '복어', zone: 1, rarity: 'uncommon', boss: false,
-    stats: { str: 0.7, sta: 25, dash: 0.2, dist: 66 },
+    stats: { str: 0.7, sta: 40, dash: 0.22, dist: 86 },
     buff: { id: 'puff-up', name: '부풀기', desc: '5초간 안 끊김', type: 'active', cd: 14,
       effects: [{ kind: 'noSnap', dur: 5 }] },
     lore: '겁먹으면 공처럼 부푼다. 거울 앞에서 연습하다가 자주 혼자 놀란다.',
@@ -61,7 +61,7 @@ export const ZONE01 = [
   },
   {
     id: 'seahorse', name: '해마', zone: 1, rarity: 'rare', boss: false,
-    stats: { str: 0.62, sta: 28, dash: 0.14, dist: 67 },
+    stats: { str: 0.62, sta: 45, dash: 0.16, dist: 87 },
     buff: { id: 'tail-wrap', name: '꼬리 감기', desc: '쉴 때 감기 +45%', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.45 }] },
     lore: '아빠가 알을 품는 다정한 물고기. 낚여 올라와서도 꼬리로 낚싯줄을 꼭 붙잡고 있다.',
@@ -70,7 +70,7 @@ export const ZONE01 = [
   },
   {
     id: 'flounder', name: '가자미', zone: 1, rarity: 'rare', boss: false,
-    stats: { str: 0.72, sta: 28, dash: 0.16, dist: 67 },
+    stats: { str: 0.72, sta: 45, dash: 0.18, dist: 87 },
     buff: { id: 'sand-hide', name: '모래 숨기', desc: '3초간 멈춤', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 3 }] },
     lore: '두 눈이 한쪽으로 몰려 있어 늘 곁눈질하는 것 같다. 모래에 숨으면 본인도 자기를 못 찾는다.',
@@ -79,7 +79,7 @@ export const ZONE01 = [
   },
   {
     id: 'mahi-mahi', name: '만새기', zone: 1, rarity: 'epic', boss: false,
-    stats: { str: 0.78, sta: 31, dash: 0.24, dist: 68 },
+    stats: { str: 0.78, sta: 50, dash: 0.25, dist: 88 },
     buff: { id: 'golden-dash', name: '황금 질주', desc: '5초 감기2.5배 텐+20', type: 'active', cd: 13,
       effects: [{ kind: 'reelBoost', mul: 2.5, dur: 5 }, { kind: 'pullIn', m: 0, tension: 20 }] },
     lore: '햇빛을 받으면 금빛, 초록빛, 파란빛으로 번쩍인다. 낚이는 순간에도 조명 각도를 신경 쓴다.',
@@ -88,9 +88,10 @@ export const ZONE01 = [
   },
   {
     id: 'sunset-wing', name: '노을날개', zone: 1, rarity: 'legendary', boss: true,
-    stats: { str: 0.9, sta: 37, dash: 0.3, dist: 70 },
+    stats: { str: 0.9, sta: 60, dash: 0.3, dist: 105 },
     behavior: { special: 'double',
-      preview: '노을날개는 두 번 연달아 돌진한다. 두 번째 예고까지 손을 떼자!' },
+      gimmick: { id: 'leap', first: 6, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
+      preview: '노을날개는 공중으로 도약한다. 공중에선 감고, 첨벙 순간 손을 떼자!' },
     buff: { id: 'sunset-glide', name: '노을 활공', desc: '돌진취소·3초 감기2배', type: 'active', cd: 12,
       effects: [{ kind: 'cancelDash', rest: 3 }, { kind: 'reelBoost', mul: 2, dur: 3 }] },
     lore: '노을이 질 때만 수면 위로 날아오른다는 거대한 가오리. 사실 낮에는 그냥 졸려서 안 나온다.',

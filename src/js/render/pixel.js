@@ -10,6 +10,7 @@ import { drawRod, drawReel, drawGrip } from './pixel-rig.js';
 import { rgbCss, mixRgb } from './sprite-util.js';
 import { createFx, drawFloat, leapPose, FOAM } from './pixel-fx.js';
 import { makeHarbour, drawHarbour } from './pixel-harbour.js';
+import { gimLift, inkFloat, drawGimWater, drawGimFront } from './pixel-gim.js';
 
 const ART_W = 180;
 const MIN_FISH_W = 16; // art px: a far fish never shrinks below this width
@@ -26,7 +27,8 @@ export function createRenderer(canvas) {
   let fcache = { fish: null };
   const fx = createFx(), scaled = new Map();
   // per-fight presentation state: smoothed x, velocity, facing, float position, last state
-  const st = { x: null, vel: 0, flip: false, dir: 1, bx: 0, by: 0, zr: 0, s: 1, fs: null, twitch: false, wakeIn: 0, land: false };
+  const st = { x: null, vel: 0, flip: false, dir: 1, bx: 0, by: 0, zr: 0, s: 1, fs: null, twitch: false, wakeIn: 0, land: false,
+    gim: null, hits: 0, jolt: null };
 
   function resize(w, h, dpr = 1) {
     const dw = Math.max(1, Math.round(w * dpr)), dh = Math.max(1, Math.round(h * dpr));
@@ -100,6 +102,16 @@ export function createRenderer(canvas) {
     }
     if (view.twitch && !st.twitch) fx.ring(st.bx, st.by, 1, 10 * U * 2, .45);
     st.twitch = !!view.twitch;
+    // boss gimmicks and the dash jolt
+    const g = view.mode === 'fight' && view.gimmick, gs = g && g.id ? `${g.id}|${g.st}` : null;
+    if (gs !== st.gim) {
+      if (st.gim === 'leap|act') { fx.splash(st.x, st.wy, 30, 1.4, U); fx.ring(st.x, st.wy, 4, 40 * U * 2, .8); fx.shake(2, .3); }
+      if (g && g.st === 'warn') fx.ring(st.bx, st.by, 2, 30 * U * 2, .7, [255, 214, 112]);
+      if (g && g.id === 'freeze' && g.st === 'act') fx.flash(.06);
+      st.gim = gs; st.hits = 0;
+    }
+    if (g && g.hits > st.hits) { st.hits = g.hits; fx.shake(3, .3); fx.flash(.07); fx.splash(W * .5, H - 6, 18, 1.2, U); }
+    if (view.jolt != null && view.jolt < .05 && st.jolt !== view.joltN) { st.jolt = view.joltN; fx.shake(2, .25); fx.splash(st.bx, st.by, 10, 1, U); }
   }
 
   function draw(view) {
@@ -137,6 +149,8 @@ export function createRenderer(canvas) {
     if (landing && !st.land) { st.land = true; st.lx = st.x; st.ly = fy; st.apex = false; fx.splash(st.x, fy, 34, 1.5, U); fx.ring(st.x, fy, 4, 40 * U * 2, .8); fx.shake(3, .35); }
     if (!landing) st.land = false;
     const pose = landing ? leapPose(view.landT, st.lx, st.ly, L) : null;
+    const lift = fight ? gimLift(view, H, zr) : 0, air = lift > 3; // leap gimmick: the boss is in the air
+    st.wy = fy;
     const frozen = pose && pose.phase === 'hold';
     if (frozen && !st.apex) { st.apex = true; fx.flash(.1); if (view.rare) for (let k = 0; k < 18; k++) fx.spark(pose.x, pose.y, 22 * U * 2, U); }
 
@@ -147,9 +161,10 @@ export function createRenderer(canvas) {
       if (sc > .9) sc = 1;
       sc = Math.min(1, Math.max(sc, MIN_FISH_W * Math.max(1, W / 180) / sp.box.w)); // readable from far away
       if (pose) sc = sp.box.w <= 48 ? 2 : 1;
+      else if (air) sc = Math.max(sc, .75); // a leaping boss is shown big enough to read
       const img = sc > 1 ? upscale(sp, key, sc, flip) : scaledSprite(sp, key, sc, flip);
       const shd = scaledSprite(shadowSprite(f), key + '#s', Math.min(1, sc), flip);
-      const cx = pose ? pose.x : st.x, cy = pose ? pose.y : fy;
+      const cx = pose ? pose.x : st.x, cy = pose ? pose.y : fy - lift;
       const bob = pose ? 0 : Math.round(Math.sin(t * (view.tired ? 1.2 : 2.4)) * (sc > .5 ? 1 : .6)) + (view.tired ? 1 : 0);
       const dx = Math.round(cx - img.width / 2), dy = Math.round(cy - (sp.box.y + sp.box.h / 2) * sc) + bob;
       const wiggle = wig && sc >= .45 && !frozen, tw = Math.round(Math.sin(t * (pose || breach ? 26 : dash ? 18 : view.fs === 'rest' ? 4 : 9)));
@@ -163,8 +178,8 @@ export function createRenderer(canvas) {
       };
       if (pose) blit1(img, 1);
       else {
-        if (!dive) blit1(shd, breach ? .35 : .5 + .3 * (1 - zr));
-        blit1(img, breach || zr > .75 ? 1 : dive ? .12 : Math.min(.95, .12 + zr * 1.3));
+        if (!dive && !air) blit1(shd, breach ? .35 : .5 + .3 * (1 - zr));
+        blit1(img, breach || air || zr > .75 ? 1 : dive ? .12 : Math.min(.95, .12 + zr * 1.3));
       }
       mouth = { x: dx + (flip ? img.width - sp.mouth.x * sc : sp.mouth.x * sc), y: dy + sp.mouth.y * sc };
       top = dy + sp.box.y * sc;
@@ -177,10 +192,10 @@ export function createRenderer(canvas) {
     }
 
     // ---- the float where the line enters the water ----
-    const showFloat = !landing && !breach && !!f;
+    const showFloat = !landing && !breach && !air && !!f;
     st.bx = Math.round(mouth.x);
     st.by = Math.max(hY + 3, Math.round(Math.min(top - 1, mouth.y - (3 + 8 * zr) * U * 2)));
-    if (breach || landing) st.by = Math.round(mouth.y);
+    if (breach || landing || air) st.by = Math.round(mouth.y);
     onChange(view, st, U);
     if (fight && f) {
       st.wakeIn -= dt;
@@ -197,11 +212,14 @@ export function createRenderer(canvas) {
       ring(st.bx, st.by + 1, (3 + r * 30) * Math.max(.5, s) * U, (1 + r * 9) * Math.max(.5, s) * U, mixRgb(base, FOAM, Math.min(.8, a)));
     }
     fx.draw(oc, frozen ? 0 : dt, back.rowCol, P.near, hY, ring);
+    const seaAt = y => back.rowCol[Math.max(hY, Math.min(H - 1, Math.round(y)))] || P.near;
+    if (fight && view.gimmick) drawGimWater(oc, view, { W, H, U, hY, t, ring, sea: seaAt, waterY: Math.round(fy),
+      fish: { x: st.x, y: fy - lift, w: f ? fishSprite(f).box.w * Math.min(1, (.3 + 1.5 * zr) / 1.8) : 16 }, float: { x: st.bx, y: st.by } });
     const sea = back.rowCol[Math.min(H - 1, st.by)] || P.near;
     if (showFloat) {
       const sink = dive ? 1 : dash ? .55 : st.twitch ? (Math.sin(t * 40) > 0 ? .35 : 0) : tell ? (Math.sin(t * 30) > .6 ? .2 : 0) : 0;
       const lean = dash ? -Math.sign(st.vel) : Math.max(-1, Math.min(1, st.vel / 25));
-      const fl = { big: zr > .18, sink, lean, lying: view.tired && !dash, glow: P.night, t };
+      const fl = inkFloat(view, { big: zr > .18, sink, lean, lying: view.tired && !dash, glow: P.night, t });
       drawFloat(oc, st.bx + (tell ? Math.round(Math.sin(t * 50)) : 0), st.by + Math.round(Math.sin(t * 2.6) * .6), sea, fl);
       if (dive) { oc.fillStyle = rgbCss(mixRgb(sea, [4, 18, 30], .5)); oc.fillRect(st.bx - 1, st.by + 1, 3, 1); }
       // underwater line from the float down to the mouth
@@ -214,12 +232,17 @@ export function createRenderer(canvas) {
     const tip = { x: W * .6 + (end.x - W * .6) * .3, y: hY - H * .1 + kT * H * .1 };
     const hot = T > 80 && fight, jit = hot ? (Math.random() - .5) * (T - 80) / 2 * U : 0, sag = (1 - kT) * 70 * U;
     const ctl = { x: (tip.x + end.x) / 2 + jit, y: (tip.y + end.y) / 2 + sag + jit };
-    line(tip, ctl, end, hot ? CORAL : mixRgb([150, 178, 178], FOAM, kT));
+    const jolted = fight && view.jolt != null && view.jolt < .3 && Math.sin(t * 40) > 0;
+    line(tip, ctl, end, hot || jolted ? CORAL : mixRgb([150, 178, 178], FOAM, kT));
     if (hot) line({ x: tip.x + 1, y: tip.y }, ctl, { x: end.x + 1, y: end.y }, mixRgb(CORAL, [120, 30, 20], .4));
-    if (fight) reelA += dt * (view.hold ? 14 : -3);
+    if (fight && !(view.gimmick && view.gimmick.frozen)) reelA += dt * (view.hold ? 14 : -3); // a frozen reel stops
     const rod = drawRod(oc, L, tip, kT);
     drawReel(oc, L, rod, reelA, view.hold);
     drawGrip(oc, L, rod);
+    if (fight && view.gimmick) {
+      const [ox, oy] = rod.at(.2);
+      drawGimFront(oc, view, { W, artH: H, U, t, reel: { x: Math.round(ox - 16 * U), y: Math.round(oy), r: Math.max(5, Math.round(22 * U)) }, line: { tip, ctl, end } });
+    }
     if (tell) {
       const bx = Math.round(st.bx - BUBBLE[0].length / 2), by = Math.round(st.by - 10 - BUBBLE.length - Math.abs(Math.sin(t * 12)) * 2);
       for (let y = 0; y < BUBBLE.length; y++) for (let x = 0; x < BUBBLE[y].length; x++) {

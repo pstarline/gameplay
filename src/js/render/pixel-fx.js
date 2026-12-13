@@ -120,7 +120,7 @@ export function createFx() {
 
 /**
  * The float. (x, y) is the waterline point. o: { big, sink 0..1, lean -1..1,
- * lying, glow (night light stick), t }. Draws a foam collar at the waterline.
+ * lying, glow (night light stick), hot (coral side marks), t }. Draws a foam collar at the waterline.
  */
 export function drawFloat(ctx, x, y, sea, o = {}) {
   const rows = o.lying ? FLOAT_LYING : o.big ? FLOAT_BIG : FLOAT_SMALL, h = rows.length, w = rows[0].length;
@@ -143,6 +143,10 @@ export function drawFloat(ctx, x, y, sea, o = {}) {
     const tx = x0 + (w >> 1) + (o.lying ? -3 : Math.round((o.lean || 0) * (h - 1) / 3)), ty = o.lying ? y0 + 2 : y0;
     ctx.fillStyle = rgbCss(mixRgb(sea, tipCol, .45));
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [0, -2]]) ctx.fillRect(tx + dx, ty + dy, 1, 1);
+  }
+  if (o.hot) {                                      // ink gimmick: a deep, high-tension float blinks coral
+    ctx.fillStyle = rgbCss([255, 106, 77]);
+    for (let r = Math.max(0, sinkRows - 1); r < h; r++) { ctx.fillRect(x0 - 1, y0 + r, 1, 1); ctx.fillRect(x0 + w, y0 + r, 1, 1); }
   }
   // foam collar
   const cw = Math.max(2, (w >> 1) + 1 + (o.sink > .5 ? 1 : 0));

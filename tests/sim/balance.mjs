@@ -3,6 +3,10 @@
 // tables (per zone, per boss, outliers) and checks the research acceptance
 // rules that can be simulated (docs/research/fishing-game-complaints.md §3).
 //
+// Also reports the difficulty targets: loss per bot (decent / novice / blind,
+// which ignores telegraphs and gear / decentNoGear, which never uses gear),
+// boss fight length, and how much gear and reading telegraphs are worth.
+//
 //   node tests/sim/balance.mjs [--n 40] [--seed 1] [--json out.json]
 //
 // Exit code 1 only when an acceptance rule is broken (not for balance outliers).
@@ -37,16 +41,19 @@ let maxFight = { t: 0 };
 const t0 = Date.now();
 for (const fish of FISH) {
   const zone = zoneOf(fish.zone);
-  for (const skill of [...PLAY, 'blind', 'idle']) {
+  for (const skill of [...PLAY, 'decentNoGear', 'blind', 'idle']) {
     const s = { n: 0, caught: 0, snap: 0, slack: 0, line: 0, timeout: 0, times: [], all: [] };
     const runs = skill === 'idle' ? 5 : skill === 'blind' ? Math.ceil(N / 2) : N;
     for (let i = 0; i < runs; i++) {
       const r = playFight(fish, zone, skill);
       s.n++; s[r.result]++; s.all.push(r.t);
+      if (r.result === 'snap' && r.end && r.end.gimmick === 'hypno') s.hypno = (s.hypno || 0) + 1;
       if (r.result === 'caught') s.times.push(r.t);
       if (PLAY.includes(skill) && r.t > maxFight.t) maxFight = { t: r.t, fish: fish.id, skill, result: r.result };
       for (const m of checkLog(fish, fish.zone, r)) bad('rhythm', `${fish.id} (${skill}): ${m}`);
     }
+    // the hand off the reel never snaps, except under the telegraphed hypnosis, which turns letting go into reeling
+    if (skill === 'idle') s.snap -= s.hypno || 0;
     if (skill === 'idle' && s.snap) bad('let-go', `${fish.id}: ${s.snap}/${s.n} snaps with the hand off the reel`);
     stats.set(`${fish.id}|${skill}`, s);
   }
@@ -91,8 +98,9 @@ for (const z of ZONES) {
   }
 }
 // zone tolerances from the research (#1, #2)
-const WANT = { 1: [15, 80, 0.9, 0.5], 2: [15, 80, 0.9, 0.5], 3: [null, null, 0.9, 0.5], 4: [null, null, 0.75, 0.25], 5: [20, 75, 0.75, 0.25],
-  6: [null, null, 0.75, 0.25], 7: [null, null, 0.75, 0.25], 8: [null, null, 0.6, 0.25], 9: [null, null, 0.6, 0.25], 10: [30, 70, 0.6, 0.25] };
+// (difficulty pass: bands narrow a little faster and the deep grace is shorter; zones 1-3 keep 0.5 s)
+const WANT = { 1: [15, 80, 0.9, 0.5], 2: [16, 79, 0.9, 0.5], 3: [18, 77, 0.9, 0.5], 4: [20, 76, 0.75, 0.22], 5: [22, 74, 0.75, 0.22],
+  6: [24, 73, 0.75, 0.22], 7: [26, 72, 0.75, 0.22], 8: [28, 71, 0.6, 0.2], 9: [30, 70, 0.6, 0.2], 10: [32, 68, 0.6, 0.2] };
 for (const z of ZONES) {
   const [lo, hi, tell, grace] = WANT[z.id];
   for (const fish of FISH.filter(f => f.zone === z.id)) {
@@ -163,6 +171,30 @@ row(['존', ...ZONES.map(z => z.id)]); row(Array(11).fill('---'));
 row(['일반', ...ZONES.map(z => { const a = agg(FISH.filter(f => f.zone === z.id && !f.boss), 'blind'); return `${pct(a.caught, a.n)}%`; })]);
 row(['보스', ...ZONES.map(z => { const a = agg(FISH.filter(f => f.zone === z.id && f.boss), 'blind'); return `${pct(a.caught, a.n)}%`; })]);
 row(['끊김', ...ZONES.map(z => agg(FISH.filter(f => f.zone === z.id), 'blind').snap)]);
+// difficulty targets (combat pass): loss %, by bot
+const loss = (fishes, skill) => { const a = agg(fishes, skill); return a.n ? 100 * (1 - a.caught / a.n) : NaN; };
+const REG_T = { 1: [5, 10], 5: [15, 20], 10: [25, 30] };
+out.push('', '## 난이도 지표 (패배율 %, 목표: decent 1존 5–10 · 5존 15–20 · 10존 25–30, 보스 decent 25–40 · novice ≤65)', '');
+row(['존', '일반 decent', '일반 novice', '일반 blind', 'blind−decent', '일반 무장비', '보스 decent', '보스 novice', '보스 무장비', '장비 이득', '보스 decent 중앙 초']);
+row(Array(11).fill('---'));
+const diff = [];
+for (const z of ZONES) {
+  const reg = FISH.filter(f => f.zone === z.id && !f.boss), boss = FISH.filter(f => f.zone === z.id && f.boss);
+  const d = { zone: z.id, dec: loss(reg, 'decent'), nov: loss(reg, 'novice'), blind: loss(reg, 'blind'), ng: loss(reg, 'decentNoGear'),
+    bDec: loss(boss, 'decent'), bNov: loss(boss, 'novice'), bNg: loss(boss, 'decentNoGear'), bT: quant(agg(boss, 'decent').times, 0.5) };
+  diff.push(d);
+  const r0 = n => (Number.isFinite(n) ? Math.round(n) : '–');
+  row([z.id, r0(d.dec), r0(d.nov), r0(d.blind), r0(d.blind - d.dec), r0(d.ng), r0(d.bDec), r0(d.bNov), r0(d.bNg), r0(d.bNg - d.bDec), f1(d.bT)]);
+}
+const mean = xs => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+const tgt = [];
+for (const [z, [lo, hi]] of Object.entries(REG_T)) { const d = diff[z - 1]; tgt.push(`- ${z}존 일반 decent 패배 ${Math.round(d.dec)}% (목표 ${lo}–${hi}%)`); }
+const gap = diff.filter(d => d.zone >= 3).map(d => d.blind - d.dec);
+tgt.push(`- 3존부터 blind − decent: 최소 ${Math.round(Math.min(...gap))}점 (목표 ≥ 20점)`);
+tgt.push(`- 보스 decent 패배 평균 ${Math.round(mean(diff.map(d => d.bDec)))}% (목표 25–40%), novice 최대 ${Math.round(Math.max(...diff.map(d => d.bNov)))}% (목표 ≤ 65%)`);
+tgt.push(`- 보스에서 장비가 주는 승률 이득 평균 ${Math.round(mean(diff.map(d => d.bNg - d.bDec)))}점 (목표 ≥ 10점)`);
+tgt.push(`- 보스 decent 중앙 포획 시간 ${f1(Math.min(...diff.map(d => d.bT)))}–${f1(Math.max(...diff.map(d => d.bT)))}초 (목표 50–90초)`);
+out.push('', ...tgt);
 out.push('', '## 이상치', '', ...(outl.length ? outl.map(s => '- ' + s) : ['- 없음']));
 out.push('', '## 판 길이', '',
   `- 존 1–3 일반 물고기 decent 평균 포획 시간 ${f1(mean13)}초 (기준 ≤ 45초: ${mean13 <= 45 ? '통과' : '실패'})`,
@@ -173,7 +205,7 @@ out.push('', '## 수용 기준 검사', '',
   `- 존 1–3 돌진 뒤 쉼(≥1.2초) 위반: ${violations.filter(v => /without rest|rest after dash/.test(v)).length}건`,
   `- 3연속 돌진(일반 2연속): ${violations.filter(v => /in a row/.test(v)).length}건`,
   `- 끊김 유예 / 유예 안에 놓으면 안 끊김: ${violations.filter(v => v.startsWith('[snap-grace]')).length}건`,
-  `- 손을 놓기만 하면 안 끊김(idle 봇 5판씩): ${violations.filter(v => v.startsWith('[let-go]')).length}건`,
+  `- 손을 놓기만 하면 안 끊김(idle 봇 5판씩, 최면 중 제외): ${violations.filter(v => v.startsWith('[let-go]')).length}건`,
   `- 느슨 2.5초(+유예) 실패: ${violations.filter(v => v.startsWith('[slack]')).length}건`,
   `- 존 구간/예고/유예 값: ${violations.filter(v => /^\[(band|tell|grace)\]/.test(v)).length}건`,
   `- 반복 포획 거리 절반: ${violations.filter(v => v.startsWith('[repeat]')).length}건`,
