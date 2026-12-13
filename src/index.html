@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>심해 낚시꾼</title>
-<meta name="claude:search" content="세로 화면 모바일 낚시 로그라이트. 화면을 누르고 있으면 줄을 감고, 떼면 풀면서 텐션 게이지를 초록 구간에 유지해 물고기를 끌어올린다. 10개의 바다 구역, 구역마다 낚시터 세 곳과 보스. 잡은 물고기는 장비 버프가 된다.">
+<meta name="claude:search" content="세로 화면 모바일 낚시 로그라이트. 바다를 누르고 있으면 줄을 감고, 떼면 풀면서 텐션 게이지를 초록 구간에 유지해 물고기를 끌어올린다. 10개의 바다 구역, 구역마다 낚시터 세 곳과 보스. 잡은 물고기는 장비 버프가 된다.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/game.css">
 </head>
@@ -17,7 +17,7 @@
     <button class="ibtn" id="logbtn" type="button" aria-label="물고기 도감">도감</button>
     <button class="ibtn" id="pause" type="button" aria-label="일시정지">Ⅱ</button>
   </header>
-  <section class="stage" id="stage" aria-label="바다. 누르고 있으면 줄을 감습니다">
+  <section class="stage" id="stage" aria-label="바다. 아무 곳이나 누르고 있으면 줄을 감습니다">
     <canvas id="c"></canvas>
     <div class="hud" id="hud" hidden>
       <div class="fishcard">
@@ -27,20 +27,23 @@
       </div>
       <div class="dist"><span id="dist">0</span>m<small>남은 거리</small></div>
     </div>
-    <div class="tell" id="tell" role="status"></div>
-    <div class="count" id="count" aria-live="assertive"></div>
-    <div class="ov on" id="ov"><div class="card" id="card"></div></div>
-  </section>
-  <section class="ctrl">
-    <div>
-      <div class="glabel"><span class="slackw"><i class="ring" id="ring" aria-hidden="true"></i>느슨</span><b>텐션</b><span>끊김</span></div>
+    <div class="tgauge" id="tgauge">
+      <b class="tg-cap">텐션</b>
+      <span class="tg-top">끊김</span>
       <div class="gauge" id="gauge" role="meter" aria-label="텐션" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30">
         <div class="slack" id="gslack"></div><div class="band" id="gband"></div><div class="danger" id="gdanger"></div><div class="knob" id="knob"></div>
       </div>
+      <span class="tg-bot"><i class="ring" id="ring" aria-hidden="true"></i>느슨</span>
     </div>
-    <div class="gear" id="gear"></div>
-    <div class="passives" id="passives"></div>
-    <button class="hold" id="hold" type="button">누르고 있으면 감기</button>
+    <div class="hint" id="hint" aria-hidden="true">바다를 누르고 있으면 감기</div>
+    <div class="rail" id="rail">
+      <div class="passives" id="passives"></div>
+      <div class="gear" id="gear" aria-label="장비. 길게 누르면 설명"></div>
+    </div>
+    <div class="pop" id="pop" role="dialog" aria-label="장비 설명" hidden></div>
+    <div class="tell" id="tell" role="status"></div>
+    <div class="count" id="count" aria-live="assertive"></div>
+    <div class="ov on" id="ov"><div class="card" id="card"></div></div>
   </section>
 </main>
 <script type="module" src="js/main.js"></script>

@@ -11,9 +11,12 @@ import { createStore, isPersistent } from './store.js';
 import { createFeedback } from './feedback.js';
 import { createSfx } from './sfx.js';
 import { LEAP_END } from './render/pixel-fx.js';
+import { createReel, LONG_MS } from './input.js';
+import { indexBuffMeta } from './gear-ui.js';
 
 const byId = new Map(FISH.map(f => [f.id, f]));
 const buffs = buffIndex(FISH);
+indexBuffMeta(FISH); // rarity frames: buff id -> the fish that gives it
 const store = createStore();
 const sfx = createSfx();
 const fb = createFeedback(sfx);
@@ -23,20 +26,21 @@ const COUNTDOWN = 3;
 const LAND_SEC = LEAP_END + 0.3; // catch leap on the canvas before the catch card
 const CARD_GUARD_MS = 300;       // ignore a second tap that lands on a freshly swapped card
 // screens that keep a fight on the canvas, and the renderer mode they map to
-const FIGHT_MODE = { fight: 'fight', paused: 'paused', countdown: 'paused', landing: 'catch', catch: 'catch', fail: 'fail' };
+const FIGHT_MODE = { fight: 'fight', paused: 'paused', countdown: 'paused', landing: 'catch', catch: 'catch', compare: 'catch', fail: 'fail' };
 // screens on which each card action is valid
 const ACTION_ON = {
-  start: 'harbour', 'resume-run': 'harbour', zone: 'zones', spot: 'spots', equip: 'catch', next: 'catch',
+  start: 'harbour', 'resume-run': 'harbour', zone: 'zones', spot: 'spots', next: 'catch',
+  compare: 'catch', equip: 'compare', pick: 'compare', swap: 'compare', keep: 'compare',
   retry: 'fail', rescue: 'fail', resume: 'paused', closelog: 'log',
 };
 
 const G = {
-  screen: 'harbour',   // harbour | zones | spots | fight | paused | countdown | landing | catch | fail | summary | log
+  screen: 'harbour',   // harbour | zones | spots | fight | paused | countdown | landing | catch | compare | fail | summary | log
   prev: 'harbour',     // screen the fish log was opened from
   run: null, F: null, B: null, hold: false, holdId: null, count: 0,
   landAt: 0, lastAction: -1e9, errLogged: false,
   idleFish: FISH[0] || null,
-  catchInfo: null, failEnd: null, failOutcome: null, summaryReason: null,
+  catchInfo: null, failEnd: null, failOutcome: null, summaryReason: null, pick: null,
   saved: store.loadRun(),
 };
 
@@ -48,11 +52,12 @@ const zoneOf = id => ZONES.find(z => z.id === id) || { id };
 function screenHTML(s) {
   const r = G.run;
   switch (s) {
-    case 'harbour': return SC.harbourHTML({ caught: store.caughtCount(FISH), total: FISH.length, deepest: store.data.deepestZone, zones: ZONES, saved: G.saved, persistent: isPersistent() });
+    case 'harbour': return SC.harbourHTML({ caught: store.caughtCount(FISH), total: FISH.length, deepest: store.data.deepestZone, zones: ZONES, saved: G.saved, persistent: isPersistent(), lefty: prefs.lefty });
     case 'zones': return SC.zonesHTML({ zones: ZONES, unlocked: Run.startZones(store.data.deepestZone), store, fish: FISH });
     case 'spots': return SC.spotsHTML({ run: r, pity: store.pity(r.zone), bonus: Run.zoneBonus(r.zone, id => store.isCaught(id)) });
-    case 'paused': return SC.pauseHTML({ F: G.F });
+    case 'paused': return SC.pauseHTML({ F: G.F, lefty: prefs.lefty });
     case 'catch': return SC.catchHTML({ ...G.catchInfo, loadout: r.loadout, runOver: r.over, persistent: isPersistent() });
+    case 'compare': return SC.compareHTML({ fish: G.catchInfo.fish, loadout: r.loadout, pick: G.pick });
     case 'fail': return SC.failHTML({ end: G.failEnd, outcome: G.failOutcome, run: r, fish: r.target });
     case 'summary': return SC.summaryHTML({ run: r, reason: G.summaryReason, byId });
     case 'log': return SC.logHTML({ fish: FISH, zones: ZONES, store });
@@ -60,11 +65,21 @@ function screenHTML(s) {
   }
 }
 
-function releaseHold() { G.hold = false; G.holdId = null; }
+// ---------- UI prefs (왼손 모드, first-time reel hint) ----------
+const PREFS_KEY = 'deep-angler-ui';
+const prefs = (() => {
+  try { const o = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return { lefty: !!o.lefty, reelHint: !!o.reelHint }; } catch { return { lefty: false, reelHint: false }; }
+})();
+function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* blocked storage */ } }
+UI.setLefty(prefs.lefty);
+
+function releaseHold() { reel.release(); }
 
 function show(s) {
   const from = G.screen;
   G.screen = s;
+  UI.closePop();
+  UI.setHint(!prefs.reelHint && (s === 'fight' || s === 'countdown'));
   // a hold begun during the countdown carries into the fight
   if (s !== 'countdown' && !(s === 'fight' && from === 'countdown')) releaseHold();
   UI.setScene(s);
@@ -192,9 +207,30 @@ function equip(slot) {
   if (!ci || ci.equippedSlot != null) return;
   if (!equipBuff(G.run.loadout, ci.fish.buff, slot)) return;
   ci.equippedSlot = slot;
+  G.pick = null;
   setLoadoutUI(G.run.loadout);
   saveRun();
   show('catch');
+}
+
+function openCompare() {
+  if (!G.catchInfo || G.catchInfo.equippedSlot != null) return;
+  G.pick = null;
+  show('compare');
+}
+
+function pickSlot(i) {
+  const group = G.catchInfo && G.run.loadout[G.catchInfo.fish.buff.type === 'passive' ? 'passive' : 'active'];
+  if (!group || !(i >= 0 && i < group.length)) return;
+  G.pick = i;
+  SC.markPick(el.card, i);
+}
+
+function toggleLefty() {
+  prefs.lefty = !prefs.lefty;
+  savePrefs();
+  UI.setLefty(prefs.lefty);
+  show(G.screen); // redraw the card with the new switch state
 }
 
 function pause() {
@@ -229,7 +265,12 @@ const ACTIONS = {
   'resume-run': () => resumeSaved(),
   zone: b => startRun(Number(b.dataset.z)),
   spot: b => pickSpot(Number(b.dataset.i)),
+  compare: () => openCompare(),
+  pick: b => pickSlot(Number(b.dataset.slot)),
+  swap: () => { if (G.pick != null) equip(G.pick); },
   equip: b => equip(Number(b.dataset.slot)),
+  keep: () => goSpots(),
+  lefty: () => toggleLefty(),
   next: () => goSpots(),
   retry: () => { if (G.run && G.run.target && !G.run.over) cast(); },
   rescue: () => { if (G.run && G.run.target && G.failOutcome === 'rescue') cast(0.7); },
@@ -265,6 +306,7 @@ let lastNow = performance.now();
 function step(now) {
   const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
   lastNow = now;
+  reel.tick(now);
   if (G.screen === 'countdown') {
     G.count -= dt;
     if (G.count <= 0) show('fight'); else UI.setCountdown(Math.ceil(G.count));
@@ -299,48 +341,93 @@ function resize() {
 }
 
 // ---------- input ----------
+// Reel: press and hold anywhere on the sea. Gear: the rail of round buttons
+// (tap = use on release, long-press or the "i" dot = details). input.js holds
+// the reel state, including the one-thumb latch from the sea to a gear button.
 const canHold = () => G.screen === 'fight' || G.screen === 'countdown';
+// the latch never re-engages the reel while the game says "let go"
+const letGo = F => !!F && (F.fs === 'tell' || F.fs === 'dash') && F.move !== 'dive';
+const reel = createReel({
+  canHold,
+  canLatch: () => !letGo(G.F),
+  onChange: h => {
+    G.hold = h;
+    UI.setReeling(h);
+    if (h && !prefs.reelHint) { prefs.reelHint = true; savePrefs(); UI.setHint(false); }
+  },
+});
+
 function down(e) {
   if (G.screen === 'landing' && performance.now() / 1000 - G.landAt > 0.35) { show('catch'); return; } // tap skips the leap
-  if (!canHold() || e.target.closest('.gear,.ov')) return;
-  if (G.holdId != null && G.holdId !== e.pointerId) return; // a second finger does not take over
-  G.hold = true; G.holdId = e.pointerId;
+  if (e.target.closest('.rail,.ov,.pop')) return;
+  UI.closePop();
+  if (!reel.seaDown(e.pointerId, performance.now())) return;
   try { if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
   e.preventDefault();
 }
 /** Releases the reel only for the pointer that started the hold. */
-function up(e) { if (G.holdId != null && e.pointerId === G.holdId) releaseHold(); }
+function up(e) { reel.seaUp(e.pointerId, performance.now()); }
 const interrupted = () => { releaseHold(); pause(); };
+
+function toggleInfo(kind, i) {
+  if (UI.popOpen() && el.pop.dataset.for === kind + i) UI.closePop();
+  else UI.openPop(kind, i);
+}
+
+const press = new Map(); // gear pointerId -> { i, btn, info, timer }
+function railDown(e) {
+  const b = e.target.closest('[data-g],[data-p]');
+  if (!b || b.disabled) return;
+  e.preventDefault();
+  try { b.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+  if (b.dataset.p != null) return toggleInfo('p', Number(b.dataset.p)); // passive badge: tap shows details
+  const i = Number(b.dataset.g);
+  if (e.target.closest('.idot')) return toggleInfo('g', i);            // info dot: details, no reel, no use
+  reel.gearDown(e.pointerId, performance.now());
+  const p = { i, btn: b, info: false, timer: 0 };
+  p.timer = setTimeout(() => { p.info = true; reel.unlatch(e.pointerId); UI.openPop('g', i); }, LONG_MS);
+  press.set(e.pointerId, p);
+}
+function railUp(e) {
+  const p = press.get(e.pointerId);
+  if (!p) return;
+  press.delete(e.pointerId);
+  clearTimeout(p.timer);
+  reel.gearUp(e.pointerId, performance.now());
+  if (p.info || e.type === 'pointercancel') return;
+  const r = p.btn.getBoundingClientRect(), pad = 16; // a little slack for a rolling thumb
+  if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) useGear(p.i);
+}
 
 const unlock = () => fb.unlock();
 ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, true));
+el.rail.addEventListener('pointerdown', railDown);
 el.stage.addEventListener('pointerdown', down);
-el.hold.addEventListener('pointerdown', down);
-['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, up));
+['pointerup', 'pointercancel'].forEach(ev => { window.addEventListener(ev, railUp); window.addEventListener(ev, up); });
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   if (e.code === 'Space') {
-    if (canHold()) { G.hold = true; e.preventDefault(); }
+    if (canHold()) { reel.keyDown(); e.preventDefault(); }
     return;
   }
   if (e.repeat) return;
   const d = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
   if (d >= 0) return useGear(d);
+  if (e.code === 'Escape' && UI.popOpen()) return UI.closePop();
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (canHold()) pause();
     else if (G.screen === 'paused') resume();
     else if (G.screen === 'log') closeLog();
   }
 });
-window.addEventListener('keyup', e => { if (e.code === 'Space' && G.holdId == null) G.hold = false; });
-el.gear.addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-g]');
-  if (b) { e.preventDefault(); useGear(Number(b.dataset.g)); }
+window.addEventListener('keyup', e => { if (e.code === 'Space') reel.keyUp(); });
+el.rail.addEventListener('click', e => { // keyboard activation (Enter on a focused button)
+  if (e.detail !== 0) return;
+  const g = e.target.closest('[data-g]'), p = e.target.closest('[data-p]');
+  if (g) useGear(Number(g.dataset.g));
+  else if (p) toggleInfo('p', Number(p.dataset.p));
 });
-el.gear.addEventListener('click', e => { // keyboard activation (Enter on a focused button)
-  const b = e.target.closest('[data-g]');
-  if (b && e.detail === 0) useGear(Number(b.dataset.g));
-});
+el.pop.addEventListener('click', e => { if (e.target.closest('[data-pop-close]')) UI.closePop(); });
 el.card.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
