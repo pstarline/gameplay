@@ -23,6 +23,9 @@ export const RESCUE_AT = 0.2;   // "한 번 더!" when failing with D <= 20% of 
 export const DASH_RUN = 2.2;    // released line runs out this much faster during a dash (zone default)
 /** Dash jolt by zone (Zone.jolt overrides): tension spike and snap-grace seconds it uses up. */
 export const JOLT = Object.freeze({ spike: 45, shock: 0.3 });
+export const BOSS_SPARE = 0.05; // bosses: a jolt leaves at most this much snap grace
+export const BOSS_LINE = 1.4;   // bosses: line runs out at D >= Dmax * 1.3 (tug of war; gear helps)
+export const BOSS_RUN = 0.3;    // bosses: extra dashRun
 
 /** Modifiers when no buff engine is attached. buffs.js returns the same shape. */
 export const NO_MODS = Object.freeze({
@@ -54,12 +57,15 @@ export function tolerance(fish, zone, bonus = {}) {
   if (fish.boss) tell = Math.max(1.0, tell);
   tell += num(bonus.tell, 0);
   const j = z.jolt || {};
+  const snapGrace = num(z.snapGrace, zid <= 3 ? 0.5 : 0.25);
+  let shock = num(j.shock, JOLT.shock);
+  if (fish.boss) shock = Math.max(shock, snapGrace - BOSS_SPARE);
   return {
-    lo, hi, tell,
-    snapGrace: num(z.snapGrace, zid <= 3 ? 0.5 : 0.25),
+    lo, hi, tell, snapGrace,
     restAfterDash: zid <= 3 ? 1.2 : 0, // zones 1-3: every dash is followed by a rest
-    spike: num(j.spike, JOLT.spike), shock: num(j.shock, JOLT.shock),
-    dashRun: num(z.dashRun, DASH_RUN),
+    spike: num(j.spike, JOLT.spike), shock,
+    dashRun: num(z.dashRun, DASH_RUN) + (fish.boss ? BOSS_RUN : 0),
+    lineOut: fish.boss ? BOSS_LINE : LINE_OUT,
   };
 }
 
@@ -129,7 +135,7 @@ function nextState(F) {
   } else if (F.fs === 'tell') {
     // feint: some telegraphs end in a rest instead of a dash
     if (sp === 'feint' && F.chain === 0 && Math.random() < 0.35) setState(F, 'rest');
-    else { setState(F, 'dash'); if (F.reeling) jolt(F); }
+    else { setState(F, 'dash'); if (F.reeling && F.move !== 'dive') jolt(F); } // a dive is reeled through
   } else if (F.fs === 'dash' && sp === 'double' && F.chain === 0 && F.sta > 0) {
     F.chain = 1; F.move = 'dash';        // bosses: one more dash, never a third
     setState(F, 'tell');
@@ -162,7 +168,7 @@ function end(F, result, extra = {}) {
   F.hold = false;
   F.end = {
     reason: result, t: F.t, D: Math.max(0, F.D), Dmax: F.Dmax,
-    limit: F.Dmax * LINE_OUT * F.mods.lineLength, lo: F.tol.lo,
+    limit: F.Dmax * F.tol.lineOut * F.mods.lineLength, lo: F.tol.lo,
     slack: F.slack, dashHold: F.dashHold, holdRun: F.holdRun,
     rescue: result !== 'caught' && F.D <= RESCUE_AT * F.Dmax,
     jolt: F.t - F.joltAt < 1.2, gimmick: F.gim && F.gim.st === 'act' ? F.gim.id : null, ...extra,
@@ -183,7 +189,7 @@ export function update(F, dt) {
   const gm = F.gm = F.gim ? stepGim(F, dt, setState) : NO_GIM;
   const hold = gm.invert ? !F.hold : F.hold;
   F.reeling = hold;
-  if (!F.gim || F.gim.st === 'idle') F.ft -= dt; // the state timer waits while a gimmick plays
+  if (!F.gim || F.gim.st === 'idle' || (F.gim.st === 'act' && F.gim.def.rhythm)) F.ft -= dt; // the state timer waits while a gimmick plays
   if (F.fake && !F.twitch && F.ft <= TWITCH) { F.twitch = true; F.events.push('twitch'); }
   if (F.ft <= 0) nextState(F);
   const tired = F.sta <= 0;
@@ -227,7 +233,7 @@ export function update(F, dt) {
     if (F.over >= grace) return end(F, 'snap', { inDash: F.fs === 'dash' || F.fs === 'tell', snapAt, hi });
   } else F.over = 0;
   if (F.slack > slackLimit(F)) return end(F, 'slack');
-  if (F.D >= F.Dmax * LINE_OUT * m.lineLength) return end(F, 'line');
+  if (F.D >= F.Dmax * F.tol.lineOut * m.lineLength) return end(F, 'line');
   if (F.D <= 0) return end(F, 'caught');
   return null;
 }

@@ -12,6 +12,9 @@
 //   decentNoGear  decent perception and timing, never taps gear (gear value check)
 //   blind   diagnostic: novice timing, reads only the needle: ignores every telegraph,
 //           every gimmick banner and all gear
+// Noticing scales with the telegraph's length: the miss chance (1 - notice) is
+// for a 0.75 s telegraph and grows/shrinks with (0.75 / length)^2, clamped to
+// x0.3..x2 (a 0.6 s tail flick is missed more than a 1.2 s boss banner).
 // A noticed gimmick is answered the intended way (GIMMICKS[id].answer); an
 // unnoticed one is played by the needle alone (and if the gauge is hidden the
 // bot keeps doing what it did). An unnoticed 'decoy' flash reads as a real
@@ -22,12 +25,12 @@ import { createLoadout, createBuffEngine } from '../../src/js/buffs.js';
 import { GIMMICKS } from '../../src/js/gimmicks.js';
 
 export const SKILLS = {
-  novice: { react: 0.25, notice: 0.65, wiggle: 0.3, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 92, yank: false, gear: true },
-  decent: { react: 0.12, notice: 0.92, wiggle: 0.6, hiOff: -3, noise: 3, hyst: 6, guard: 4, dragAt: 88, yank: true, gear: true },
-  expert: { react: 0.06, notice: 1.0, wiggle: 0.9, hiOff: -2, noise: 1, hyst: 4, guard: 5, dragAt: 86, yank: true, gear: true },
-  decentNoGear: { react: 0.12, notice: 0.92, wiggle: 0, hiOff: -3, noise: 3, hyst: 6, guard: 4, dragAt: 999, yank: false, gear: false },
+  novice: { react: 0.25, notice: 0.65, wiggle: 0.3, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 92, yank: false, gear: true, timing: 0.12, adapt: 0.45, confuse: 0.18 },
+  decent: { react: 0.12, notice: 0.92, wiggle: 0.6, hiOff: -3, noise: 3, hyst: 6, guard: 4, dragAt: 88, yank: true, gear: true, timing: 0.07, adapt: 0.3, confuse: 0.08 },
+  expert: { react: 0.06, notice: 1.0, wiggle: 0.9, hiOff: -2, noise: 1, hyst: 4, guard: 5, dragAt: 86, yank: true, gear: true, timing: 0.04, adapt: 0.15, confuse: 0.02 },
+  decentNoGear: { react: 0.12, notice: 0.92, wiggle: 0, hiOff: -3, noise: 3, hyst: 6, guard: 4, dragAt: 999, yank: false, gear: false, timing: 0.07, adapt: 0.3, confuse: 0.08 },
   // diagnostic: watches only the needle (novice timing), never reads a telegraph, never taps gear
-  blind: { react: 0.25, notice: 0, wiggle: 0, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 999, yank: false, gear: false },
+  blind: { react: 0.25, notice: 0, wiggle: 0, hiOff: 0, noise: 6, hyst: 10, guard: 2, dragAt: 999, yank: false, gear: false, timing: 0.12, adapt: 0.45, confuse: 0 },
   idle: null, // never holds, never taps: used for the "letting go never snaps" check
 };
 
@@ -37,6 +40,15 @@ const STATES = ['pull', 'tell', 'dash', 'rest'];
 const SLOT = { yank: 0, wiggle: 1, drag: 2 };
 const RING = 64;
 const HOT_LINE = 80;               // the renderer draws the line coral above this tension
+const REF_TELL = 0.75;             // telegraph length the notice rates are quoted for
+
+/** Chance that a telegraph of `len` seconds is noticed. */
+export function noticeChance(sk, len) {
+  const k = Math.max(0.3, Math.min(2, (REF_TELL / Math.max(0.1, len)) ** 2));
+  return 1 - Math.min(1, (1 - sk.notice) * k);
+}
+
+const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.SQRT2; }; // ~N(0,1)
 
 /** What the screen shows this tick (a snapshot; the bot reads one `lag` ticks old). */
 function snapshot(F, tellId, gimId) {
@@ -45,7 +57,7 @@ function snapshot(F, tellId, gimId) {
     T: F.T, D: F.D, fs: F.fs, dive: F.move === 'dive', tired: F.sta <= 0,
     tell: F.fs === 'tell' || F.fs === 'dash' ? tellId : 0,
     band: F.band.slice(), lo: F.band[0], hi: F.band[1],
-    gim: act ? g.id : null, gst: act ? g.st : null, gt: act ? g.t : 0, gimId: act ? gimId : 0,
+    gim: act ? g.id : null, gst: act ? g.st : null, gt: act ? g.t : 0, gimId: act ? gimId : 0, gwarn: act ? g.def.warn : 0, glen: act ? g.len : 0,
     hidden: !!(act && g.st === 'act' && g.def.hideGauge),
   };
 }
@@ -60,20 +72,22 @@ export function playFight(fish, zone, skillName, opts = {}) {
   const B = createBuffEngine(createLoadout(), { cdMul: opts.cdMul ?? 1 });
   const F = createFight(fish, B, { zone, practice: !!opts.practice });
   const log = [], gims = [];
+  let lastNoticed = null; // was the telegraph before the latest jolt noticed (diagnostics)
   const drain = () => {
     for (const e of F.events) {
       if (STATES.includes(e)) log.push({ s: e, t: F.t, chain: F.chain, ft: F.ft, dive: F.move === 'dive' });
-      else if (e.startsWith('gim-') || e === 'jolt') gims.push({ e, t: F.t, id: F.gim ? F.gim.id : null, st: F.gim ? F.gim.st : null });
+      else if (e.startsWith('gim-') || e === 'jolt') gims.push({ e, t: F.t, id: F.gim ? F.gim.id : null, st: F.gim ? F.gim.st : null, noticed: lastNoticed });
     }
     F.events.length = 0;
   };
   drain();
   const ring = new Array(RING);
   const lag = sk ? Math.max(0, Math.round(sk.react / DT)) : 0;
-  let tick = 0, tellId = 0, gimId = 0, lastFs = F.fs, lastGim = 'idle', holding = false, noiseAt = -1, noise = 0;
+  let tick = 0, tellId = 0, gimId = 0, lastFs = F.fs, lastGim = 'idle', holding = false, noiseAt = -1, noise = 0, tellLen = 1;
   const tellRoll = new Map(), gimRoll = new Map();
+  let seenDecoy = false; // after the first lantern flash, real tells and decoys can be confused
   while (!F.result && F.t < MAX_T) {
-    if (F.fs === 'tell' && lastFs !== 'tell') tellId++;
+    if (F.fs === 'tell' && lastFs !== 'tell') { tellId++; tellLen = F.ft; }
     lastFs = F.fs;
     const gst = F.gim ? F.gim.st : 'idle';
     if (gst === 'warn' && lastGim !== 'warn') gimId++;
@@ -85,20 +99,32 @@ export function playFight(fish, zone, skillName, opts = {}) {
       let roll = null, groll = null;
       if (p.tell) {
         roll = tellRoll.get(p.tell);
-        if (!roll) { roll = { noticed: Math.random() < sk.notice, cancel: Math.random() < sk.wiggle }; tellRoll.set(p.tell, roll); }
+        if (!roll) {
+          roll = { noticed: Math.random() < noticeChance(sk, tellLen), cancel: Math.random() < sk.wiggle };
+          if (roll.noticed && seenDecoy && Math.random() < sk.confuse) roll.noticed = false; // "just the lantern again"
+          tellRoll.set(p.tell, roll);
+        }
       }
       if (p.gimId) {
         groll = gimRoll.get(p.gimId);
-        if (!groll) { groll = { noticed: Math.random() < sk.notice, used: false }; gimRoll.set(p.gimId, groll); }
+        if (!groll) {
+          groll = { noticed: Math.random() < noticeChance(sk, p.gwarn), used: false, err: gauss() * sk.timing, err2: gauss() * sk.timing };
+          if (p.gim === 'decoy') { if (seenDecoy && groll.noticed && Math.random() < sk.confuse) groll.noticed = false; seenDecoy = true; }
+          gimRoll.set(p.gimId, groll);
+        }
       }
+      if (roll) lastNoticed = roll.noticed;
       const g = groll && groll.noticed ? p.gim : null;          // the gimmick the bot understood
       const flinch = groll && !groll.noticed && p.gim === 'decoy' && sk.notice > 0; // misread flash
       const lo = g ? p.lo : F.tol.lo, hi = g ? p.hi : F.tol.hi;
       const U = hi + sk.hiOff + noise;
       const letGo = (roll && roll.noticed && !p.dive) || flinch;
       let want;
-      if (p.hidden && !g) want = holding;                         // gauge hidden and not understood
-      else {
+      if (p.hidden && !g) {                                       // gauge hidden and not understood:
+        want = holding;                                           // keep going, but the creak (>= 85)
+        if (sk.notice > 0 && p.T >= 85) want = false;             // and the slack ring still tell a
+        if (sk.notice > 0 && p.T < lo) want = true;               // player who is not reading the needle
+      } else {
         // what the bot reads as "tension": the needle, or the line colour / float when hidden
         const T = !p.hidden ? p.T : g === 'ink' ? (p.T > 72 ? 90 : p.T < 40 ? 0 : (holding ? U - 1 : U - sk.hyst + 1)) : (p.T > HOT_LINE ? 99 : 0);
         if (letGo) want = false;                                  // "손을 떼세요"
@@ -106,13 +132,22 @@ export function playFight(fish, zone, skillName, opts = {}) {
         if (T < lo + sk.guard && !(roll && roll.noticed && !p.dive && p.fs === 'dash')) want = true;
         if (g && p.gst === 'act') {
           const ans = GIMMICKS[g].answer;
-          if (ans === 'hold') want = T < 95;
-          else if (ans === 'release') want = g === 'ram' ? (p.gt > 0.3 && T < HOT_LINE) : false;
+          // leap: the arc shows the landing; aim to let go 0.18 s before the splash (anticipated, so
+          // no reaction lag, only timing error). Read from the live state: the arc is extrapolated.
+          if (ans === 'hold') want = T < 95 && !(g === 'leap' && F.gim.t > F.gim.len - 0.18 + groll.err);
+          else if (ans === 'release') {
+            // ram: brace (let go) through each impact, read the line colour in between
+            const gap = GIMMICKS.ram.params.gap, k = Math.round(F.gim.t / gap) || 1, at = k * gap; // the next charge is visible
+            const nearHit = k < GIMMICKS.ram.params.hits && F.gim.t > at - 0.12 + groll.err2 && F.gim.t < at + 0.3;
+            want = g === 'ram' ? (p.gt > 0.3 && !nearHit && T < HOT_LINE) : false;
+          }
         }
-        if (g === 'ram' && p.gst === 'warn' && p.gt > GIMMICKS.ram.warn - 0.25) want = false; // brace for the hit
+        if (g === 'freeze' && p.gst === 'warn' && p.gt > p.gwarn - 0.4) want = false;           // let go before it freezes
+        if (g === 'freeze' && p.gst === 'act' && F.gim.t < F.gim.len - 0.1 + groll.err2) want = false; // until the frost cracks
+        if (g === 'ram' && p.gst === 'warn' && p.gt > p.gwarn - 0.35) want = false;               // brace for the hit
         if (g === 'kelp' && p.gst === 'warn' && p.T > F.tol.hi - 14) want = false;           // get under the coming band
       }
-      if (g === 'hypno' && p.gst === 'act') want = !want;          // answer the inversion
+      if (g === 'hypno' && p.gst === 'act' && p.gt > sk.adapt) want = !want; // answer the inversion (after adapting)
       holding = want;
       F.hold = holding;
       // gear taps

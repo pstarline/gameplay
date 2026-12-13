@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE02 = [
   {
     id: 'cleaner-wrasse', name: '용치놀래기', zone: 2, rarity: 'common', boss: false,
-    stats: { str: 0.68, sta: 25, dash: 0.2, dist: 65 },
+    stats: { str: 0.68, sta: 40, dash: 0.22, dist: 84 },
     behavior: { special: 'zigzag' },
     buff: { id: 'sand-nap', name: '모래 이불', desc: '4초간 힘 -40%', type: 'active', cd: 7,
       effects: [{ kind: 'slow', mul: 0.6, dur: 4 }] },
@@ -16,7 +16,7 @@ export const ZONE02 = [
   },
   {
     id: 'rockfish', name: '볼락', zone: 2, rarity: 'common', boss: false,
-    stats: { str: 0.7, sta: 25, dash: 0.22, dist: 65 },
+    stats: { str: 0.7, sta: 40, dash: 0.24, dist: 84 },
     buff: { id: 'big-eyes', name: '왕눈이', desc: '돌진 예고 +0.2초', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.2 }] },
     lore: '눈이 커서 조금만 어두워도 잘 본다. 그래서 낚싯바늘도 아주 잘 봤는데, 왜 물었는지는 본인도 모른다.',
@@ -25,7 +25,7 @@ export const ZONE02 = [
   },
   {
     id: 'pipefish', name: '실고기', zone: 2, rarity: 'common', boss: false,
-    stats: { str: 0.6, sta: 25, dash: 0.25, dist: 65 },
+    stats: { str: 0.6, sta: 40, dash: 0.27, dist: 84 },
     behavior: { special: 'zigzag' },
     buff: { id: 'thin-body', name: '가는 몸', desc: '줄 길이 +20%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.2 }] },
@@ -35,7 +35,7 @@ export const ZONE02 = [
   },
   {
     id: 'hermit-crab', name: '집게', zone: 2, rarity: 'common', boss: false,
-    stats: { str: 0.62, sta: 25, dash: 0.15, dist: 65 },
+    stats: { str: 0.62, sta: 40, dash: 0.17, dist: 84 },
     buff: { id: 'shell-tuck', name: '껍데기 숨기', desc: '3초 안끊김·텐션-8', type: 'active', cd: 12,
       effects: [{ kind: 'noSnap', dur: 3 }, { kind: 'tensionDrop', amount: 8 }] },
     lore: '이사할 때마다 더 큰 껍데기를 찾아 동네를 돈다. 요즘 집값 때문에 고민이 많다.',
@@ -44,7 +44,7 @@ export const ZONE02 = [
   },
   {
     id: 'cuttlefish', name: '갑오징어', zone: 2, rarity: 'uncommon', boss: false,
-    stats: { str: 0.72, sta: 28, dash: 0.24, dist: 67 },
+    stats: { str: 0.72, sta: 45, dash: 0.26, dist: 87 },
     behavior: { special: 'zigzag' },
     buff: { id: 'ink-veil', name: '먹물 연막', desc: '2초 멈춤·텐션-10', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 2 }, { kind: 'tensionDrop', amount: 10 }] },
@@ -54,7 +54,7 @@ export const ZONE02 = [
   },
   {
     id: 'lionfish', name: '쏠배감펭', zone: 2, rarity: 'uncommon', boss: false,
-    stats: { str: 0.76, sta: 28, dash: 0.22, dist: 67 },
+    stats: { str: 0.76, sta: 45, dash: 0.24, dist: 87 },
     behavior: { special: 'zigzag' },
     buff: { id: 'venom-spines', name: '독가시', desc: '체력 소모 +30%', type: 'passive',
       effects: [{ kind: 'staminaDrain', mul: 1.3 }] },
@@ -64,7 +64,7 @@ export const ZONE02 = [
   },
   {
     id: 'leafy-seadragon', name: '나뭇잎해룡', zone: 2, rarity: 'rare', boss: false,
-    stats: { str: 0.74, sta: 31, dash: 0.18, dist: 68 },
+    stats: { str: 0.74, sta: 50, dash: 0.2, dist: 88 },
     behavior: { special: 'zigzag' },
     buff: { id: 'kelp-cloak', name: '해초 위장', desc: '유예+1초·텐션-7%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1 }, { kind: 'tensionGain', mul: 0.93 }] },
@@ -74,7 +74,7 @@ export const ZONE02 = [
   },
   {
     id: 'boxfish', name: '거북복', zone: 2, rarity: 'rare', boss: false,
-    stats: { str: 0.7, sta: 31, dash: 0.2, dist: 68 },
+    stats: { str: 0.7, sta: 50, dash: 0.22, dist: 88 },
     buff: { id: 'box-armor', name: '상자 갑옷', desc: '돌진취소·4초 안끊김', type: 'active', cd: 16,
       effects: [{ kind: 'cancelDash', rest: 1 }, { kind: 'noSnap', dur: 4 }] },
     lore: '몸이 네모난 상자 같아서 헤엄이 서툴다. 대신 아무도 감히 한입에 넣지 못한다.',
@@ -83,7 +83,7 @@ export const ZONE02 = [
   },
   {
     id: 'kelp-goblin', name: '해초 도깨비', zone: 2, rarity: 'epic', boss: false,
-    stats: { str: 0.8, sta: 34, dash: 0.26, dist: 69 },
+    stats: { str: 0.8, sta: 54, dash: 0.28, dist: 90 },
     behavior: { special: 'zigzag' },
     buff: { id: 'goblin-prank', name: '도깨비 장난', desc: '체력 -30%·텐션 -10', type: 'active', cd: 11,
       effects: [{ kind: 'staminaHit', pct: 0.3 }, { kind: 'tensionDrop', amount: 10 }] },
@@ -93,9 +93,9 @@ export const ZONE02 = [
   },
   {
     id: 'kelp-beard-king', name: '미역수염왕', zone: 2, rarity: 'legendary', boss: true,
-    stats: { str: 0.9, sta: 40, dash: 0.5, dist: 70 },
+    stats: { str: 0.9, sta: 64, dash: 0.5, dist: 108 },
     behavior: { special: 'zigzag', rest: 1.5,
-      gimmick: { id: 'kelp', first: 6, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
+      gimmick: { id: 'kelp', first: 6, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
       preview: '미역수염왕은 거의 매번 꼬리를 튼다. 대신 쉴 때는 아주 오래 쉰다.' },
     buff: { id: 'beard-net', name: '수염 그물', desc: '쉴때감기+50% 유예+1초', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.5 }, { kind: 'slackGrace', sec: 1 }] },

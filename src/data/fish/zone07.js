@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE07 = [
   {
     id: 'yeti-crab', name: '예티게', zone: 7, rarity: 'common', boss: false,
-    stats: { str: 1.04, sta: 41, dash: 0.33, dist: 70 },
+    stats: { str: 1.04, sta: 66, dash: 0.41, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'fluffy-arms', name: '털복숭이', desc: '감을 때 텐션 -14%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.86 }] },
@@ -16,7 +16,7 @@ export const ZONE07 = [
   },
   {
     id: 'vent-eel', name: '열수장어', zone: 7, rarity: 'common', boss: false,
-    stats: { str: 1.08, sta: 41, dash: 0.35, dist: 70 },
+    stats: { str: 1.08, sta: 66, dash: 0.43, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'steam-vent', name: '증기 분출', desc: '텐션 -32', type: 'active', cd: 10,
       effects: [{ kind: 'tensionDrop', amount: 32 }] },
@@ -26,7 +26,7 @@ export const ZONE07 = [
   },
   {
     id: 'ember-goby', name: '불씨망둥이', zone: 7, rarity: 'common', boss: false,
-    stats: { str: 1.02, sta: 41, dash: 0.33, dist: 70 },
+    stats: { str: 1.02, sta: 66, dash: 0.41, dist: 84 },
     behavior: { dashPull: 3.2 },
     buff: { id: 'ember-flick', name: '불씨 튀기기', desc: '거리-3.5m 텐션+6', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 3.5, tension: 6 }] },
@@ -36,7 +36,7 @@ export const ZONE07 = [
   },
   {
     id: 'sulfur-flounder', name: '유황넙치', zone: 7, rarity: 'common', boss: false,
-    stats: { str: 1.06, sta: 41, dash: 0.31, dist: 70 },
+    stats: { str: 1.06, sta: 66, dash: 0.39, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'sulfur-smoke', name: '유황 연기', desc: '5초간 힘 -45%', type: 'active', cd: 9,
       effects: [{ kind: 'slow', mul: 0.55, dur: 5 }] },
@@ -46,7 +46,7 @@ export const ZONE07 = [
   },
   {
     id: 'magma-puffer', name: '용암복어', zone: 7, rarity: 'uncommon', boss: false,
-    stats: { str: 1.12, sta: 44, dash: 0.35, dist: 70 },
+    stats: { str: 1.12, sta: 70, dash: 0.43, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'magma-swell', name: '용암 팽창', desc: '5초 안끊김·텐션 -15', type: 'active', cd: 16,
       effects: [{ kind: 'noSnap', dur: 5 }, { kind: 'tensionDrop', amount: 15 }] },
@@ -56,7 +56,7 @@ export const ZONE07 = [
   },
   {
     id: 'obsidian-bream', name: '흑요석돔', zone: 7, rarity: 'uncommon', boss: false,
-    stats: { str: 1.1, sta: 44, dash: 0.33, dist: 70 },
+    stats: { str: 1.1, sta: 70, dash: 0.41, dist: 84 },
     behavior: { dashPull: 3.3, special: 'fakeRest' },
     buff: { id: 'obsidian-scale', name: '흑요석 비늘', desc: '줄+20%·소모+10%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.2 }, { kind: 'staminaDrain', mul: 1.1 }] },
@@ -66,7 +66,7 @@ export const ZONE07 = [
   },
   {
     id: 'charcoal-shark', name: '숯불상어', zone: 7, rarity: 'rare', boss: false,
-    stats: { str: 1.16, sta: 47, dash: 0.37, dist: 70 },
+    stats: { str: 1.16, sta: 75, dash: 0.45, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'ember-fang', name: '숯불 이빨', desc: '체력-30%·텐션-10', type: 'active', cd: 11,
       effects: [{ kind: 'staminaHit', pct: 0.3 }, { kind: 'tensionDrop', amount: 10 }] },
@@ -76,7 +76,7 @@ export const ZONE07 = [
   },
   {
     id: 'brazier-octopus', name: '화로문어', zone: 7, rarity: 'rare', boss: false,
-    stats: { str: 1.12, sta: 47, dash: 0.35, dist: 70 },
+    stats: { str: 1.12, sta: 75, dash: 0.43, dist: 84 },
     behavior: { dashPull: 3.4, special: 'fakeRest' },
     buff: { id: 'heat-blanket', name: '열 담요', desc: '유예+1.2초·텐션-8%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1.2 }, { kind: 'tensionGain', mul: 0.92 }] },
@@ -86,7 +86,7 @@ export const ZONE07 = [
   },
   {
     id: 'flame-mane', name: '불갈기해룡', zone: 7, rarity: 'epic', boss: false,
-    stats: { str: 1.18, sta: 50, dash: 0.37, dist: 70 },
+    stats: { str: 1.18, sta: 80, dash: 0.45, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'blaze-mane', name: '불갈기', desc: '5초감기2배·3초안끊김', type: 'active', cd: 15,
       effects: [{ kind: 'reelBoost', mul: 2, dur: 5 }, { kind: 'noSnap', dur: 3 }] },
@@ -96,9 +96,9 @@ export const ZONE07 = [
   },
   {
     id: 'lava-tortoise', name: '불등거북', zone: 7, rarity: 'legendary', boss: true,
-    stats: { str: 1.25, sta: 60, dash: 0.37, dist: 70 },
+    stats: { str: 1.25, sta: 96, dash: 0.37, dist: 100 },
     behavior: { special: 'enrage', rest: 0.6,
-      gimmick: { id: 'heat', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.5, every: [9, 11] }] },
+      gimmick: { id: 'heat', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
       preview: '불등거북은 거의 쉬지 않는다. 짧은 휴식마다 재빨리 감자!' },
     buff: { id: 'lava-shell', name: '용암 껍질', desc: '텐션-22%·줄+18%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.78 }, { kind: 'lineLength', mul: 1.18 }] },

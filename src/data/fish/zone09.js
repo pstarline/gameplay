@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE09 = [
   {
     id: 'black-dragonfish', name: '흑룡어', zone: 9, rarity: 'common', boss: false,
-    stats: { str: 1.12, sta: 48, dash: 0.36, dist: 70 },
+    stats: { str: 1.12, sta: 77, dash: 0.46, dist: 79 },
     behavior: { special: 'zigzag', rest: 0.75 },
     buff: { id: 'barbel-lamp', name: '수염 등불', desc: '거리 -4m 텐션 +8', type: 'active', cd: 10,
       effects: [{ kind: 'pullIn', m: 4, tension: 8 }] },
@@ -16,7 +16,7 @@ export const ZONE09 = [
   },
   {
     id: 'hatchetfish', name: '은도끼고기', zone: 9, rarity: 'common', boss: false,
-    stats: { str: 1.08, sta: 48, dash: 0.34, dist: 70 },
+    stats: { str: 1.08, sta: 77, dash: 0.44, dist: 79 },
     behavior: { special: 'dive', rest: 0.75 },
     buff: { id: 'silver-mirror', name: '은빛 거울', desc: '희귀어 확률 +10%', type: 'passive',
       effects: [{ kind: 'luck', pct: 0.1 }] },
@@ -26,7 +26,7 @@ export const ZONE09 = [
   },
   {
     id: 'firefly-squid', name: '반딧불오징어', zone: 9, rarity: 'common', boss: false,
-    stats: { str: 1.1, sta: 48, dash: 0.36, dist: 70 },
+    stats: { str: 1.1, sta: 77, dash: 0.46, dist: 79 },
     behavior: { special: 'feint', rest: 0.75 },
     buff: { id: 'firefly-flash', name: '반딧불 섬광', desc: '5초간 힘 -50%', type: 'active', cd: 9,
       effects: [{ kind: 'slow', mul: 0.5, dur: 5 }] },
@@ -36,7 +36,7 @@ export const ZONE09 = [
   },
   {
     id: 'galaxy-jelly', name: '은하해파리', zone: 9, rarity: 'common', boss: false,
-    stats: { str: 1.06, sta: 48, dash: 0.32, dist: 70 },
+    stats: { str: 1.06, sta: 77, dash: 0.42, dist: 79 },
     behavior: { rest: 0.75 },
     buff: { id: 'galaxy-veil', name: '은하 촉수', desc: '유예+0.8초·텐션-7%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 0.8 }, { kind: 'tensionGain', mul: 0.93 }] },
@@ -46,7 +46,7 @@ export const ZONE09 = [
   },
   {
     id: 'neon-octopus', name: '네온문어', zone: 9, rarity: 'uncommon', boss: false,
-    stats: { str: 1.16, sta: 51, dash: 0.36, dist: 70 },
+    stats: { str: 1.16, sta: 82, dash: 0.46, dist: 79 },
     behavior: { special: 'fakeRest', rest: 0.75 },
     buff: { id: 'neon-blink', name: '네온 깜빡', desc: '돌진취소·텐션 -12', type: 'active', cd: 11,
       effects: [{ kind: 'cancelDash', rest: 2 }, { kind: 'tensionDrop', amount: 12 }] },
@@ -56,7 +56,7 @@ export const ZONE09 = [
   },
   {
     id: 'cookiecutter', name: '쿠키커터상어', zone: 9, rarity: 'uncommon', boss: false,
-    stats: { str: 1.14, sta: 51, dash: 0.36, dist: 70 },
+    stats: { str: 1.14, sta: 82, dash: 0.46, dist: 79 },
     behavior: { special: 'enrage', rest: 0.75 },
     buff: { id: 'cookie-bite', name: '쿠키 한입', desc: '체력 소모 +36%', type: 'passive',
       effects: [{ kind: 'staminaDrain', mul: 1.36 }] },
@@ -66,7 +66,7 @@ export const ZONE09 = [
   },
   {
     id: 'starlight-ray', name: '별빛가오리', zone: 9, rarity: 'rare', boss: false,
-    stats: { str: 1.18, sta: 54, dash: 0.38, dist: 70 },
+    stats: { str: 1.18, sta: 86, dash: 0.48, dist: 79 },
     behavior: { special: 'zigzag', rest: 0.75 },
     buff: { id: 'shooting-star', name: '별똥별', desc: '4초 감기2배·2초안끊김', type: 'active', cd: 13,
       effects: [{ kind: 'reelBoost', mul: 2, dur: 4 }, { kind: 'noSnap', dur: 2 }] },
@@ -76,7 +76,7 @@ export const ZONE09 = [
   },
   {
     id: 'supernova-puffer', name: '초신성복어', zone: 9, rarity: 'rare', boss: false,
-    stats: { str: 1.16, sta: 54, dash: 0.36, dist: 70 },
+    stats: { str: 1.16, sta: 86, dash: 0.46, dist: 79 },
     behavior: { special: 'enrage', rest: 0.75 },
     buff: { id: 'supernova', name: '초신성', desc: '체력-25%·텐션-25', type: 'active', cd: 13,
       effects: [{ kind: 'staminaHit', pct: 0.25 }, { kind: 'tensionDrop', amount: 25 }] },
@@ -86,7 +86,7 @@ export const ZONE09 = [
   },
   {
     id: 'nebula-seahorse', name: '성운해마', zone: 9, rarity: 'legendary', boss: false,
-    stats: { str: 1.22, sta: 57, dash: 0.38, dist: 70 },
+    stats: { str: 1.22, sta: 91, dash: 0.48, dist: 79 },
     behavior: { special: 'feint', rest: 0.8 },
     buff: { id: 'nebula-tail', name: '성운 꼬리', desc: '쉴때+42%·예고+0.2초', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.42 }, { kind: 'dashWarn', sec: 0.2 }] },
@@ -96,8 +96,8 @@ export const ZONE09 = [
   },
   {
     id: 'star-swallower', name: '별삼킴', zone: 9, rarity: 'legendary', boss: true,
-    stats: { str: 1.35, sta: 68, dash: 0.4, dist: 70 },
-    behavior: { special: 'double', rest: 0.75,
+    stats: { str: 1.35, sta: 109, dash: 0.4, dist: 80 },
+    behavior: { special: 'double', rest: 0.75, dashPull: 2.4,
       gimmick: { id: 'blackhole', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.66, every: [10, 12] }, { at: 0.33, every: [8, 10] }] },
       preview: '별삼킴은 두 번 연달아 돌진한다. 두 번째 예고가 끝날 때까지 손을 떼자.' },
     buff: { id: 'black-hole', name: '블랙홀', desc: '거리 -8m·텐션 +20', type: 'active', cd: 9,
