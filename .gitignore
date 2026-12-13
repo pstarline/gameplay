@@ -16,3 +16,5 @@
 .claude-flow/protector-mod/
 .claude-flow/cost/
 .claude/worktrees/
+.claude-flow/policy/state.json
+.claude-flow/policy/ledger-anchors.json
