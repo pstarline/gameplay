@@ -146,6 +146,35 @@ export function createSfx() {
           [67, 63, 60].forEach((m, i) => tone(N(m), at + i * 0.13, 0.14, { type: 'triangle', vol: 0.12 }));
           break;
         case 'tap': tone(880, at, 0.03, { vol: 0.03 }); break;
+        // ---- perfect release, combo, hook set ----
+        case 'perfect': { // bright two-note ding, a step higher per combo
+          const k = Math.min(7, Math.max(0, ((F && F.combo) | 0) - 1)), base = 79 + [0, 2, 4, 5, 7, 9, 11, 12][k];
+          tone(N(base), at, 0.07, { vol: 0.09 });
+          tone(N(base + 7), at + 0.06, 0.16, { type: 'triangle', vol: 0.1 });
+          break;
+        }
+        case 'combo':
+          [84, 88, 91, 96].forEach((m, i) => tone(N(m), at + 0.12 + i * 0.05, 0.07, { vol: 0.05 }));
+          tone(N(108), at + 0.34, 0.2, { type: 'triangle', vol: 0.05 });
+          break;
+        case 'combo-break': tone(N(55), at, 0.16, { type: 'triangle', vol: 0.1, f1: N(48) }); break;
+        case 'nibble': // a float bobbing: soft low plop
+          tone(320, at, 0.07, { type: 'sine', vol: 0.12, f1: 160 });
+          noise(at, 0.05, { f0: 900, vol: 0.05 });
+          break;
+        case 'bite': // the float goes under: splash plus a sharp alarm
+          splash(false, at);
+          tone(N(88), at, 0.06, { vol: 0.12 }); tone(N(93), at + 0.07, 0.1, { vol: 0.12 });
+          break;
+        case 'hook-perfect':
+          [72, 76, 79, 84].forEach(m => tone(N(m), at, 0.3, { vol: 0.05 }));
+          tone(N(96), at + 0.05, 0.25, { type: 'triangle', vol: 0.07 });
+          break;
+        case 'hook-good': tone(N(72), at, 0.08, { vol: 0.08 }); tone(N(79), at + 0.07, 0.14, { vol: 0.08 }); break;
+        case 'hook-miss':
+          tone(300, at, 0.3, { type: 'sawtooth', vol: 0.1, f1: 90, lp: 1800 });
+          splash(false, at + 0.05);
+          break;
         default: break;
       }
     },

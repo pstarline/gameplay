@@ -6,6 +6,12 @@
 export const CREAK_AT = 85;
 export const PULSE_AT = 90;
 const PULSE_EVERY = 0.25;
+/** Short patterns for the perfect / combo / hook-set cues (ms, vibrate-pause-vibrate...). */
+export const HAPTIC = Object.freeze({
+  perfect: [18, 30, 18], combo: [20, 25, 20, 25, 45], 'combo-break': [10],
+  nibble: [12], bite: [120, 40, 60],
+  'hook-perfect': [30, 30, 30, 30, 90], 'hook-good': [40], 'hook-miss': [60, 40, 160],
+});
 
 function canVibrate() {
   try {
@@ -77,6 +83,7 @@ export function createFeedback(sfx = null) {
       else if (name === 'caught') vibrate([30, 40, 80]);
       else if (name === 'snap' || name === 'slack' || name === 'line') vibrate(200);
       else if (name === 'gear') vibrate(20);
+      else if (HAPTIC[name]) vibrate(HAPTIC[name]);
     },
   };
 }

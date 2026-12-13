@@ -15,6 +15,7 @@ import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { controlsChecks, noClip } from './smoke-controls.mjs';
+import { ui2Checks } from './smoke-ui2.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, '../../src');
@@ -73,7 +74,9 @@ const BOT = () => {
     const t = parseFloat(document.getElementById('knob').style.bottom) || 0;
     const tell = document.getElementById('tell');
     const warn = tell.classList.contains('warn');
-    const want = !card && t < 70 && !warn;
+    const bite = document.getElementById('bite').classList;
+    // hook set: hands off while it nibbles, a fresh press on "지금! 탭!"
+    const want = !card && (bite.contains('on') ? bite.contains('now') : t < 70 && !warn);
     if (want !== holding) { key(want ? 'keydown' : 'keyup', 'Space'); holding = want; }
     if (!card && warn && /꼬리|돌진한다/.test(tell.textContent)) key('keydown', 'Digit2');
     if (!card && t > 88) key('keydown', 'Digit3');
@@ -302,6 +305,7 @@ try {
   await c2.close();
 
   await controlsChecks({ browser, BASE, ok, watch, shot, sleep, cardOn });
+  await ui2Checks({ browser, BASE, ok, watch, shot, sleep, cardOn });
 
   // ================= engine rules (in-page, deterministic checks) =================
   const c4 = await browser.newContext();

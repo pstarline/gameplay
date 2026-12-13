@@ -56,6 +56,9 @@ export function harbourHTML({ caught, total, deepest, zones, saved, persistent =
     <li>${lefty ? '왼쪽' : '오른쪽'} 둥근 버튼은 장비예요. 누르면 사용, <b>길게 누르면 설명</b>이 나와요. 감다가 손가락을 옮겨 눌러도 감기가 이어져요.</li>
     <li>텐션 바늘을 <b>초록 구간</b>에 두세요. 빨간 끝에 오래 닿으면 끊기고, 오래 느슨하면 빠져요.</li>
     <li>"꼬리를 튼다!"가 뜨면 손을 떼고, "쉬는 중"일 때 감으세요. 파란 "잠수!"는 계속 감으세요.</li>
+    <li><b>챔질</b>: 입질을 기다리다 "지금! 탭!"이 뜨면 바로 바다를 탭하세요. 완벽하면 물고기가 잠깐 기절해요.</li>
+    <li><b>골든존</b>: 초록 구간 맨 위 금색 띠. 그 안에서 감으면 2배 빨라지지만 끊김 바로 아래예요.</li>
+    <li><b>퍼펙트</b>: 꼬리를 틀면 0.25초 안에 손을 떼세요. 연속으로 성공하면 콤보 보너스!</li>
     <li>구역마다 낚시터 ${ENCOUNTERS}곳과 보스. 여분 줄 ${SPARE_LINES}개가 다 떨어지면 귀환해요.</li>
   </ol></details>
   <button class="cta alt" type="button" data-a="log">물고기 도감</button>
@@ -164,7 +167,8 @@ export function failCause(e) {
   const g = e.gimmick && GIMMICKS[e.gimmick];
   const gim = g ? ` (보스 기믹 '${g.name}' 중)` : '';
   const [title, cause] = baseCause(e);
-  return [title, cause + gim];
+  const greed = e.reason === 'snap' && e.gold ? ' 골든존에서 욕심을 냈어요. 끊김 바로 아래니 조금씩만 머무르세요.' : '';
+  return [title, cause + gim + greed];
 }
 
 function baseCause(e) {

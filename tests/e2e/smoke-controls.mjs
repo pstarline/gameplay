@@ -13,6 +13,23 @@ export const touch = (page, type, id, x, y) => page.evaluate(([type, id, x, y]) 
   t.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
   return t.className || t.tagName;
 }, [type, id, x, y]);
+/**
+ * Hook set: while the shell says data-stage=bite, taps the sea at (x, y) the
+ * moment "지금! 탭!" shows. Resolves true once the fight stage is reached
+ * (at once when the engine has no bite stage).
+ */
+export const passBite = (page, x, y, ms = 15000) => page.evaluate(([x, y, ms]) => new Promise(res => {
+  const sh = document.getElementById('shell'), b = document.getElementById('bite'), t0 = performance.now();
+  const fire = type => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  let down = false;
+  const tick = () => {
+    if (sh.dataset.stage !== 'bite') return res(true);
+    if (performance.now() - t0 > ms) return res(false);
+    if (b.classList.contains('now') && !down) { down = true; fire('pointerdown'); setTimeout(() => fire('pointerup'), 120); }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}), [x, y, ms]);
 export const center = async (page, sel) => { const b = await (await page.$(sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
 /**
@@ -104,6 +121,8 @@ export async function controlsChecks({ browser, BASE, ok, watch, shot, sleep, ca
     await touch(p5, 'pointerup', 29, sx, sy);
     ok(kept && !(await reeling(p5)), `[${w}] only the reel finger releases the reel`);
     await p5.waitForFunction(() => document.getElementById('count').textContent === '', null, { timeout: 5000 });
+    ok(await passBite(p5, sx, sy), `[${w}] the hook-set stage (if any) ends in the fight`);
+    await sleep(200);
     // in the fight: a quick tap fires the gear (on release), a long-press opens details instead
     await touch(p5, 'pointerdown', 31, gx, gy); await sleep(60); await touch(p5, 'pointerup', 31, gx, gy);
     await sleep(80);

@@ -22,6 +22,7 @@ function put(node, key, value, how = 'text') {
   else if (how === 'class') node.className = value;
   else if (how === 'style') node.style.setProperty(key, value);
   else if (how === 'attr') node.setAttribute(key, value);
+  else if (how === 'attr-stage') node.dataset.stage = value; // shell: bite | fight | none
 }
 
 export function initUI() {
@@ -31,6 +32,7 @@ export function initUI() {
     knob: $('knob'), gauge: $('gauge'), gear: $('gear'), passives: $('passives'),
     rail: $('rail'), pop: $('pop'), hint: $('hint'), tell: $('tell'), runinfo: $('runinfo'), pause: $('pause'), logbtn: $('logbtn'), mute: $('mute'),
     gslack: $('gslack'), gband: $('gband'), gdanger: $('gdanger'), ring: $('ring'), count: $('count'),
+    ggold: $('ggold'), glabel: $('glabel'), combo: $('combo'), bite: $('bite'), popfx: $('popfx'),
   };
   return el;
 }
@@ -128,11 +130,25 @@ export function closePop() { if (!el.pop.hidden) { el.pop.hidden = true; el.pop.
 export const popOpen = () => !el.pop.hidden;
 
 // ---------- gauge band, countdown ----------
-/** Draws the green band [lo,hi] (percent, bottom = slack, top = snap) from zone data. */
-export function setBand(lo, hi) {
+/** Draws the green band [lo,hi] (percent, bottom = slack, top = snap) from zone data,
+ *  and the golden zone [glo,ghi] as a gold strip inside it, when the engine has one. */
+export function setBand(lo, hi, gold = null) {
   el.gslack.style.height = lo + '%';
   el.gband.style.bottom = lo + '%'; el.gband.style.height = (hi - lo) + '%';
   el.gdanger.style.bottom = hi + '%';
+  const g = goldOf(gold);
+  el.ggold.hidden = !g;
+  if (g) {
+    el.ggold.style.bottom = g[0] + '%'; el.ggold.style.height = (g[1] - g[0]) + '%';
+    el.glabel.style.bottom = ((g[0] + g[1]) / 2) + '%';
+  }
+}
+
+/** A valid [lo, hi] golden zone (0..100, lo < hi) or null. */
+export function goldOf(g) {
+  if (!Array.isArray(g) || g.length < 2) return null;
+  const lo = Number(g[0]), hi = Number(g[1]);
+  return isFinite(lo) && isFinite(hi) && hi > lo ? [Math.max(0, lo), Math.min(100, hi)] : null;
 }
 
 export function setCountdown(n) {
@@ -169,9 +185,21 @@ export function updateHUD(F, engine, fighting) {
     fx = Object.keys(TIMER_TEXT).filter(k => tm[k] > 0).map(k => `${TIMER_TEXT[k]} ${tm[k].toFixed(1)}초`).join(' · ');
   }
   put(el.fx, 'fx', fx);
-  const [txt, cls] = fighting ? banner(F) : ['', ''];
+  const bite = F.stage === 'bite';
+  put(el.shell, 'stage', bite ? 'bite' : 'fight', 'attr-stage');
+  const [txt, cls] = fighting && !bite ? banner(F) : ['', ''];
   put(el.tell, 'text', txt);
   put(el.tell, 'cls', 'tell' + (txt ? ' on ' + cls : ''), 'class');
+  // golden zone: the gauge glows gold and a "골든존 ×2" tag shows next to it
+  const gold = fighting && !bite && !!F.inGold && !(gv && gv.hideGauge);
+  el.gauge.classList.toggle('ingold', gold);
+  el.glabel.classList.toggle('on', gold);
+  const combo = F.combo | 0;
+  put(el.combo, 'combo', fighting && combo >= 2 ? `콤보 ×${combo}` : '');
+  // hook set: wait for the bite, then a strong "now" flash
+  const now = bite && typeof F.biteT === 'number' && F.biteT >= 0;
+  put(el.bite, 'text', fighting && bite ? (now ? '지금! 탭!' : '입질 기다리는 중…') : '');
+  put(el.bite, 'cls', 'bite' + (fighting && bite ? (now ? ' on now' : ' on') : ''), 'class');
 }
 
 /** One status line at a time, most urgent first. */
@@ -179,6 +207,7 @@ function banner(F) {
   const m = F.mods || {};
   const dive = F.move === 'dive';
   if (F.banner) return F.banner; // boss gimmick warning / action / phase change
+  if (F.stunT > 0) return ['기절! 지금 감으세요', 'stun'];
   if (F.capped && F.practice && F.hold) return ['너무 세요! 손을 떼세요', 'warn'];
   // a dive adds distance but barely any tension: the answer is to keep reeling
   if (F.fs === 'tell') return dive ? ['▼ 잠수 예고! 곧 감으세요', 'dive'] : [F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요', 'warn'];
@@ -197,7 +226,12 @@ export function idleHUD() {
   put(el.tell, 'text', '');
   put(el.tell, 'cls', 'tell', 'class');
   put(el.knob, 'bottom', '30%', 'style');
-  el.gauge.classList.remove('hot', 'flash', 'blind');
+  el.gauge.classList.remove('hot', 'flash', 'blind', 'ingold');
+  el.glabel.classList.remove('on');
+  put(el.combo, 'combo', '');
+  put(el.bite, 'text', '');
+  put(el.bite, 'cls', 'bite', 'class');
+  put(el.shell, 'stage', 'none', 'attr-stage');
   el.shell.classList.remove('invert');
   el.ring.classList.remove('on');
   updateGear(null, 0, false);

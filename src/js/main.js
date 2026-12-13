@@ -9,7 +9,8 @@ import * as Run from './run.js';
 import * as UI from './ui.js';
 import * as SC from './screens.js';
 import { createStore, isPersistent } from './store.js';
-import { createFeedback, vibrate } from './feedback.js';
+import { createFeedback } from './feedback.js';
+import { createCues } from './fight-fx.js';
 import { createSfx } from './sfx.js';
 import { LEAP_END } from './render/pixel-fx.js';
 import { createReel, LONG_MS } from './input.js';
@@ -22,7 +23,10 @@ const store = createStore();
 const sfx = createSfx();
 const fb = createFeedback(sfx);
 // ?speed=N runs N fight steps per frame (same dt, same formulas); for tests.
-const SPEED = Math.max(1, Math.min(8, Math.floor(Number(new URLSearchParams(location.search).get('speed'))) || 1));
+const QS = new URLSearchParams(location.search);
+// ?test exposes window.__test (state + a fight-step wrapper) for e2e stubs; inert otherwise.
+const TEST = QS.has('test');
+const SPEED = Math.max(1, Math.min(8, Math.floor(Number(QS.get('speed'))) || 1));
 const COUNTDOWN = 3;
 const LAND_SEC = LEAP_END + 0.3; // catch leap on the canvas before the catch card
 const CARD_GUARD_MS = 300;       // ignore a second tap that lands on a freshly swapped card
@@ -39,6 +43,8 @@ const G = {
   screen: 'harbour',   // harbour | zones | spots | fight | paused | countdown | landing | catch | compare | fail | summary | log
   prev: 'harbour',     // screen the fish log was opened from
   run: null, F: null, B: null, hold: false, holdId: null, count: 0,
+  biteArm: false,      // hook set: a press counts only if it began after the bite stage was live
+  lastGold: false,     // F.inGold before the last step (fail hint when the engine has no end.gold)
   landAt: 0, lastAction: -1e9, errLogged: false,
   idleFish: FISH[0] || null,
   catchInfo: null, failEnd: null, failOutcome: null, summaryReason: null, pick: null,
@@ -46,6 +52,7 @@ const G = {
 };
 
 const el = UI.initUI();
+const cues = createCues(fb, el.popfx);
 const renderer = createRenderer(document.getElementById('c'));
 const zoneOf = id => ZONES.find(z => z.id === id) || { id };
 
@@ -80,6 +87,8 @@ function show(s) {
   const from = G.screen;
   G.screen = s;
   UI.closePop();
+  if (s !== 'fight') cues.clear();
+  if (s === 'countdown') G.biteArm = false; // a hold carried out of the countdown is not a hook set
   UI.setHint(!prefs.reelHint && (s === 'fight' || s === 'countdown'));
   // a hold begun during the countdown carries into the fight
   if (s !== 'countdown' && !(s === 'fight' && from === 'countdown')) releaseHold();
@@ -102,6 +111,7 @@ function goHarbour() {
   G.run = null; G.F = null; G.B = null;
   setLoadoutUI(createLoadout());
   UI.setBand(15, 80);
+  bandShown = '';
   show('harbour');
 }
 
@@ -136,6 +146,7 @@ function goSpots() {
   const spots = Run.rollSpots(run, Math.random, { pity: store.pity(run.zone), isCaught: id => store.isCaught(id) });
   if (!spots) { run.complete = run.over = true; return endRun('complete'); }
   UI.setBand(...bandFor(spots[0].fish));
+  bandShown = '';
   show('spots');
 }
 
@@ -160,6 +171,7 @@ function cast(staminaPct = 1) {
   const e = store.entry(fish.id);
   G.B = createBuffEngine(run.loadout, { cdMul: bonus.cdMul });
   G.F = createFight(fish, G.B, {
+    hookSet: true, // starts in F.stage 'bite' when the engine supports it
     zone: zoneOf(fish.zone),
     practice: store.data.practice > 0,
     staminaPct,
@@ -168,7 +180,9 @@ function cast(staminaPct = 1) {
   });
   store.attempt(fish.id);
   G.idleFish = fish;
-  UI.setBand(G.F.tol.lo, G.F.tol.hi);
+  G.biteArm = false; G.lastGold = false;
+  bandShown = '';
+  UI.setBand(G.F.tol.lo, G.F.tol.hi, G.F.gold);
   show('fight');
 }
 
@@ -188,7 +202,8 @@ function onResult(res) {
 
   } else {
     store.recordLoss(F.fish.id);
-    G.failEnd = F.end;
+    // golden-zone greed: engine's end.gold if it has one, else whether we were in the zone just before
+    G.failEnd = F.end && F.end.gold == null && res === 'snap' ? { ...F.end, gold: !!(F.inGold || G.lastGold) } : F.end;
     G.failOutcome = Run.recordFail(run, F.end);
     if (G.failOutcome === 'over') endRun(F.fish.boss ? 'boss' : 'lines');
     else { saveRun(); show('fail'); }
@@ -256,8 +271,10 @@ function openLog() {
 
 function closeLog() { show(G.prev || 'harbour'); }
 
+const biting = () => !!G.F && G.F.stage === 'bite';
+
 function useGear(i) {
-  if (G.screen !== 'fight' || !G.B || !G.F) return;
+  if (G.screen !== 'fight' || !G.B || !G.F || biting()) return; // gear is off until the hook is set
   if (G.B.use(i, G.F)) fb.cue('gear');
 }
 
@@ -282,19 +299,14 @@ const ACTIONS = {
   closelog: () => closeLog(),
 };
 
-// Boss gimmick and dash-jolt cues: sound through the existing cues, own vibration patterns.
-const GIM_CUE = { 'gim-warn': ['tell', [60, 40, 60, 40, 60]], 'gim-act': ['dash', [90]], 'gim-hit': ['dash', [70]],
-  'gim-miss': ['snap', [40, 30, 120]], 'gim-phase': ['tell', [120, 60, 120]], jolt: ['snap', [30, 20, 160]] };
 let bandShown = '';
-function gimCue(e, F) {
-  const c = GIM_CUE[e];
-  if (!c) return fb.cue(e, F);
-  fb.cue(c[0], F); vibrate(c[1]);
-}
-/** Keeps the HUD band in step with gimmicks that move or narrow it (kelp, heat). */
+const k1 = v => (typeof v === 'number' ? v.toFixed(1) : String(v));
+/** Keeps the HUD band (and its golden strip) in step with gimmicks that move or narrow it (kelp, heat). */
 function syncBand(F) {
-  const key = F && F.band ? F.band.map(v => v.toFixed(1)).join() : '';
-  if (key && key !== bandShown) { bandShown = key; UI.setBand(F.band[0], F.band[1]); }
+  const b = F && (F.band || [F.tol.lo, F.tol.hi]);
+  if (!b) return;
+  const key = b.map(k1).join() + (Array.isArray(F.gold) ? '|' + F.gold.map(k1).join() : '');
+  if (key !== bandShown) { bandShown = key; UI.setBand(b[0], b[1], F.gold); }
 }
 
 // ---------- loop ----------
@@ -308,6 +320,7 @@ function viewFor(t, dt) {
       // extras beyond the schema contract (renderers may ignore them)
       band: F.band || [F.tol.lo, F.tol.hi], move: F.move, swing: F.swing, twitch: F.twitch,
       gimmick: gimView(F), banner: F.banner, jolt: F.t - F.joltAt, joltN: F.jolts, // boss gimmick + dash jolt
+      stage: F.stage, gold: !!F.inGold, stun: F.stunT || 0, combo: F.combo || 0, hookQ: F.hookQ || null, biteT: F.biteT ?? -1,
       landT: F.result === 'caught' ? Math.max(0, t - G.landAt) : null,
       rare: Run.isRarePlus(F.fish) || !!F.fish.boss,
     };
@@ -317,6 +330,14 @@ function viewFor(t, dt) {
     t, dt, mode: 'title', scene: G.screen === 'harbour' ? 'harbour' : null, fish, zone: G.run ? G.run.zone : fish ? fish.zone : 1,
     D: 6, Dmax: 6, T: 30, fs: 'rest', hold: false, tired: false, inked: false,
   };
+}
+
+/** The reel press the engine sees. During the bite stage only a press begun while the bite
+ *  stage was live counts (a hold carried over from the countdown or a latch is not a hook set). */
+function feedHold(F) {
+  if (F.stage !== 'bite') return G.hold;
+  if (!G.hold) G.biteArm = true;
+  return G.hold && G.biteArm;
 }
 
 let lastNow = performance.now();
@@ -332,16 +353,19 @@ function step(now) {
   if (G.screen === 'fight' && G.F) {
     const d0 = G.F.D;
     for (let k = 0; k < SPEED && G.screen === 'fight'; k++) {
-      G.F.hold = G.hold;
-      const res = stepFight(G.F, dt);
-      for (const e of G.F.events) gimCue(e, G.F);
+      G.F.hold = feedHold(G.F);
+      G.lastGold = !!G.F.inGold;
+      const res = TEST && window.__test.step ? window.__test.step(G.F, dt, stepFight) : stepFight(G.F, dt);
+      for (const e of G.F.events) cues.cue(e, G.F);
       G.F.events.length = 0;
       if (res) onResult(res);
     }
     sfx.reel(dt, dt > 0 && G.F ? (d0 - G.F.D) / dt / SPEED : 0, G.screen === 'fight' && G.hold); // G.F is gone if the loss ended the run
   } else sfx.reel(dt, 0, false);
   fb.tension(G.F ? G.F.T : 0, dt, G.screen === 'fight' && !!G.F);
-  renderer.draw(viewFor(now / 1000, dt));
+  const view = viewFor(now / 1000, dt);
+  if (TEST) window.__test.view = view;
+  renderer.draw(view);
   if (G.F && FIGHT_MODE[G.screen === 'log' ? G.prev : G.screen]) { syncBand(G.F); UI.updateHUD(G.F, G.B, G.screen === 'fight'); }
   else UI.idleHUD();
 }
@@ -362,11 +386,11 @@ function resize() {
 // (tap = use on release, long-press or the "i" dot = details). input.js holds
 // the reel state, including the one-thumb latch from the sea to a gear button.
 const canHold = () => G.screen === 'fight' || G.screen === 'countdown';
-// the latch never re-engages the reel while the game says "let go"
+// the latch never re-engages the reel while the game says "let go", nor during the bite (no false hook set)
 const letGo = F => !!F && (F.fs === 'tell' || F.fs === 'dash') && F.move !== 'dive';
 const reel = createReel({
   canHold,
-  canLatch: () => !letGo(G.F),
+  canLatch: () => !letGo(G.F) && !(G.screen === 'fight' && biting()),
   onChange: h => {
     G.hold = h;
     UI.setReeling(h);
@@ -396,6 +420,7 @@ function railDown(e) {
   const b = e.target.closest('[data-g],[data-p]');
   if (!b || b.disabled) return;
   e.preventDefault();
+  if (b.dataset.g != null && G.screen === 'fight' && biting()) return; // gear rail is off during the bite
   try { b.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
   if (b.dataset.p != null) return toggleInfo('p', Number(b.dataset.p)); // passive badge: tap shows details
   const i = Number(b.dataset.g);
@@ -466,4 +491,5 @@ window.addEventListener('blur', interrupted);
 new ResizeObserver(resize).observe(el.stage);
 resize();
 goHarbour();
+if (TEST) window.__test = { G, step: null, cues };
 requestAnimationFrame(frame);
