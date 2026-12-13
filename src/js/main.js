@@ -296,7 +296,7 @@ function step(now) {
       G.F.events.length = 0;
       if (res) onResult(res);
     }
-    sfx.reel(dt, dt > 0 ? (d0 - G.F.D) / dt / SPEED : 0, G.screen === 'fight' && G.hold);
+    sfx.reel(dt, dt > 0 && G.F ? (d0 - G.F.D) / dt / SPEED : 0, G.screen === 'fight' && G.hold); // G.F is gone if the loss ended the run
   } else sfx.reel(dt, 0, false);
   fb.tension(G.F ? G.F.T : 0, dt, G.screen === 'fight' && !!G.F);
   renderer.draw(viewFor(now / 1000, dt));
