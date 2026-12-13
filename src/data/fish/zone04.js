@@ -97,7 +97,7 @@ export const ZONE04 = [
     stats: { str: 0.98, sta: 79, dash: 0.33, dist: 105 },
     behavior: { special: 'fakeRest', tell: 1.4, dashPull: 4.2,
       gimmick: { id: 'decoy', first: 6, phases: [{ at: 1, every: [8, 10] }, { at: 0.5, every: [6, 8] }] },
-      preview: '닻초롱은 오래 뜸을 들인 뒤 거대하게 돌진한다. 긴 예고를 끝까지 참자!' },
+      preview: '닻초롱의 번쩍임은 가짜 신호다. 불빛이 보이면 오히려 계속 감자!' },
     buff: { id: 'lantern-light', name: '초롱 불빛', desc: '예고+0.35초·운+7%', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.35 }, { kind: 'luck', pct: 0.07 }] },
     lore: '녹슨 닻 사슬 끝에 배의 등불을 매달고 다니는 거대 아귀. 백 년째 그 배의 선원들을 기다리는 중이라고 한다.',

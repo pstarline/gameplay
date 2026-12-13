@@ -99,7 +99,7 @@ export const ZONE09 = [
     stats: { str: 1.35, sta: 109, dash: 0.4, dist: 80 },
     behavior: { special: 'double', rest: 0.75, dashPull: 2.4,
       gimmick: { id: 'blackhole', first: 7, phases: [{ at: 1, every: [12, 15] }, { at: 0.66, every: [10, 12] }, { at: 0.33, every: [8, 10] }] },
-      preview: '별삼킴은 두 번 연달아 돌진한다. 두 번째 예고가 끝날 때까지 손을 떼자.' },
+      preview: '별삼킴은 블랙홀로 줄을 빨아들인다. 미끼 흔들기·멈춤 장비로 끊어내자!' },
     buff: { id: 'black-hole', name: '블랙홀', desc: '거리 -8m·텐션 +20', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 8, tension: 20 }] },
     lore: '밤하늘의 별을 삼켜 몸속에 별자리를 품었다는 대왕오징어. 배가 고프면 별이 하나씩 꺼진다.',

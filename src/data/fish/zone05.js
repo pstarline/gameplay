@@ -97,7 +97,7 @@ export const ZONE05 = [
     stats: { str: 1.1, sta: 84, dash: 0.33, dist: 105 },
     behavior: { special: 'double',
       gimmick: { id: 'ink', first: 7, phases: [{ at: 1, every: [11, 13] }, { at: 0.5, every: [8, 10] }] },
-      preview: '밤그물은 두 번 연달아 덮친다. 가짜 예고는 없으니 두 번째까지 손을 떼자!' },
+      preview: '밤그물은 먹물로 게이지를 가린다. 찌가 잠기면 손을 떼자.' },
     buff: { id: 'ink-curtain', name: '먹물 장막', desc: '4초간 멈춤·텐션 -20', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 4 }, { kind: 'tensionDrop', amount: 20 }] },
     lore: '여덟 팔로 먹물 그물을 짜서 협곡을 밤으로 덮는다는 대문어. 뜨개질 솜씨는 바다 제일이다.',

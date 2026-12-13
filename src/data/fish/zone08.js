@@ -100,7 +100,7 @@ export const ZONE08 = [
     stats: { str: 1.3, sta: 102, dash: 0.43, dist: 100 },
     behavior: { special: 'feint',
       gimmick: { id: 'hypno', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.66, every: [8, 10] }, { at: 0.33, every: [7, 9] }] },
-      preview: '달무리의 예고 셋 중 하나는 가짜다. 예고 뒤에 쉬면 바로 감자!' },
+      preview: '달무리는 최면으로 조작을 뒤집는다. 최면 중엔 떼면 감기고 누르면 풀린다!' },
     buff: { id: 'moon-lullaby', name: '달빛 자장가', desc: '6초 안끊김·감기1.5배', type: 'active', cd: 12,
       effects: [{ kind: 'noSnap', dur: 6 }, { kind: 'reelBoost', mul: 1.5, dur: 6 }] },
     lore: '보름달처럼 둥근 갓에서 은은한 달무리가 번지는 거대 해파리. 곁에 있으면 다들 졸려서 싸움이 잘 안 난다.',

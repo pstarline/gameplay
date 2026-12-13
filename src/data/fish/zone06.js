@@ -99,7 +99,7 @@ export const ZONE06 = [
     stats: { str: 1.2, sta: 90, dash: 0.42, dist: 105 },
     behavior: { special: 'enrage', dashPull: 3.1,
       gimmick: { id: 'freeze', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
-      preview: '서리이빨은 체력이 30% 아래로 떨어지면 성이 나서 더 자주, 더 세게 돈다.' },
+      preview: '서리이빨은 릴을 얼린다. 얼기 전에 손을 떼고, 얼음 동안 감지 말자!' },
     buff: { id: 'frost-breath', name: '서리 숨결', desc: '6초힘-60%·체력-35%', type: 'active', cd: 14,
       effects: [{ kind: 'slow', mul: 0.4, dur: 6 }, { kind: 'staminaHit', pct: 0.35 }] },
     lore: '이빨이 얼음 결정으로 된 빙하의 상어. 차가운 표정과 달리 따뜻한 물에 발 담그는 걸 제일 좋아한다.',

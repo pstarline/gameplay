@@ -102,7 +102,7 @@ export const ZONE10 = [
       gimmick: { id: 'remix', first: 6, phases: [
         { at: 1, ids: ['kelp', 'ram'], every: [9, 11] }, { at: 0.66, ids: ['freeze', 'heat'], every: [8, 10] },
         { at: 0.33, ids: ['hypno', 'ink'], every: [6, 8] }] },
-      preview: '아홉지느러미는 체력이 30% 아래로 떨어지면 깨어나 더 자주, 더 세게 몰아친다.' },
+      preview: '아홉지느러미는 단계마다 앞선 보스들의 기믹을 섞어 쓴다. 배너를 읽자!' },
     buff: { id: 'sovereign-roar', name: '왕의 호령', desc: '체력-40%·3초 멈춤', type: 'active', cd: 13,
       effects: [{ kind: 'staminaHit', pct: 0.4 }, { kind: 'freeze', dur: 3 }] },
     lore: '지느러미 아홉 장을 펼치면 심연 전체가 금빛으로 물든다는 바다의 왕. 사실 지느러미 하나는 손님 접대용 부채다.',

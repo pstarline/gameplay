@@ -99,7 +99,7 @@ export const ZONE07 = [
     stats: { str: 1.25, sta: 96, dash: 0.37, dist: 100 },
     behavior: { special: 'enrage', rest: 0.6,
       gimmick: { id: 'heat', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
-      preview: '불등거북은 거의 쉬지 않는다. 짧은 휴식마다 재빨리 감자!' },
+      preview: '불등거북은 줄을 달군다. 움직이는 초록 구간을 따라 감자.' },
     buff: { id: 'lava-shell', name: '용암 껍질', desc: '텐션-22%·줄+18%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.78 }, { kind: 'lineLength', mul: 1.18 }] },
     lore: '등껍질 틈으로 용암이 흐르는 천 살 먹은 거북. 등 위에서 달걀을 구워 먹는 물고기들 때문에 늘 간지럽다.',

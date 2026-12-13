@@ -91,7 +91,7 @@ export const ZONE01 = [
     stats: { str: 0.9, sta: 60, dash: 0.3, dist: 105 },
     behavior: { special: 'double',
       gimmick: { id: 'leap', first: 6, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
-      preview: '노을날개는 두 번 연달아 돌진한다. 두 번째 예고까지 손을 떼자!' },
+      preview: '노을날개는 공중으로 도약한다. 공중에선 감고, 첨벙 순간 손을 떼자!' },
     buff: { id: 'sunset-glide', name: '노을 활공', desc: '돌진취소·3초 감기2배', type: 'active', cd: 12,
       effects: [{ kind: 'cancelDash', rest: 3 }, { kind: 'reelBoost', mul: 2, dur: 3 }] },
     lore: '노을이 질 때만 수면 위로 날아오른다는 거대한 가오리. 사실 낮에는 그냥 졸려서 안 나온다.',
