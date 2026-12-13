@@ -31,10 +31,10 @@ export const GIMMICKS = Object.freeze({
     params: { taut: 62, gain: 1.4, slip: 8, tire: 0.12, splash: 46, jitter: 0.25 },
     banner: ['날아오른다! 공중에선 계속 감아요', '공중! 감다가 첨벙 순간 손을 떼요'] },
   kelp: { name: '미역 덫', warn: 1.1, dur: 4.5, answer: 'band', cls: 'dive',
-    params: { narrow: 17, cut: 6, drag: 0.8, cutGrace: 0.25, sag: 1.5 },
+    params: { from: 0.08, to: 0.42, cut: 6, drag: 0.8, cutGrace: 0.25, sag: 1.5 }, // band: the lower part of the green
     banner: ['미역에 감긴다! 살살 감을 준비', '미역 덫! 좁아진 초록 구간만'] },
   ram: { name: '박치기', warn: 1.2, dur: 2.6, answer: 'release', cls: 'warn', hideGauge: true,
-    params: { bump: 40, soft: 0.3, push: 3, shake: 0.4, hits: 3, gap: 0.8 },
+    params: { bump: 55, soft: 0.3, push: 3, shake: 0.4, hits: 3, gap: 0.8 },
     banner: ['배를 세 번 들이받는다! 쿵 할 때마다 손을 떼요', '쿵! 게이지 대신 줄 색을 보세요'] },
   decoy: { name: '가짜 불빛', warn: 1.0, dur: 1.6, answer: 'hold', cls: 'dive',
     params: { run: 3.2, lure: 1.6, real: 0.7, regen: 3 },
@@ -46,7 +46,7 @@ export const GIMMICKS = Object.freeze({
     params: { gain: 3, jam: 25, jitter: 0.3 },
     banner: ['릴이 얼어붙는다! 얼기 전에 손을 떼요', '얼음 릴! 감으면 줄이 바로 끊겨요'] },
   heat: { name: '열기', warn: 1.0, dur: 5, answer: 'band', cls: 'dive',
-    params: { amp: 12, period: 2.8, narrow: 14, melt: 8 },
+    params: { amp: 9, period: 2.8, narrow: 12, melt: 8 },
     banner: ['줄이 달아오른다! 구간을 따라가요', '열기! 움직이는 초록 구간을 따라가요'] },
   hypno: { name: '최면', warn: 1.2, dur: 4.5, answer: 'invert', cls: 'warn',
     params: { gain: 1.6 },
@@ -57,6 +57,12 @@ export const GIMMICKS = Object.freeze({
 });
 export const GIMMICK_IDS = Object.freeze(Object.keys(GIMMICKS));
 export const GIMMICK_SPECS = Object.freeze([...GIMMICK_IDS, 'remix']);
+
+/** Kelp: only the lower part of the green band is safe (reel gently); at least 14 wide. */
+export function kelpBand(tol, p = GIMMICKS.kelp.params) {
+  const w = tol.hi - tol.lo, lo = tol.lo + p.from * w;
+  return [lo, Math.max(lo + 14, tol.lo + p.to * w)];
+}
 
 /** Modifiers when no gimmick acts (fight.js reads every key). */
 export const NO_GIM = Object.freeze({
@@ -177,7 +183,7 @@ const ACTS = {
   },
   kelp: {
     act(F, g, p, gm) {
-      const lo = F.tol.lo + p.narrow, hi = Math.max(lo + 14, F.tol.hi - p.narrow);
+      const [lo, hi] = kelpBand(F.tol, p);
       gm.band = [lo, hi]; gm.snapAt = Math.min(100, hi + p.cut); gm.reel = p.drag; gm.grace = p.cutGrace; gm.slackMul = p.sag; // kelp cuts fast
     },
   },
@@ -205,7 +211,7 @@ const ACTS = {
   heat: {
     act(F, g, p, gm) {
       const off = p.amp * Math.sin(g.t * Math.PI * 2 / p.period);
-      const lo = clamp(F.tol.lo + p.narrow / 2 + off, 5, 70), hi = clamp(F.tol.hi - p.narrow / 2 + off, lo + 14, 92);
+      const lo = clamp(F.tol.lo + p.narrow + off, 5, 70), hi = clamp(F.tol.hi - p.narrow + off, lo + 14, 92);
       gm.band = [lo, hi]; gm.snapAt = Math.min(100, hi + p.melt);
     },
   },

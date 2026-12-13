@@ -22,6 +22,7 @@
 
 import { createFight, update } from '../../src/js/fight.js';
 import { createLoadout, createBuffEngine } from '../../src/js/buffs.js';
+import { kelpBand } from '../../src/js/gimmicks.js';
 import { GIMMICKS } from '../../src/js/gimmicks.js';
 
 export const SKILLS = {
@@ -145,7 +146,7 @@ export function playFight(fish, zone, skillName, opts = {}) {
         if (g === 'freeze' && p.gst === 'warn' && p.gt > p.gwarn - 0.4) want = false;           // let go before it freezes
         if (g === 'freeze' && p.gst === 'act' && F.gim.t < F.gim.len - 0.1 + groll.err2) want = false; // until the frost cracks
         if (g === 'ram' && p.gst === 'warn' && p.gt > p.gwarn - 0.35) want = false;               // brace for the hit
-        if (g === 'kelp' && p.gst === 'warn' && p.T > F.tol.hi - 14) want = false;           // get under the coming band
+        if (g === 'kelp' && p.gst === 'warn' && p.T > kelpBand(F.tol)[1] - 4) want = false;  // get under the coming band
       }
       if (g === 'hypno' && p.gst === 'act' && p.gt > sk.adapt) want = !want; // answer the inversion (after adapting)
       holding = want;

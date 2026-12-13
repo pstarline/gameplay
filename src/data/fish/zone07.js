@@ -96,9 +96,9 @@ export const ZONE07 = [
   },
   {
     id: 'lava-tortoise', name: '불등거북', zone: 7, rarity: 'legendary', boss: true,
-    stats: { str: 1.25, sta: 96, dash: 0.41, dist: 100 },
+    stats: { str: 1.25, sta: 96, dash: 0.37, dist: 100 },
     behavior: { special: 'enrage', rest: 0.6,
-      gimmick: { id: 'heat', first: 7, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
+      gimmick: { id: 'heat', first: 8, phases: [{ at: 1, every: [13, 16] }, { at: 0.5, every: [10, 12] }] },
       preview: '불등거북은 줄을 달군다. 움직이는 초록 구간을 따라 감자.' },
     buff: { id: 'lava-shell', name: '용암 껍질', desc: '텐션-22%·줄+18%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.78 }, { kind: 'lineLength', mul: 1.18 }] },
