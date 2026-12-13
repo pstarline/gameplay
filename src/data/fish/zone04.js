@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE04 = [
   {
     id: 'black-rockfish', name: '우럭', zone: 4, rarity: 'common', boss: false,
-    stats: { str: 0.8, sta: 51, dash: 0.3, dist: 84 },
+    stats: { str: 0.8, sta: 51, dash: 0.34, dist: 84 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'crevice-brace', name: '바위틈 버팀', desc: '4초간 힘 -50%', type: 'active', cd: 9,
       effects: [{ kind: 'slow', mul: 0.5, dur: 4 }] },
@@ -16,7 +16,7 @@ export const ZONE04 = [
   },
   {
     id: 'greenling', name: '노래미', zone: 4, rarity: 'common', boss: false,
-    stats: { str: 0.78, sta: 51, dash: 0.28, dist: 84 },
+    stats: { str: 0.78, sta: 51, dash: 0.32, dist: 84 },
     buff: { id: 'humming-scale', name: '콧노래', desc: '예고+0.15초·운+3%', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.15 }, { kind: 'luck', pct: 0.03 }] },
     lore: '이름처럼 노래를 부르진 않는다. 다만 낚이면 꽤 서럽게 운다.',
@@ -25,7 +25,7 @@ export const ZONE04 = [
   },
   {
     id: 'conger', name: '붕장어', zone: 4, rarity: 'common', boss: false,
-    stats: { str: 0.84, sta: 51, dash: 0.32, dist: 84 },
+    stats: { str: 0.84, sta: 51, dash: 0.36, dist: 84 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'slick-slide', name: '미끈 당기기', desc: '거리 -2.5m', type: 'active', cd: 9,
       effects: [{ kind: 'pullIn', m: 2.5, tension: 0 }] },
@@ -35,7 +35,7 @@ export const ZONE04 = [
   },
   {
     id: 'octopus', name: '문어', zone: 4, rarity: 'common', boss: false,
-    stats: { str: 0.82, sta: 51, dash: 0.28, dist: 84 },
+    stats: { str: 0.82, sta: 51, dash: 0.32, dist: 84 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'eight-arms', name: '여덟 팔', desc: '유예+0.7초·쉴때+15%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 0.7 }, { kind: 'restReel', mul: 1.15 }] },
@@ -45,7 +45,7 @@ export const ZONE04 = [
   },
   {
     id: 'anglerfish', name: '아귀', zone: 4, rarity: 'uncommon', boss: false,
-    stats: { str: 0.88, sta: 56, dash: 0.28, dist: 86 },
+    stats: { str: 0.88, sta: 56, dash: 0.32, dist: 86 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'lure-lamp', name: '등불 유혹', desc: '거리-5.5m 텐션+20', type: 'active', cd: 10,
       effects: [{ kind: 'pullIn', m: 5.5, tension: 20 }] },
@@ -55,7 +55,7 @@ export const ZONE04 = [
   },
   {
     id: 'striped-beakfish', name: '돌돔', zone: 4, rarity: 'uncommon', boss: false,
-    stats: { str: 0.9, sta: 56, dash: 0.3, dist: 86 },
+    stats: { str: 0.9, sta: 56, dash: 0.34, dist: 86 },
     buff: { id: 'shell-crack', name: '소라 깨기', desc: '줄+18%·텐션-5%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.18 }, { kind: 'tensionGain', mul: 0.95 }] },
     lore: '이빨로 소라 껍데기를 와작와작 깨 먹는다. 낚싯줄도 깨물어 봤지만 맛이 없어서 그만뒀다.',
@@ -64,7 +64,7 @@ export const ZONE04 = [
   },
   {
     id: 'rust-crab', name: '녹갑게', zone: 4, rarity: 'rare', boss: false,
-    stats: { str: 0.92, sta: 61, dash: 0.3, dist: 88 },
+    stats: { str: 0.92, sta: 61, dash: 0.34, dist: 88 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'rusty-claw', name: '녹슨 집게', desc: '4초 안끊김·거리 -2m', type: 'active', cd: 14,
       effects: [{ kind: 'noSnap', dur: 4 }, { kind: 'pullIn', m: 2, tension: 0 }] },
@@ -74,7 +74,7 @@ export const ZONE04 = [
   },
   {
     id: 'coin-scale', name: '동전비늘어', zone: 4, rarity: 'rare', boss: false,
-    stats: { str: 0.86, sta: 61, dash: 0.32, dist: 88 },
+    stats: { str: 0.86, sta: 61, dash: 0.36, dist: 88 },
     behavior: { special: 'dive' },
     buff: { id: 'gold-scales', name: '금화 비늘', desc: '희귀어+10%·소모+7%', type: 'passive',
       effects: [{ kind: 'luck', pct: 0.1 }, { kind: 'staminaDrain', mul: 1.07 }] },
@@ -84,7 +84,7 @@ export const ZONE04 = [
   },
   {
     id: 'compass-fish', name: '나침반어', zone: 4, rarity: 'legendary', boss: false,
-    stats: { str: 0.95, sta: 66, dash: 0.34, dist: 88 },
+    stats: { str: 0.95, sta: 66, dash: 0.38, dist: 88 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'true-north', name: '나침반', desc: '예고+0.3초·줄+15%', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.3 }, { kind: 'lineLength', mul: 1.15 }] },

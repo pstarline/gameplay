@@ -7,7 +7,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE10 = [
   {
     id: 'snailfish', name: '꼼치', zone: 10, rarity: 'common', boss: false,
-    stats: { str: 1.18, sta: 82, dash: 0.48, dist: 79 },
+    stats: { str: 1.18, sta: 82, dash: 0.52, dist: 79 },
     behavior: { special: 'dive', dashPull: 3.3 },
     buff: { id: 'abyss-adapt', name: '심연 적응', desc: '감을 때 텐션 -15%', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.85 }] },
@@ -17,7 +17,7 @@ export const ZONE10 = [
   },
   {
     id: 'bonescale-eel', name: '뼈비늘장어', zone: 10, rarity: 'common', boss: false,
-    stats: { str: 1.2, sta: 82, dash: 0.5, dist: 79 },
+    stats: { str: 1.2, sta: 82, dash: 0.54, dist: 79 },
     behavior: { special: 'zigzag', dashPull: 3.3 },
     buff: { id: 'bone-armor', name: '뼈 갑옷', desc: '4초간 안 끊김', type: 'active', cd: 10,
       effects: [{ kind: 'noSnap', dur: 4 }] },
@@ -27,7 +27,7 @@ export const ZONE10 = [
   },
   {
     id: 'crown-jelly', name: '왕관해파리', zone: 10, rarity: 'common', boss: false,
-    stats: { str: 1.16, sta: 82, dash: 0.48, dist: 79 },
+    stats: { str: 1.16, sta: 82, dash: 0.52, dist: 79 },
     behavior: { special: 'feint', rest: 0.8 },
     buff: { id: 'crown-sting', name: '왕관 촉수', desc: '5초간 힘 -55%', type: 'active', cd: 10,
       effects: [{ kind: 'slow', mul: 0.45, dur: 5 }] },
@@ -37,7 +37,7 @@ export const ZONE10 = [
   },
   {
     id: 'obsidian-horseshoe', name: '흑요투구게', zone: 10, rarity: 'common', boss: false,
-    stats: { str: 1.18, sta: 82, dash: 0.46, dist: 79 },
+    stats: { str: 1.18, sta: 82, dash: 0.5, dist: 79 },
     behavior: { special: 'fakeRest', dashPull: 3.3 },
     buff: { id: 'helm-shell', name: '투구 등딱지', desc: '줄 길이 +26%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.26 }] },
@@ -47,7 +47,7 @@ export const ZONE10 = [
   },
   {
     id: 'ink-ray', name: '먹통가오리', zone: 10, rarity: 'uncommon', boss: false,
-    stats: { str: 1.22, sta: 86, dash: 0.48, dist: 79 },
+    stats: { str: 1.22, sta: 86, dash: 0.52, dist: 79 },
     behavior: { special: 'dive', rest: 0.8 },
     buff: { id: 'ink-pot', name: '먹통 장막', desc: '2.5초 멈춤·텐션-10', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 2.5 }, { kind: 'tensionDrop', amount: 10 }] },
@@ -57,7 +57,7 @@ export const ZONE10 = [
   },
   {
     id: 'coelacanth', name: '실러캔스', zone: 10, rarity: 'uncommon', boss: false,
-    stats: { str: 1.24, sta: 86, dash: 0.48, dist: 79 },
+    stats: { str: 1.24, sta: 86, dash: 0.52, dist: 79 },
     behavior: { dashPull: 3.4 },
     buff: { id: 'living-fossil', name: '산 화석', desc: '쉴때+25%·소모+17%', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.25 }, { kind: 'staminaDrain', mul: 1.17 }] },
@@ -67,7 +67,7 @@ export const ZONE10 = [
   },
   {
     id: 'shadow-shark', name: '그림자상어', zone: 10, rarity: 'rare', boss: false,
-    stats: { str: 1.28, sta: 91, dash: 0.5, dist: 79 },
+    stats: { str: 1.28, sta: 91, dash: 0.54, dist: 79 },
     behavior: { special: 'feint', dashPull: 3.4, rest: 0.8 },
     buff: { id: 'shadow-bite', name: '그림자 물기', desc: '체력 -55%·텐션 +15', type: 'active', cd: 11,
       effects: [{ kind: 'staminaHit', pct: 0.55 }, { kind: 'pullIn', m: 0, tension: 15 }] },
@@ -77,7 +77,7 @@ export const ZONE10 = [
   },
   {
     id: 'abyss-gatekeeper', name: '심연문지기', zone: 10, rarity: 'rare', boss: false,
-    stats: { str: 1.26, sta: 91, dash: 0.48, dist: 79 },
+    stats: { str: 1.26, sta: 91, dash: 0.52, dist: 79 },
     behavior: { special: 'zigzag', dashPull: 3.3, rest: 0.8 },
     buff: { id: 'gate-lamp', name: '문지기 등불', desc: '예고+0.2초·텐션-10%', type: 'passive',
       effects: [{ kind: 'dashWarn', sec: 0.2 }, { kind: 'tensionGain', mul: 0.9 }] },
@@ -87,7 +87,7 @@ export const ZONE10 = [
   },
   {
     id: 'palace-key', name: '용궁열쇠어', zone: 10, rarity: 'legendary', boss: false,
-    stats: { str: 1.3, sta: 96, dash: 0.5, dist: 79 },
+    stats: { str: 1.3, sta: 96, dash: 0.54, dist: 79 },
     behavior: { special: 'fakeRest', dashPull: 3.3, rest: 0.8 },
     buff: { id: 'throne-key', name: '왕좌의 열쇠', desc: '돌진취소·텐션 -40', type: 'active', cd: 12,
       effects: [{ kind: 'cancelDash', rest: 2 }, { kind: 'tensionDrop', amount: 40 }] },

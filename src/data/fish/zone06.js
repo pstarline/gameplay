@@ -6,7 +6,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE06 = [
   {
     id: 'pacific-cod', name: '대구', zone: 6, rarity: 'common', boss: false,
-    stats: { str: 1, sta: 61, dash: 0.4, dist: 86 },
+    stats: { str: 1, sta: 61, dash: 0.44, dist: 86 },
     behavior: { dashPull: 3.3 },
     buff: { id: 'big-mouth', name: '큰 입', desc: '쉴 때 감기 +35%', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.35 }] },
@@ -16,7 +16,7 @@ export const ZONE06 = [
   },
   {
     id: 'pollock', name: '명태', zone: 6, rarity: 'common', boss: false,
-    stats: { str: 0.96, sta: 61, dash: 0.42, dist: 86 },
+    stats: { str: 0.96, sta: 61, dash: 0.46, dist: 86 },
     behavior: { dashPull: 3.3 },
     buff: { id: 'frozen-stiff', name: '동태 굳기', desc: '1.5초 멈춤·2초 안끊김', type: 'active', cd: 12,
       effects: [{ kind: 'freeze', dur: 1.5 }, { kind: 'noSnap', dur: 2 }] },
@@ -26,7 +26,7 @@ export const ZONE06 = [
   },
   {
     id: 'snow-crab', name: '대게', zone: 6, rarity: 'common', boss: false,
-    stats: { str: 0.98, sta: 61, dash: 0.38, dist: 86 },
+    stats: { str: 0.98, sta: 61, dash: 0.42, dist: 86 },
     behavior: { dashPull: 3.2, special: 'fakeRest' },
     buff: { id: 'long-legs', name: '긴 다리', desc: '거리 -4m 텐션 +10', type: 'active', cd: 10,
       effects: [{ kind: 'pullIn', m: 4, tension: 10 }] },
@@ -36,7 +36,7 @@ export const ZONE06 = [
   },
   {
     id: 'lumpsucker', name: '도치', zone: 6, rarity: 'common', boss: false,
-    stats: { str: 0.94, sta: 61, dash: 0.36, dist: 86 },
+    stats: { str: 0.94, sta: 61, dash: 0.4, dist: 86 },
     behavior: { dashPull: 3.2 },
     buff: { id: 'sucker-pad', name: '빨판', desc: '유예+1초·줄+7%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1 }, { kind: 'lineLength', mul: 1.07 }] },
@@ -46,7 +46,7 @@ export const ZONE06 = [
   },
   {
     id: 'icefish', name: '얼음고기', zone: 6, rarity: 'uncommon', boss: false,
-    stats: { str: 1.04, sta: 66, dash: 0.4, dist: 88 },
+    stats: { str: 1.04, sta: 66, dash: 0.44, dist: 88 },
     behavior: { dashPull: 3.4, special: 'zigzag' },
     buff: { id: 'clear-blood', name: '투명한 피', desc: '4초 안끊김·텐션 -10', type: 'active', cd: 12,
       effects: [{ kind: 'noSnap', dur: 4 }, { kind: 'tensionDrop', amount: 10 }] },
@@ -56,7 +56,7 @@ export const ZONE06 = [
   },
   {
     id: 'lions-mane', name: '사자갈기해파리', zone: 6, rarity: 'uncommon', boss: false,
-    stats: { str: 0.98, sta: 66, dash: 0.36, dist: 88 },
+    stats: { str: 0.98, sta: 66, dash: 0.4, dist: 88 },
     behavior: { dashPull: 3.2 },
     buff: { id: 'tentacle-net', name: '촉수 그물', desc: '텐션-14%·유예+0.3초', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.86 }, { kind: 'slackGrace', sec: 0.3 }] },
@@ -66,7 +66,7 @@ export const ZONE06 = [
   },
   {
     id: 'wolffish', name: '늑대고기', zone: 6, rarity: 'rare', boss: false,
-    stats: { str: 1.08, sta: 70, dash: 0.42, dist: 88 },
+    stats: { str: 1.08, sta: 70, dash: 0.46, dist: 88 },
     behavior: { dashPull: 3.5, special: 'dive' },
     buff: { id: 'wolf-bite', name: '늑대 이빨', desc: '체력 -35%·텐션 +10', type: 'active', cd: 8,
       effects: [{ kind: 'staminaHit', pct: 0.35 }, { kind: 'pullIn', m: 0, tension: 10 }] },
@@ -76,7 +76,7 @@ export const ZONE06 = [
   },
   {
     id: 'snowflake-seahorse', name: '눈꽃해마', zone: 6, rarity: 'rare', boss: false,
-    stats: { str: 1.02, sta: 70, dash: 0.4, dist: 88 },
+    stats: { str: 1.02, sta: 70, dash: 0.44, dist: 88 },
     behavior: { dashPull: 3.3, special: 'feint' },
     buff: { id: 'crystal-tail', name: '결정 꼬리', desc: '줄+18%·예고+0.15초', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.18 }, { kind: 'dashWarn', sec: 0.15 }] },
@@ -86,7 +86,7 @@ export const ZONE06 = [
   },
   {
     id: 'aurora-salmon', name: '오로라연어', zone: 6, rarity: 'legendary', boss: false,
-    stats: { str: 1.12, sta: 75, dash: 0.44, dist: 88 },
+    stats: { str: 1.12, sta: 75, dash: 0.48, dist: 88 },
     behavior: { dashPull: 3.6, special: 'zigzag' },
     buff: { id: 'aurora-run', name: '오로라 질주', desc: '5초감기2.2배·텐션-15', type: 'active', cd: 14,
       effects: [{ kind: 'reelBoost', mul: 2.2, dur: 5 }, { kind: 'tensionDrop', amount: 15 }] },

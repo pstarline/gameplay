@@ -7,7 +7,7 @@ const pal = (base, belly, fin, accent) => ({ base, belly, fin, accent });
 export const ZONE08 = [
   {
     id: 'lanternfish', name: '샛비늘치', zone: 8, rarity: 'common', boss: false,
-    stats: { str: 1.06, sta: 70, dash: 0.42, dist: 84 },
+    stats: { str: 1.06, sta: 70, dash: 0.44, dist: 84 },
     behavior: { special: 'zigzag' },
     buff: { id: 'glow-signal', name: '발광 신호', desc: '돌진 취소+2.5초 휴식', type: 'active', cd: 10,
       effects: [{ kind: 'cancelDash', rest: 2.5 }] },
@@ -17,7 +17,7 @@ export const ZONE08 = [
   },
   {
     id: 'grenadier', name: '긴꼬리민태', zone: 8, rarity: 'common', boss: false,
-    stats: { str: 1.1, sta: 70, dash: 0.4, dist: 84 },
+    stats: { str: 1.1, sta: 70, dash: 0.42, dist: 84 },
     behavior: { special: 'dive' },
     buff: { id: 'long-tail', name: '긴 꼬리', desc: '줄 길이 +24%', type: 'passive',
       effects: [{ kind: 'lineLength', mul: 1.24 }] },
@@ -27,7 +27,7 @@ export const ZONE08 = [
   },
   {
     id: 'dumbo-octopus', name: '덤보문어', zone: 8, rarity: 'common', boss: false,
-    stats: { str: 1.02, sta: 70, dash: 0.38, dist: 84 },
+    stats: { str: 1.02, sta: 70, dash: 0.4, dist: 84 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'ear-fins', name: '귀 지느러미', desc: '쉴 때 감기 +36%', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.36 }] },
@@ -37,7 +37,7 @@ export const ZONE08 = [
   },
   {
     id: 'giant-isopod', name: '대왕등각류', zone: 8, rarity: 'common', boss: false,
-    stats: { str: 1.08, sta: 70, dash: 0.38, dist: 84 },
+    stats: { str: 1.08, sta: 70, dash: 0.4, dist: 84 },
     behavior: { special: 'feint' },
     buff: { id: 'roll-up', name: '둥글게 말기', desc: '3.5초 안끊김·텐션-6', type: 'active', cd: 11,
       effects: [{ kind: 'noSnap', dur: 3.5 }, { kind: 'tensionDrop', amount: 6 }] },
@@ -47,7 +47,7 @@ export const ZONE08 = [
   },
   {
     id: 'viperfish', name: '독사고기', zone: 8, rarity: 'uncommon', boss: false,
-    stats: { str: 1.14, sta: 75, dash: 0.42, dist: 84 },
+    stats: { str: 1.14, sta: 75, dash: 0.44, dist: 84 },
     behavior: { special: 'enrage' },
     buff: { id: 'viper-fang', name: '독니', desc: '체력 -30%', type: 'active', cd: 10,
       effects: [{ kind: 'staminaHit', pct: 0.3 }] },
@@ -57,7 +57,7 @@ export const ZONE08 = [
   },
   {
     id: 'gulper-eel', name: '펠리컨장어', zone: 8, rarity: 'uncommon', boss: false,
-    stats: { str: 1.12, sta: 75, dash: 0.4, dist: 84 },
+    stats: { str: 1.12, sta: 75, dash: 0.42, dist: 84 },
     behavior: { special: 'dive' },
     buff: { id: 'gulp-pouch', name: '입 주머니', desc: '유예+1초·쉴때+20%', type: 'passive',
       effects: [{ kind: 'slackGrace', sec: 1 }, { kind: 'restReel', mul: 1.2 }] },
@@ -67,7 +67,7 @@ export const ZONE08 = [
   },
   {
     id: 'glass-squid', name: '유리오징어', zone: 8, rarity: 'rare', boss: false,
-    stats: { str: 1.12, sta: 80, dash: 0.42, dist: 84 },
+    stats: { str: 1.12, sta: 80, dash: 0.44, dist: 84 },
     behavior: { special: 'feint' },
     buff: { id: 'glass-body', name: '유리 몸', desc: '돌진취소·2.5초 멈춤', type: 'active', cd: 14,
       effects: [{ kind: 'cancelDash', rest: 1 }, { kind: 'freeze', dur: 2.5 }] },
@@ -77,7 +77,7 @@ export const ZONE08 = [
   },
   {
     id: 'hush-ray', name: '고요가오리', zone: 8, rarity: 'rare', boss: false,
-    stats: { str: 1.16, sta: 80, dash: 0.42, dist: 84 },
+    stats: { str: 1.16, sta: 80, dash: 0.44, dist: 84 },
     behavior: { special: 'zigzag' },
     buff: { id: 'hush-wings', name: '고요한 날개', desc: '텐션-15%·예고+0.1초', type: 'passive',
       effects: [{ kind: 'tensionGain', mul: 0.85 }, { kind: 'dashWarn', sec: 0.1 }] },
@@ -87,7 +87,7 @@ export const ZONE08 = [
   },
   {
     id: 'oarfish', name: '산갈치', zone: 8, rarity: 'legendary', boss: false,
-    stats: { str: 1.2, sta: 85, dash: 0.44, dist: 84 },
+    stats: { str: 1.2, sta: 85, dash: 0.46, dist: 84 },
     behavior: { special: 'fakeRest' },
     buff: { id: 'silver-ribbon', name: '은빛 리본', desc: '8초감기1.6배·텐션-20', type: 'active', cd: 12,
       effects: [{ kind: 'reelBoost', mul: 1.6, dur: 8 }, { kind: 'tensionDrop', amount: 20 }] },
