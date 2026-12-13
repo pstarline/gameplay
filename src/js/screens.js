@@ -4,6 +4,7 @@
 
 import { esc, iconHTML } from './ui.js';
 import { buffCardHTML, slotCardHTML } from './gear-ui.js';
+import { GIMMICKS } from './gimmicks.js';
 import {
   zoneInfo, zoneHasFish, zoneBoss, RARITY_LABEL, SIZE_LABEL, ENCOUNTERS, SPARE_LINES,
   isBossEncounter, deepestReached, PITY_AT,
@@ -160,6 +161,14 @@ export function markPick(card, i) {
 
 /** First line of the fail screen: the exact cause with this fight's numbers. */
 export function failCause(e) {
+  const g = e.gimmick && GIMMICKS[e.gimmick];
+  const gim = g ? ` (보스 기믹 '${g.name}' 중)` : '';
+  const [title, cause] = baseCause(e);
+  return [title, cause + gim];
+}
+
+function baseCause(e) {
+  if (e.reason === 'snap' && e.jolt) return ['줄이 끊어졌다!', '돌진이 시작될 때 감고 있어서 텐션이 확 튀었어요. 꼬리를 틀면 바로 손을 떼세요.'];
   if (e.reason === 'snap') {
     const how = e.dashHold > 0.05 ? `돌진 중에 ${sec1(e.dashHold)}초 동안 감았어요` : `${sec1(e.holdRun)}초 동안 쉬지 않고 감았어요`;
     return ['줄이 끊어졌다!', `${how}. 텐션이 끝까지 오르면 바로 손을 떼세요.`];

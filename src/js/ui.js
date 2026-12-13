@@ -5,6 +5,7 @@
 import { isEnraged, slackLimit } from './fight.js';
 import { zoneInfo, SPARE_LINES, ENCOUNTERS } from './run.js';
 import { esc, railGearHTML, badgesHTML, popHTML } from './gear-ui.js';
+import { gimView } from './gimmicks.js';
 
 export { esc };
 
@@ -155,6 +156,9 @@ export function updateHUD(F, engine, fighting) {
   put(el.gauge, 'aria-valuenow', String(Math.round(Math.min(100, F.T))), 'attr');
   el.gauge.classList.toggle('hot', fighting && (F.T > F.tol.hi || F.T < F.tol.lo));
   el.gauge.classList.toggle('flash', fighting && F.fs === 'tell');
+  const gv = fighting ? gimView(F) : null; // boss gimmicks: ink/ram hide the needle, hypnosis flips the controls
+  el.gauge.classList.toggle('blind', !!(gv && gv.hideGauge));
+  el.shell.classList.toggle('invert', !!(gv && gv.invert));
   const lim = slackLimit(F), sf = fighting && F.slack > 0.8 ? Math.min(1, (F.slack - 0.8) / (lim - 0.8)) : 0;
   put(el.ring, '--s', sf.toFixed(3), 'style');
   el.ring.classList.toggle('on', sf > 0);
@@ -174,6 +178,7 @@ export function updateHUD(F, engine, fighting) {
 function banner(F) {
   const m = F.mods || {};
   const dive = F.move === 'dive';
+  if (F.banner) return F.banner; // boss gimmick warning / action / phase change
   if (F.capped && F.practice && F.hold) return ['너무 세요! 손을 떼세요', 'warn'];
   // a dive adds distance but barely any tension: the answer is to keep reeling
   if (F.fs === 'tell') return dive ? ['▼ 잠수 예고! 곧 감으세요', 'dive'] : [F.chain > 0 ? '또 돌진한다! 손을 떼세요' : '꼬리를 튼다! 손을 떼세요', 'warn'];
@@ -192,7 +197,8 @@ export function idleHUD() {
   put(el.tell, 'text', '');
   put(el.tell, 'cls', 'tell', 'class');
   put(el.knob, 'bottom', '30%', 'style');
-  el.gauge.classList.remove('hot', 'flash');
+  el.gauge.classList.remove('hot', 'flash', 'blind');
+  el.shell.classList.remove('invert');
   el.ring.classList.remove('on');
   updateGear(null, 0, false);
 }
