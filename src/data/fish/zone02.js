@@ -96,7 +96,7 @@ export const ZONE02 = [
     stats: { str: 0.9, sta: 64, dash: 0.5, dist: 108 },
     behavior: { special: 'zigzag', rest: 1.5,
       gimmick: { id: 'kelp', first: 6, phases: [{ at: 1, every: [10, 12] }, { at: 0.5, every: [7, 9] }] },
-      preview: '미역수염왕은 줄을 미역으로 감는다. 좁아진 초록 구간에서만 살살 감자.' },
+      preview: '미역수염왕은 줄을 미역으로 감는다. 낮은 초록 구간에서만 살살 감자.' },
     buff: { id: 'beard-net', name: '수염 그물', desc: '쉴때감기+50% 유예+1초', type: 'passive',
       effects: [{ kind: 'restReel', mul: 1.5 }, { kind: 'slackGrace', sec: 1 }] },
     lore: '수염이 미역처럼 길게 자란 해초 숲의 늙은 왕. 수염에 걸린 물고기들에게 잔소리를 하고 놓아준다.',

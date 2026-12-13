@@ -32,7 +32,7 @@ export const GIMMICKS = Object.freeze({
     banner: ['날아오른다! 공중에선 계속 감아요', '공중! 감다가 첨벙 순간 손을 떼요'] },
   kelp: { name: '미역 덫', warn: 1.1, dur: 4.5, answer: 'band', cls: 'dive',
     params: { from: 0.08, to: 0.42, cut: 6, drag: 0.8, cutGrace: 0.25, sag: 1.5 }, // band: the lower part of the green
-    banner: ['미역에 감긴다! 살살 감을 준비', '미역 덫! 좁아진 초록 구간만'] },
+    banner: ['미역에 감긴다! 살살 감을 준비', '미역 덫! 낮은 초록 구간에서 살살'] },
   ram: { name: '박치기', warn: 1.2, dur: 2.6, answer: 'release', cls: 'warn', hideGauge: true,
     params: { bump: 55, soft: 0.3, push: 3, shake: 0.4, hits: 3, gap: 0.8 },
     banner: ['배를 세 번 들이받는다! 쿵 할 때마다 손을 떼요', '쿵! 게이지 대신 줄 색을 보세요'] },
