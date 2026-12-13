@@ -1,7 +1,9 @@
 // End-to-end smoke test: serves src/ over http, plays with a simple bot,
-// catches a fish and a boss, equips a buff, checks pause/countdown, reload +
-// "이어하기", the fish log, the zone band, the practice line and a readable
-// slack failure. Fails on any console error or page error.
+// catches a fish and a boss, swaps gear on the compare screen, checks
+// pause/countdown, reload + "이어하기", the fish log, the zone band, the
+// practice line, a readable slack failure, and the one-thumb controls (reel
+// anywhere on the sea, gear rail, hold latch, detail popover, rarity frames,
+// 왼손 모드). Fails on any console error or page error.
 //
 //   node tests/e2e/smoke.mjs            (SHOTS_DIR=dir to keep screenshots)
 
@@ -12,6 +14,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { controlsChecks, noClip } from './smoke-controls.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, '../../src');
@@ -67,7 +70,7 @@ const BOT = () => {
   let holding = false;
   window.__bot = setInterval(() => {
     const card = document.getElementById('ov').classList.contains('on');
-    const t = parseFloat(document.getElementById('knob').style.left) || 0;
+    const t = parseFloat(document.getElementById('knob').style.bottom) || 0;
     const tell = document.getElementById('tell');
     const warn = tell.classList.contains('warn');
     const want = !card && t < 70 && !warn;
@@ -83,6 +86,68 @@ const cardText = page => page.$eval('#card', c => c.textContent.replace(/\s+/g, 
 
 async function shot(page, name) { await page.screenshot({ path: path.join(SHOTS, name + '.png') }); }
 
+/**
+ * Compare screen after a catch: the new buff card on top, every current slot of
+ * its type as a full card. Replaces a filled slot (actives) or fills an empty
+ * one directly (passives), then checks the rail. Returns 'swapped' | 'filled' | ''.
+ */
+async function compareAndSwap(page, done) {
+  await sleep(350); // double-tap guard on freshly swapped cards
+  await page.click('#card [data-a=compare]');
+  await page.waitForSelector('#card .cmp');
+  const info = await page.evaluate(() => {
+    const c = document.getElementById('card');
+    const nb = c.querySelector('.newcard');
+    return {
+      type: nb.classList.contains('passive') ? 'passive' : 'active',
+      name: nb.querySelector('.bc-name').textContent, cls: [...nb.classList].find(k => /^fr-/.test(k)),
+      slots: c.querySelectorAll('.cmp .bcard').length, filled: [...c.querySelectorAll('.cmp [data-a=pick]')].map(b => Number(b.dataset.slot)),
+      empty: [...c.querySelectorAll('.cmp [data-a=equip]')].map(b => Number(b.dataset.slot)),
+      descs: [...c.querySelectorAll('.cmp [data-a=pick]')].every(b => b.querySelector('.bc-desc').textContent.length > 0 && b.querySelector('.bc-fx').textContent.length > 0),
+      swapOff: c.querySelector('[data-a=swap]').disabled,
+    };
+  });
+  const group = info.type === 'passive' ? '#passives [data-p]' : '#gear [data-g]';
+  const names = () => page.$$eval(group, bs => bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+  const before = await names();
+  let res = '';
+  if (info.type === 'active' && !done.equipped && info.filled.length) {
+    ok(info.slots === 3 && info.descs, `compare screen shows all 3 active slots as full cards (${info.slots})`);
+    ok(info.swapOff, '교체 stays disabled until a slot is picked');
+    ok(await noClip(page, '#card .bcard'), 'compare cards wrap their full text (no truncation)');
+    await shot(page, '390-compare');
+    const slot = info.filled[info.filled.length - 1];
+    await sleep(350);
+    await page.click(`#card .cmp [data-slot="${slot}"]`);
+    ok(!(await page.$eval('#card [data-a=swap]', b => b.disabled)), 'picking a slot arms 교체');
+    await sleep(350);
+    await page.click('#card [data-a=swap]');
+    await page.waitForSelector('#card [data-a=next]');
+    const after = await names();
+    ok(after[slot].includes(info.name) && after.every((n, i) => i === slot || n === before[i]), `compare screen replaces only the chosen slot (${slot + 1}번: ${info.name})`);
+    const cls = await page.$eval(`#gear [data-g="${slot}"]`, b => [...b.classList].find(k => /^fr-/.test(k)));
+    ok(cls && cls === info.cls && cls !== 'fr-starter', `equipped slot keeps the fish's rarity frame (${cls})`);
+    ok(/장착 완료/.test(await cardText(page)), 'catch card confirms the swap');
+    ok(before.join() !== after.join(), 'equipping a buff changes the gear bar');
+    res = 'swapped';
+  } else if (info.type === 'passive' && !done.filled && info.empty.length) {
+    ok(info.slots === 2, `compare screen shows both passive slots (${info.slots})`);
+    await sleep(350);
+    await page.click(`#card .cmp [data-a=equip][data-slot="${info.empty[0]}"]`);
+    await page.waitForSelector('#card [data-a=next]');
+    const after = await names();
+    ok(after[info.empty[0]].includes(info.name), 'an empty slot card fills directly');
+    const cls = await page.$eval(`#passives [data-p="${info.empty[0]}"]`, b => [...b.classList].find(k => /^fr-/.test(k)));
+    ok(cls === info.cls, `passive badge keeps the fish's rarity frame (${cls})`);
+    res = 'filled';
+  } else {
+    await sleep(350);
+    await page.click('#card [data-a=keep]');
+    return 'kept';
+  }
+  return res;
+}
+
 const browser = await chromium.launch();
 try {
   // ================= main run =================
@@ -93,12 +158,13 @@ try {
   await page.waitForSelector('#card [data-a=start]');
   await sleep(500);
   await shot(page, '390-harbour');
-  ok((await page.$eval('#gslack', e => e.style.width)) === '15%', 'zone 1 band starts at 15%');
-  ok((await page.$eval('#gdanger', e => e.style.left)) === '80%', 'zone 1 band ends at 80%');
+  ok((await page.$eval('#gslack', e => e.style.height)) === '15%', 'zone 1 band starts at 15%');
+  ok((await page.$eval('#gdanger', e => e.style.bottom)) === '80%', 'zone 1 band ends at 80%');
+  ok(!(await page.$('#hold')), 'no bottom reel bar: the whole sea is the reel');
   await page.click('#card [data-a=start]');
   await page.evaluate(BOT);
 
-  let caught = 0, boss = false, equipped = false, pausedChecked = false, reloaded = false, shotFight = false, shotCatch = false;
+  let caught = 0, boss = false, equipped = false, pausedChecked = false, reloaded = false, shotFight = false, shotCatch = false, filled = false;
   const t0 = Date.now();
   while (Date.now() - t0 < 8 * 60_000 && !(caught >= 1 && boss && equipped && pausedChecked && reloaded)) {
     if (!(await cardOn(page))) {
@@ -110,9 +176,9 @@ try {
         const d1 = await page.$eval('#dist', e => e.textContent);
         await page.click('#card [data-a=resume]');
         const count = await page.$eval('#count', e => e.textContent);
-        const k1 = await page.$eval('#knob', e => e.style.left);
+        const k1 = await page.$eval('#knob', e => e.style.bottom);
         await sleep(600);
-        const k2 = await page.$eval('#knob', e => e.style.left);
+        const k2 = await page.$eval('#knob', e => e.style.bottom);
         const d2 = await page.$eval('#dist', e => e.textContent);
         ok(count === '3', 'resume shows a 3-second countdown');
         ok(k1 === k2 && d1 === d2, 'tension and distance frozen during countdown');
@@ -124,16 +190,15 @@ try {
     }
     const acts = await actions(page);
     const text = await cardText(page);
-    if (acts.includes('equip') || (acts.includes('next') && /낚음/.test(text))) {
+    if (acts.includes('compare') || (acts.includes('next') && /낚음/.test(text))) {
       if (!shotCatch) { await sleep(200); await shot(page, '390-catch'); shotCatch = true; }
       caught++;
       if (/보스 격파/.test(text)) boss = true;
-      if (acts.includes('equip') && !equipped) {
-        const before = await page.$eval('#gear', g => g.textContent + document.getElementById('passives').textContent);
-        await page.click('#card [data-a=equip]');
-        const after = await page.$eval('#gear', g => g.textContent + document.getElementById('passives').textContent);
-        ok(before !== after, 'equipping a buff changes the gear bar');
-        equipped = true;
+      if (acts.includes('compare') && (!equipped || !filled)) {
+        const res = await compareAndSwap(page, { equipped, filled });
+        equipped = equipped || res === 'swapped';
+        filled = filled || res === 'filled';
+        if (res === 'kept') { await sleep(80); continue; } // 지금 장비 유지 goes straight on
       }
       if (!reloaded && caught >= 2) {
         await page.reload();
@@ -165,7 +230,7 @@ try {
   }
   ok(caught >= 1, `caught a fish (${caught})`);
   ok(boss, 'caught a zone boss');
-  ok(equipped, 'equipped a buff');
+  ok(equipped, 'swapped a gear slot on the compare screen');
   ok(pausedChecked, 'paused on blur and resumed');
   ok(reloaded, 'resumed a saved run after reload');
 
@@ -203,7 +268,7 @@ try {
   let maxT = 0, snapped = false;
   for (let i = 0; i < 40; i++) {
     await sleep(50);
-    maxT = Math.max(maxT, parseFloat(await p2.$eval('#knob', e => e.style.left)) || 0);
+    maxT = Math.max(maxT, parseFloat(await p2.$eval('#knob', e => e.style.bottom)) || 0);
     if (await cardOn(p2)) { snapped = /끊어졌다/.test(await cardText(p2)); break; }
   }
   await shot(p2, '360-fight');
@@ -235,6 +300,8 @@ try {
   await sleep(300);
   await shot(p2, '360-log');
   await c2.close();
+
+  await controlsChecks({ browser, BASE, ok, watch, shot, sleep, cardOn });
 
   // ================= engine rules (in-page, deterministic checks) =================
   const c4 = await browser.newContext();
