@@ -47,14 +47,14 @@ background:#000a;white-space:nowrap;pointer-events:none;opacity:0;transition:opa
 .count{position:absolute;inset:0;display:none;place-items:center;font:56px/1 var(--f-body);color:var(--foam);text-shadow:0 4px 0 #000a;background:#03101788;pointer-events:none}
 .count.on{display:grid}
 .gbtn:focus-visible,.pbadge:focus-visible,.bcard:focus-visible,.cta:focus-visible,.ibtn:focus-visible,.spot:focus-visible{outline:3px solid var(--safe);outline-offset:2px}
-.ov{position:absolute;inset:0;display:none;place-items:center;padding:14px;background:#031017cc;backdrop-filter:blur(2px)}
+.ov{position:absolute;inset:0;z-index:6;display:none;place-items:center;padding:14px;background:#031017cc;backdrop-filter:blur(2px)}
 .ov.on{display:grid}
 .card{width:100%;max-width:380px;max-height:100%;overflow:auto;background:var(--panel);border-radius:var(--r);padding:18px 16px;text-align:center;
 box-shadow:0 0 0 3px #021017,0 0 0 6px #0b4f5f,0 10px 40px #000a;overscroll-behavior:contain}
 .card h2{font:28px/1.15 var(--f-body);margin:0 0 8px;text-wrap:balance}
 .card h3{font:700 14px var(--f-body);margin:14px 0 6px;text-align:left}
 .card p{margin:6px 0;font-size:14px;opacity:.9}
-.card .sub{font:11px/1.5 var(--f-ui);opacity:.75}
+.card .sub{font:11px/1.5 var(--f-ui);opacity:.75;word-break:keep-all}
 .card ol{text-align:left;padding-left:20px;margin:10px 0;font-size:14px}
 .card ol li{margin:4px 0}
 .cta{min-height:48px;width:100%;border:0;border-radius:var(--r);background:var(--coral);color:#260800;font:700 22px var(--f-ui);margin-top:10px;cursor:pointer;box-shadow:var(--bevel)}
