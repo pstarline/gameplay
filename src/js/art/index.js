@@ -6,11 +6,13 @@ import { buildTiles, drawTile } from './tiles.js';
 import { buildProps } from './props.js';
 import { buildEnemy } from './enemy-kit.js';
 import { CRYPT_ENEMIES } from './enemies-crypt.js';
+import * as LIB from './enemies-library.js';
+import * as TOWER from './enemies-tower.js';
 import { createVfx } from './vfx.js';
 import { drawStatus } from './status.js';
 import { createIcons } from './icons.js';
 
-const ENEMY_DEFS = { ...CRYPT_ENEMIES };
+const ENEMY_DEFS = { ...CRYPT_ENEMIES, ...LIB, ...TOWER };
 
 export async function loadArt() {
   const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
