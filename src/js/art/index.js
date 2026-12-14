@@ -19,14 +19,16 @@ export async function loadArt() {
   buildProps(bank);
   for (const [id, def] of Object.entries(ENEMY_DEFS)) bank.add('enemy.' + id, buildEnemy(def));
   const tiles = buildTiles();
-  const vfx = createVfx();
+  const errors = { count: 0, last: null };
+  const vfx = createVfx(errors);
   const icons = createIcons(bank);
   const buildMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
 
   const Art = {
     buildMs,
+    debug: { errors },
     drawSprite(ctx, id, anim, t, x, y, opts) {
-      try { if (!bank.draw(ctx, id, anim, t, x, y, opts)) bank.draw(ctx, 'wizard.arcane', 'idle', t, x, y, opts); } catch (e) { /* never throw from rendering */ }
+      try { if (!bank.draw(ctx, id, anim, t, x, y, opts)) bank.draw(ctx, 'wizard.arcane', 'idle', t, x, y, opts); } catch (e) { errors.count++; errors.last = e; }
     },
     spriteSize: (id) => bank.size(id),
     has: (id) => bank.has(id),

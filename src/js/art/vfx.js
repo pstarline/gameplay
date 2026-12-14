@@ -10,14 +10,14 @@ import { ELEMENT_LIST } from './palette.js';
 const KIND_TABLES = { bolt: BOLT, pierce: PIERCE, slash: SLASH, chain: CHAIN, ward: WARD, trap: TRAP, field: FIELD, ult: ULT };
 export const VFX_KINDS = Object.keys(KIND_TABLES);
 
-export function createVfx() {
+export function createVfx(errors = { count: 0, last: null }) {
   buildParticles();
   const cache = new Map();
   const wrap = (fn) => ({
     draw(ctx, fx, t) {
       if (!ctx || !fx) return;
       ctx.save();
-      try { fn(ctx, fx, t || 0, prog(fx)); } catch (e) { /* rendering must never throw */ }
+      try { fn(ctx, fx, t || 0, prog(fx)); } catch (e) { errors.count++; errors.last = e; /* rendering must never throw */ }
       ctx.restore();
     },
   });
