@@ -70,17 +70,17 @@ section('enemies', 720, ENEMY_IDS.length * 34 + 8, (g) => {
   });
 });
 
-section('bosses', 900, 3 * 80 + 10, (g) => {
-  floorBg(g, 900, 3 * 80 + 10, 'tower');
+section('bosses', 2000, 3 * 80 + 10, (g) => {
+  floorBg(g, 2000, 3 * 80 + 10, 'tower');
   BOSS_IDS.forEach((id, i) => {
     const y = 80 + i * 80;
-    strip(A, g, 'boss.' + id, ANIMS_BOSS, 4, y, 80, 72);
+    strip(A, g, 'boss.' + id, [...ANIMS_BOSS, 'die'], 4, y, 80, 82);
   });
 });
 
-section('props', 384, 60, (g, t) => {
-  floorBg(g, 384, 60, 'crypt');
-  const ids = ['chest', 'chest.open', 'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy', 'door', 'torch'];
+section('props', 420, 60, (g, t) => {
+  floorBg(g, 420, 60, 'crypt');
+  const ids = ['chest', 'chest.open', 'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy', 'door', 'torch', 'golem'];
   ids.forEach((id, i) => {
     Art_text(g, id, 4 + i * 37, 4);
     A.drawSprite(g, id, id === 'plant' ? 'idle' : (id === 'dummy' ? (Math.floor(t) % 2 ? 'hurt' : 'idle') : 'idle'), id === 'plant' ? t * 0.5 : t, 20 + i * 37, 48, {});

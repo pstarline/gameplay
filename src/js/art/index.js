@@ -8,6 +8,7 @@ import { buildEnemy } from './enemy-kit.js';
 import { CRYPT_ENEMIES } from './enemies-crypt.js';
 import * as LIB from './enemies-library.js';
 import * as TOWER from './enemies-tower.js';
+import { crypt_spider, mirror_librarian, star_eater, golem } from './bosses.js';
 import { createVfx } from './vfx.js';
 import { drawStatus } from './status.js';
 import { createIcons } from './icons.js';
@@ -20,6 +21,8 @@ export async function loadArt() {
   for (const el of ELEMENT_LIST) bank.add('wizard.' + el, buildWizard(el));
   buildProps(bank);
   for (const [id, def] of Object.entries(ENEMY_DEFS)) bank.add('enemy.' + id, buildEnemy(def));
+  for (const [id, def] of Object.entries({ crypt_spider, mirror_librarian, star_eater })) bank.add('boss.' + id, buildEnemy(def));
+  bank.add('golem', buildEnemy(golem));
   const tiles = buildTiles();
   const errors = { count: 0, last: null };
   const vfx = createVfx(errors);
