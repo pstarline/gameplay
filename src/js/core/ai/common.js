@@ -149,6 +149,7 @@ export function updateTelegraph(G, e, dt) {
   e.atkGap = e.boss ? 0.5 : 0.3;
   e.atkT = 0.3;
   G.stats.enemyAttacks = (G.stats.enemyAttacks || 0) + 1;
+  if (G.onAttackFired) G.onAttackFired(e, T); // test/telemetry hook
   if (G.rng.next() < missChance(e)) { spawnNumber(G, e.x, e.y - e.r - 10, 0, false, '#aaa', '빗나감'); return; }
   const dmg = a.dmg || 5;
   switch (a.kind) {

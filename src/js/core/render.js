@@ -9,7 +9,7 @@ import { drawNumbers, drawParticles, drawGlows, drawTelegraphs, drawPortals, dra
 import { elColor } from './util.js';
 
 const TILE_COL = { wall: '#3a3448', wallTop: '#4c4560', pillar: '#5a5070', door: '#7a4a2a', doorOpen: '#2a1a10' };
-const sprOpts = { flip: false, flash: 0, tint: null, alpha: 1, scale: 1 };
+const sprOpts = { flip: false, flash: 0, tint: null, alpha: 1, scale: 1, shadow: true };
 const S = { x: 0, y: 0, angle: 0, len: 0, radius: 0, life: 1, age: 0, seed: 0, x2: undefined, y2: undefined, width: 0, armed: false, a: null, b: null, color: null };
 const drawList = [];
 const stTmp = [];
@@ -49,9 +49,16 @@ function spriteH(art, id, fallback) {
   return s;
 }
 
+/** Seconds since the entity's current anim started (art plays one-shot anims from t = 0). */
+function animTime(G, d, anim) {
+  if (d._anim !== anim) { d._anim = anim; d._animT0 = G.rtime; }
+  return G.rtime - d._animT0;
+}
+
 function sprite(G, ctx, id, anim, t, x, y, r, color) {
   const art = G.art;
   if (art && art.has && art.has(id)) { art.drawSprite(ctx, id, anim, t, Math.round(x), Math.round(y), sprOpts); return; }
+  shadow(ctx, x, y, r);
   const w = Math.max(4, r * 2), h = Math.round(w * 1.2);
   ctx.globalAlpha = sprOpts.alpha;
   ctx.fillStyle = sprOpts.flash > 0 ? '#ffffff' : sprOpts.tint || color || '#c0c';
@@ -66,7 +73,7 @@ function shadow(ctx, x, y, r) {
   ctx.fillRect(Math.round(x - r), Math.round(y - 1), Math.round(r * 2), 2);
 }
 
-function resetOpts() { sprOpts.flip = false; sprOpts.flash = 0; sprOpts.tint = null; sprOpts.alpha = 1; sprOpts.scale = 1; }
+function resetOpts() { sprOpts.flip = false; sprOpts.flash = 0; sprOpts.tint = null; sprOpts.alpha = 1; sprOpts.scale = 1; sprOpts.shadow = true; }
 
 function drawTiles(G, ctx) {
   const w = G.world, cam = w.camera, art = G.art, room = w.room;
@@ -133,10 +140,10 @@ function drawEnemy(G, ctx, e) {
   if (frozen) sprOpts.tint = '#9fe8ff';
   else if (e.shielded) sprOpts.tint = '#bfe8ff';
   const anim = e.tele ? 'tell' : e.dash || e.atkT > 0 ? 'attack' : e.hurtT > 0 ? 'hurt' : e.moving ? 'walk' : 'idle';
-  shadow(ctx, e.x, e.y, e.r);
   let x = e.x;
   if (e.tele) x += Math.sin(G.rtime * 60) * 0.8; // wind-up shiver
-  sprite(G, ctx, e.sprite, anim, frozen ? 0 : e.animT, x, e.y, e.r, elColor(G, e.element));
+  const at = animTime(G, e, anim);
+  sprite(G, ctx, e.sprite, anim, frozen ? e._frozenT || (e._frozenT = at) : (e._frozenT = 0, at), x, e.y, e.r, elColor(G, e.element));
   const h = spriteH(G.art, e.sprite, e.r * 2.4);
   if (e.shielded) {
     ctx.strokeStyle = '#bfe8ff'; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(G.rtime * 5);
@@ -145,7 +152,7 @@ function drawEnemy(G, ctx, e) {
   if (e.hp < e.maxHp && !e.boss) drawHpBar(ctx, e.x, e.y - h - 4, Math.max(10, e.r * 2), e.hp / e.maxHp, false);
   activeStatuses(e, stTmp);
   if (stTmp.length && G.art && G.art.drawStatus) {
-    for (let k = 0; k < stTmp.length; k++) G.art.drawStatus(ctx, stTmp[k], Math.round(e.x - (stTmp.length - 1) * 4 + k * 8), Math.round(e.y - h - 10), G.rtime);
+    for (let k = 0; k < stTmp.length; k++) G.art.drawStatus(ctx, stTmp[k], Math.round(e.x - (stTmp.length - 1) * 4 + k * 8), Math.round(e.y), G.rtime, h);
   }
 }
 
@@ -153,8 +160,8 @@ function drawPlayer(G, ctx, p) {
   resetOpts();
   sprOpts.flip = p.flip; sprOpts.flash = p.flash > 0 ? 1 : 0;
   if (p.iframes > 0 && p.dodgeT <= 0) sprOpts.alpha = (G.rtime * 20 | 0) & 1 ? 0.45 : 1;
-  shadow(ctx, p.x, p.y, 5);
-  sprite(G, ctx, p.sprite, playerAnim(p), p.animT, p.x, p.y, 6, elColor(G, p.element));
+  const anim = playerAnim(p);
+  sprite(G, ctx, p.sprite, anim, animTime(G, p, anim), p.x, p.y, 6, elColor(G, p.element));
 }
 
 export function renderGame(G, ctx) {
@@ -173,7 +180,7 @@ export function renderGame(G, ctx) {
     const d = drawList[i];
     if (d.kind === 'enemy') drawEnemy(G, ctx, d);
     else if (d.kind === 'player') drawPlayer(G, ctx, d);
-    else if (d.kind === 'ally') { resetOpts(); sprOpts.flip = d.flip; sprOpts.flash = d.flash > 0 ? 1 : 0; shadow(ctx, d.x, d.y, d.r); sprite(G, ctx, d.sprite, 'idle', d.age, d.x, d.y, d.r, elColor(G, d.el)); }
+    else if (d.kind === 'ally') { resetOpts(); sprOpts.flip = d.flip; sprOpts.flash = d.flash > 0 ? 1 : 0; sprite(G, ctx, d.sprite, 'idle', d.age, d.x, d.y, d.r, elColor(G, d.el)); }
     else if (d.type === 'rock') { resetOpts(); sprOpts.alpha = d.life - d.age < 0.6 ? 0.5 : 1; sprite(G, ctx, d.sprite || 'rock', 'idle', d.age, d.x, d.y + d.r, d.r, '#8a6a40'); }
     else if (d.r != null && d.t != null) { resetOpts(); sprOpts.flip = d.flip; sprOpts.alpha = 1 - d.t / 0.45; sprite(G, ctx, d.sprite, 'die', d.t, d.x, d.y, d.r, '#888'); }
     else if (d.sprite) { resetOpts(); sprite(G, ctx, d.sprite, 'idle', t, d.x, d.y, 7, '#d0a040'); }
