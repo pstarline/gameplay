@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140c1c">
+<meta name="description" content="룬을 그려 마법을 쓰는 픽셀 액션 로그라이트. 성향 테스트로 나에게 맞는 속성을 찾아보세요.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="룬 캐스터">
+<title>룬 캐스터</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/hud.css">
+<script>
+  // Error boundary that works even if a module fails to load: a friendly card, never a blank screen.
+  (function () {
+    var shown = false;
+    function ignorable(msg) { return /ResizeObserver loop|Script error\.?$/.test(String(msg || '')); }
+    window.__rcFatal = function (err) {
+      var msg = err && (err.stack || err.message) || String(err);
+      if (ignorable(msg)) return;
+      console.error('[rune-caster]', err);
+      if (shown) return; shown = true;
+      var show = function () {
+        var el = document.getElementById('fatal'); if (!el) return;
+        el.hidden = false;
+        var d = el.querySelector('pre'); if (d) d.textContent = String(msg).slice(0, 600);
+        try { window.__rcOnFatal && window.__rcOnFatal(); } catch (e) { /* ignore */ }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+    };
+    window.addEventListener('error', function (e) {
+      if (e.target && e.target !== window && !e.error) return; // resource 404s are handled by fallbacks
+      window.__rcFatal(e.error || e.message);
+    });
+    window.addEventListener('unhandledrejection', function (e) { window.__rcFatal(e.reason); });
+  })();
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="384" height="216" aria-label="게임 화면"></canvas>
+  <div id="hud" aria-live="polite"></div>
+  <div id="screens"></div>
+</div>
+<div id="toasts"></div>
+<div id="rotate" role="alert">
+  <div class="phone"></div>
+  <b>가로로 돌려주세요</b>
+  <span>룬 캐스터는 가로 화면에서 두 엄지로 즐기는 게임이에요.</span>
+</div>
+<div id="fatal" hidden>
+  <div class="card frame">
+    <h3>앗, 마법이 꼬였어요</h3>
+    <p>예상하지 못한 문제가 생겼어요. 진행 상황은 방에 들어설 때마다 저장되니 걱정 마세요.</p>
+    <button class="btn btn-primary" type="button" onclick="location.reload()">다시 시작</button>
+    <details><summary>자세한 정보</summary><pre></pre></details>
+  </div>
+</div>
+<noscript><p style="padding:2rem">룬 캐스터를 즐기려면 자바스크립트를 켜 주세요.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
