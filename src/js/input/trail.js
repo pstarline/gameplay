@@ -69,8 +69,8 @@ function hash(a, b) {
 
 function drawGhost(ctx, ghost, pal, t, locked) {
   const px = rasterize(ghost);
-  const pulse = 0.22 + 0.1 * Math.sin(t * 8);
-  fillPixels(ctx, px.filter((_, i) => i % 3 === 0), locked ? '#8a8a99' : pal.light, pulse, () => 1);
+  const pulse = 0.32 + 0.1 * Math.sin(t * 8);
+  fillPixels(ctx, px.filter((_, i) => i % 2 === 0), locked ? '#8a8a99' : pal.light, pulse, () => 1);
 }
 
 function drawStroke(ctx, pts, pal, t, alpha) {
