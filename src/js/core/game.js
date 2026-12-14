@@ -188,6 +188,8 @@ export function createGame(opts) {
         if (ev.type === 'cast') handleCast(G, ev.g);
         else if (ev.type === 'dodge') startDodge(G, pl, mv.x || 0, mv.y || 0);
         else if (ev.type === 'tap' && G.rule && G.rule.onTap) G.rule.onTap(G, ev.x, ev.y);
+        else if (ev.type === 'blocked') G.emit('fizzle', ev.reason || '그림판이 가려졌어요');
+        // unknown event types are ignored
         if (G.over) break;
       }
       G.rtime += rdt;

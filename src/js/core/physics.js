@@ -53,8 +53,13 @@ export function moveCircle(world, e, dx, dy, blockedByObstacles) {
   for (let i = 0; i < steps; i++) {
     e.x += sx; if (resolveTiles(world, e)) hit = true;
     e.y += sy; if (resolveTiles(world, e)) hit = true;
-    if (blockedByObstacles) resolveObstacles(world, e);
+    if (blockedByObstacles) { resolveObstacles(world, e); if (resolveTiles(world, e)) hit = true; }
   }
+  // never leave the room interior (border walls are one tile thick; big bodies could tunnel)
+  if (e.kind === 'player') return hit; // the player may step into open door tiles
+  const minX = TILE + e.r, maxX = world.w * TILE - TILE - e.r, minY = TILE + e.r * 0.5, maxY = world.h * TILE - TILE - 1;
+  if (e.x < minX) { e.x = minX; hit = true; } else if (e.x > maxX) { e.x = maxX; hit = true; }
+  if (e.y < minY) { e.y = minY; hit = true; } else if (e.y > maxY) { e.y = maxY; hit = true; }
   return hit;
 }
 
