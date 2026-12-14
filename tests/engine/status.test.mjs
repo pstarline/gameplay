@@ -103,6 +103,7 @@ test('combo: main rune then a sub rune within 1 s and 80 px fires the COMBOS spe
   assert.equal(combos.length, 1);
   // explicit g.element (extension) casts the sub spell directly
   const n = G.stats.casts;
+  p.ink = p.maxInk;
   cast(game, inp, Object.assign(gest(G, 'tri', e.x, e.y), { element: 'wind' }));
   assert.equal(G.stats.casts, n + 1);
 });
