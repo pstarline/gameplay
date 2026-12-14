@@ -112,6 +112,35 @@ section('tilesheet', 4 * 200, 4 * 40, (g) => {
   ['crypt', 'library', 'tower', 'practice'].forEach((th, j) => ids.forEach((id, i) => A.drawTile(g, th, id, 4 + i * 20, 20 + j * 36)));
 });
 
+function scene(g, theme, t, cast) {
+  const W = 24, H = 14;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const px = x * 16, py = y * 16 - 8;
+    if (y === 0) A.drawTile(g, theme, 'wallTop', px, py);
+    else if (y === 1) A.drawTile(g, theme, x === 12 ? 'door' : 'wall', px, py);
+    else if (x === 0 || x === W - 1) A.drawTile(g, theme, 'wallTop', px, py);
+    else { const h = (x * 73 + y * 151 + x * y * 7) % 10; A.drawTile(g, theme, 'floor' + (h < 6 ? 0 : h - 6), px, py); }
+  }
+  [[3, 4, 0], [19, 9, 1], [7, 11, 2], [16, 3, 3], [21, 5, 4], [4, 9, 5]].forEach(([x, y, d]) => A.drawTile(g, theme, 'deco' + d, x * 16, y * 16 - 8));
+  A.drawSprite(g, 'torch', 'idle', t, 6 * 16, 22, { shadow: false }); A.drawSprite(g, 'torch', 'idle', t + 0.3, 18 * 16, 22, { shadow: false });
+  A.drawTile(g, theme, 'pillar', 5 * 16, 6 * 16 - 8); A.drawTile(g, theme, 'pillar', 18 * 16, 6 * 16 - 8);
+  const en = cast.enemies;
+  A.vfx('telegraph').draw(g, { x: 300, y: 150, radius: 18, life: 1, age: (t * 0.8) % 1 }, t);
+  A.vfx(cast.el + '.field').draw(g, { x: 250, y: 90, radius: 26, life: 3, age: 1.2, seed: 3 }, t);
+  en.forEach(([id, x, y, an], i) => { A.drawSprite(g, id, an, an === 'die' ? (t % 1.2) : t + i * 0.3, x, y, { flip: x > 150 }); if (i === 1) A.drawStatus(g, 'burn', x, y, t, 14); if (i === 2) A.drawStatus(g, 'stun', x, y, t, 18); });
+  A.drawSprite(g, 'wizard.' + cast.el, 'cast', (t % 0.8), 120, 120, {});
+  A.drawStatus(g, 'wet', 120, 120, t, 20);
+  const bt = (t % 0.7) / 0.7;
+  A.vfx(cast.el + '.bolt').draw(g, { x: 130 + bt * 120, y: 108 - bt * 30, angle: -0.24, radius: 4, life: 0.7, age: bt * 0.7, seed: 1 }, t);
+  A.vfx(cast.el + '.slash').draw(g, { x: 150, y: 160, x2: 220, y2: 140, life: 0.8, age: (t % 0.8), seed: 2 }, t);
+  A.vfx('hit.' + cast.el).draw(g, { x: 262, y: 76, radius: 10, life: 0.4, age: (t % 0.4), seed: 5 }, t);
+  A.vfx('eproj.shadow').draw(g, { x: 200 - (t * 60) % 60, y: 70, radius: 3, life: 1, age: 0.5 }, t);
+  A.vfx('eproj.fire').draw(g, { x: 230 - (t * 60) % 60, y: 180, radius: 3, life: 1, age: 0.5 }, t);
+}
+section('scene-crypt', 384, 216, (g, t) => scene(g, 'crypt', t, { el: 'fire', enemies: [['enemy.slime', 260, 110, 'walk'], ['enemy.skel_archer', 300, 80, 'tell'], ['enemy.bone_knight', 320, 150, 'idle'], ['enemy.bat', 200, 60, 'walk'], ['enemy.wisp', 80, 170, 'idle'], ['enemy.shroom_shaman', 60, 90, 'attack']] }));
+section('scene-library', 384, 216, (g, t) => scene(g, 'library', t, { el: 'ice', enemies: [['enemy.ice_imp', 260, 110, 'walk'], ['enemy.book_mimic', 300, 80, 'tell'], ['enemy.candle_golem', 320, 160, 'idle'], ['enemy.paper_swarm', 200, 64, 'walk'], ['enemy.ink_blob', 80, 170, 'idle'], ['enemy.frost_mage', 60, 90, 'attack']] }));
+section('scene-tower', 384, 216, (g, t) => scene(g, 'tower', t, { el: 'lightning', enemies: [['enemy.star_eye', 260, 110, 'walk'], ['enemy.storm_knight', 300, 80, 'tell'], ['boss.star_eater', 330, 190, 'idle'], ['enemy.comet_bomber', 200, 64, 'walk'], ['enemy.void_walker', 80, 170, 'idle'], ['enemy.seraph_lantern', 60, 90, 'attack']] }));
+
 section('vfx', 8 * 48 + 8, 10 * 48 + 8, (g, t) => {
   g.fillStyle = '#1a1626'; g.fillRect(0, 0, 400, 500);
   ELEMENTS.forEach((el, j) => KINDS.forEach((k, i) => {
