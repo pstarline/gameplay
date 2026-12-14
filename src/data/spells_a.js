@@ -132,7 +132,7 @@ export const EARTH = element('earth', {
   spiral: ['늪', 28, { dps: 4, radius: 44, life: 6, slow: 0.6 },
     { perfect: { slow: 0.75 } },
     '{life}초간 늪을 만들어 적을 {slow%}% 느리게 하고 초당 {dps} 피해.'],
-  star: ['거신 소환', 80, { dmg: 40, radius: 60, life: 12, summon: { id: 'rock', hp: 150, dmg: 14, rate: 1, life: 12 } },
+  star: ['거신 소환', 80, { dmg: 40, radius: 60, life: 12, summon: { id: 'golem', hp: 150, dmg: 14, rate: 1, life: 12 } },
     { status: [st('stun', null, 1)], perfect: { life: 16 } },
     '바위 거신이 내려앉아 반경 {radius}px에 {dmg} 피해와 기절. 거신(체력 {summon.hp})은 {summon.life}초간 함께 싸우며 초당 {summon.dmg} 피해.'],
 });
