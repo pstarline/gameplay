@@ -13,7 +13,7 @@ export const DRAW_X0 = Math.round(VIEW_W * 0.4);
 export const FOG_MIN = 0.30, FOG_MAX = 0.45, FOG_MOVE = 4;
 
 /** n (default 2–3) non-overlapping rects (horizontal bands) totalling `cover` of the draw area. */
-export function makeFog(rng, cover, count) {
+export function makeFog(rng, cover, count, lefty) {
   const aw = VIEW_W - DRAW_X0, ah = VIEW_H;
   const n = count ? Math.max(1, Math.min(3, count)) : rng.chance(0.5) ? 2 : 3;
   const band = ah / n, total = cover * aw * ah, each = total / n;
@@ -23,7 +23,8 @@ export function makeFog(rng, cover, count) {
     const w = Math.min(aw, each / h);
     const x = DRAW_X0 + rng.next() * (aw - w);
     const y = i * band + rng.next() * (band - h);
-    rects.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(w * 10) / 10, h: Math.round(h * 10) / 10 });
+    const fx = lefty ? VIEW_W - x - w : x; // left-hand mode: the draw area is mirrored to the left
+    rects.push({ x: Math.round(fx * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(w * 10) / 10, h: Math.round(h * 10) / 10 });
   }
   return rects;
 }
@@ -42,7 +43,7 @@ export function setTwist(G, twist, params) {
     T.cover = Math.max(FOG_MIN + 0.01, Math.min(FOG_MAX - 0.01, P.cover || want));
     T.patches = P.patches || 0;
     T.interval = Math.min(FOG_MOVE, P.moveEvery || P.interval || FOG_MOVE);
-    G.fog = makeFog(G.rng, T.cover, T.patches); T.fogT = T.interval;
+    G.fog = makeFog(G.rng, T.cover, T.patches, G.lefty); T.fogT = T.interval;
   } else G.fog = null;
   if (twist === 'sequence') newSequence(G); else { G.sequence = null; if (G.boss) G.boss.shielded = false; }
 }
@@ -69,7 +70,7 @@ export function updateTwist(G, dt, rdt) {
   if (T.pending) { T.warnT -= rdt; if (T.warnT <= 0) { const tw = T.pending; T.pending = null; T.params.warn = 0; setTwist(G, tw, T.params); } return; }
   if (G.twist === 'inkfog') {
     T.fogT -= rdt;
-    if (T.fogT <= 0) { G.fog = makeFog(G.rng, T.cover, T.patches); T.fogT = T.interval; }
+    if (T.fogT <= 0) { G.fog = makeFog(G.rng, T.cover, T.patches, G.lefty); T.fogT = T.interval; }
   } else if (G.twist === 'sequence' && G.boss) {
     if (!G.boss.shielded) { T.openT -= dt; if (T.openT <= 0) newSequence(G); }
     else if (T.seqIdx > 0 && T.params.window) {

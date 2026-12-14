@@ -1,6 +1,6 @@
 // Engine entry point: createGame({art, data, element, sub?, seed?, checkpoint?, mode?, reduceMotion?}) → Game.
 // See src/js/contract.js for the API, events and state shape.
-import { ELEMENTS, START_SHAPES, SHAPES } from '../contract.js';
+import { ELEMENTS, START_SHAPES, SHAPES, VIEW_W } from '../contract.js';
 import { makeRng, createEmitter } from './util.js';
 import { createWorld } from './world.js';
 import { createPlayer, updatePlayer, updateFocus, startDodge, PLAYER } from './player.js';
@@ -36,7 +36,7 @@ export function createGame(opts) {
   const em = createEmitter();
   const G = {
     mode, art: o.art || null, data: o.data, element, sub: o.sub && o.sub !== element && ELEMENTS.indexOf(o.sub) >= 0 ? o.sub : null,
-    seed, rng: makeRng(seed), fxRng: makeRng(seed ^ 0x5bd1e995), reduceMotion: !!o.reduceMotion,
+    seed, rng: makeRng(seed), fxRng: makeRng(seed ^ 0x5bd1e995), reduceMotion: !!o.reduceMotion, lefty: !!o.lefty,
     emit: em.emit, world: createWorld(), juice: createJuice(),
     spells: indexSpells(o.data.SPELLS), reactionsByEl: indexReactions(o.data.REACTIONS),
     shapes: mode === 'practice' ? SHAPES.slice() : START_SHAPES.slice(), upgrades: {}, taken: {},
@@ -222,6 +222,14 @@ export function createGame(opts) {
     pause(b) { G.paused = b == null ? !G.paused : !!b; state.paused = G.paused; },
     checkpoint() { return JSON.parse(JSON.stringify(G.checkpointData || G.makeCheckpoint())); },
     setReduceMotion(b) { G.reduceMotion = !!b; },
+    /** Left-hand mode: ink fog covers the mirrored (left) draw area. */
+    setLefty(b) {
+      const v = !!b;
+      if (v === G.lefty) return;
+      G.lefty = v;
+      if (G.fog) G.fog = G.fog.map((r) => ({ x: Math.round((VIEW_W - r.x - r.w) * 10) / 10, y: r.y, w: r.w, h: r.h }));
+      state.fog = G.fog;
+    },
     get state() { return state; },
     get stats() { return statsView(); },
     get world() { return G.world; },

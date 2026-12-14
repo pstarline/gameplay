@@ -105,3 +105,13 @@ test('boss phases follow hpBelow and boss kill → floorClear, star learned, che
   assert.equal(game.state.fog, null);
   assert.ok(G.world.chest);
 });
+
+test('left-hand mode mirrors the ink fog into the left draw area', () => {
+  const { game, b, inp } = bossGame('crypt_spider');
+  b.hp = b.maxHp * 0.5;
+  game.update(DT, inp);
+  game.setLefty(true);
+  for (const r of game.state.fog) assert.ok(r.x >= -1e-6 && r.x + r.w <= VIEW_W - DRAW_X0 + 1e-6, JSON.stringify(r));
+  run(game, inp, 4.2);
+  for (const r of game.state.fog) assert.ok(r.x + r.w <= VIEW_W - DRAW_X0 + 1e-6);
+});
