@@ -76,7 +76,7 @@ export function createIcons(bank) {
   const enemyCanvas = (id) => {
     const sid = bank.has('enemy.' + id) ? 'enemy.' + id : bank.has('boss.' + id) ? 'boss.' + id : bank.has(id) ? id : null;
     if (!sid) return toCanvas(rewardIcon('upgrade'));
-    const s = bank.map.get(sid), c = makeCanvas(s.fw, s.fh), g = ctx2d(c);
+    const s = bank.get(sid), c = makeCanvas(s.fw, s.fh), g = ctx2d(c);
     if (g) bank.draw(g, sid, 'idle', 0, s.ax, s.ay, { shadow: false });
     return c;
   };
@@ -108,7 +108,7 @@ export function createIcons(bank) {
     if (g) {
       const k = Math.max(1, Math.floor(size / 32));
       g.drawImage(bg, 0, 0, 32 * k, 32 * k);
-      const s = bank.map.get(sid);
+      const s = bank.get(sid);
       // bust: the top 30 rows of the idle frame, scaled ×k, centred
       g.save(); g.beginPath(); g.arc(16 * k, 17 * k, 15 * k, 0, Math.PI * 2); g.clip();
       g.drawImage(s.canvas, 0, 0, s.fw, 30, (16 - 14) * k, 2 * k, s.fw * k, 30 * k);

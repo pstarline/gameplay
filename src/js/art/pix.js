@@ -31,15 +31,16 @@ export class Pix {
   set(x, y, c) {
     x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= this.w || y >= this.h || !c) return;
-    this.d[y * this.w + x] = C(c);
+    this.d[y * this.w + x] = typeof c === 'number' ? c : C(c);
   }
   get(x, y) { return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? 0 : this.d[y * this.w + x]; }
   /** Only paints where something is already drawn. */
   over(x, y, c) { if (this.get(Math.round(x), Math.round(y))) this.set(x, y, c); }
   clear(x, y) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = 0; }
-  rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); }
+  rect(x, y, w, h, c) { c = C(c); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); }
   /** Filled ellipse centred at (cx,cy) (half-pixel centres allowed). */
   ell(cx, cy, rx, ry, c) {
+    c = C(c);
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
         const nx = (x - cx) / (rx + 0.3), ny = (y - cy) / (ry + 0.3);
@@ -52,6 +53,7 @@ export class Pix {
    * opts.hi: add a specular pixel; opts.flat: less roundness.
    */
   ball(cx, cy, rx, ry, ramp, opts = {}) {
+    ramp = ramp.map(C);
     const n = ramp.length, lx = opts.lx ?? -0.6, ly = opts.ly ?? -0.75;
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
@@ -81,6 +83,7 @@ export class Pix {
     }
   }
   line(x0, y0, x1, y1, c) {
+    c = C(c);
     x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     let e = dx + dy;
@@ -99,6 +102,7 @@ export class Pix {
   }
   /** Polygon fill (even-odd scanline). pts: [[x,y],...] */
   poly(pts, c) {
+    c = C(c);
     let y0 = Infinity, y1 = -Infinity;
     for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {

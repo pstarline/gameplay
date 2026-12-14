@@ -113,8 +113,8 @@ function plant(stage, k) {
   return p.outline(OUT);
 }
 
-function decoyFrames(anim) {
-  const w = buildWizard('shadow').anims[anim];
+function decoyFrames(dw, anim) {
+  const w = dw.anims[anim];
   return w.frames.map((f, i) => {
     const p = f.copy();
     const dark = [C('#120a24'), C('#24143e'), C('#3a2264'), C('#5a3a90')];
@@ -160,7 +160,7 @@ function torch(k) {
   return p;
 }
 
-export function buildProps(bank) {
+export function buildProps(bank, shadowWizard) {
   const four = (fn) => [0, 1, 2, 3].map(fn);
   bank.add('chest', { ax: 12, ay: 21, shadow: 9, w: 18, h: 18, anims: { idle: { frames: four((k) => chest(false, k)), fps: 4 }, hurt: { frames: [chest(false, 3)], fps: 4 } } });
   bank.add('chest.open', { ax: 12, ay: 21, shadow: 9, w: 18, h: 18, anims: { idle: { frames: four((k) => chest(true, k)), fps: 6 } } });
@@ -179,8 +179,8 @@ export function buildProps(bank) {
     idle: { frames: [plant(0, 0), plant(1, 0), plant(2, 0), plant(3, 0)], fps: 0.8, loop: false },
     attack: { frames: [plant(3, 0), plant(3, 1)], fps: 8 },
   } });
-  const dw = buildWizard('shadow');
-  bank.add('decoy', { ax: dw.ax, ay: dw.ay, shadow: 6, w: 16, h: 22, anims: { idle: { frames: decoyFrames('idle'), fps: 4 }, walk: { frames: decoyFrames('walk'), fps: 12 }, die: { frames: decoyFrames('hurt'), fps: 6, loop: false } } });
+  const dw = shadowWizard || buildWizard('shadow');
+  bank.add('decoy', { ax: dw.ax, ay: dw.ay, shadow: 6, w: 16, h: 22, anims: { idle: { frames: decoyFrames(dw, 'idle'), fps: 4 }, walk: { frames: decoyFrames(dw, 'walk'), fps: 12 }, die: { frames: decoyFrames(dw, 'hurt'), fps: 6, loop: false } } });
   bank.add('door', { ax: 16, ay: 34, shadow: 0, w: 32, h: 34, anims: { idle: { frames: [door(false)] }, die: { frames: [door(true)] } } });
   bank.add('door.open', { ax: 16, ay: 34, shadow: 0, w: 32, h: 34, anims: { idle: { frames: [door(true)] } } });
   bank.add('torch', { ax: 5, ay: 20, shadow: 0, w: 10, h: 20, anims: { idle: { frames: four(torch), fps: 8 } } });

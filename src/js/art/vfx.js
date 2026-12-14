@@ -11,7 +11,7 @@ const KIND_TABLES = { bolt: BOLT, pierce: PIERCE, slash: SLASH, chain: CHAIN, wa
 export const VFX_KINDS = Object.keys(KIND_TABLES);
 
 export function createVfx(errors = { count: 0, last: null }) {
-  buildParticles();
+  buildParticles(['arcane']);
   const cache = new Map();
   const wrap = (fn) => ({
     draw(ctx, fx, t) {

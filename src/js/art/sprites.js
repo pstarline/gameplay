@@ -5,7 +5,16 @@ const DEFAULT_FPS = { idle: 5, walk: 10, attack: 10, tell: 10, hurt: 10, die: 8,
 const ONE_SHOT = new Set(['cast', 'hurt', 'dodge', 'die', 'attack', 'phase']);
 
 export class SpriteBank {
-  constructor() { this.map = new Map(); this.shadows = new Map(); }
+  constructor() { this.map = new Map(); this.shadows = new Map(); this.lazy = new Map(); }
+  /** Register a sprite whose frames are built on first use (or by warm()). */
+  addLazy(id, fn) { this.lazy.set(id, fn); }
+  get(id) {
+    let s = this.map.get(id);
+    if (!s && this.lazy.has(id)) { const fn = this.lazy.get(id); this.lazy.delete(id); this.add(id, fn()); s = this.map.get(id); }
+    return s;
+  }
+  /** Build up to n pending lazy sprites; returns how many remain. */
+  warm(n = 1) { for (const id of [...this.lazy.keys()].slice(0, n)) this.get(id); return this.lazy.size; }
   /**
    * def: {ax, ay, shadow (half width, 0 = none), anims: {name: {frames:[Pix], fps?, loop?}}}
    */
@@ -20,13 +29,13 @@ export class SpriteBank {
     const { canvas, fw, fh } = packFrames(all);
     this.map.set(id, { id, canvas, fw, fh, ax: def.ax ?? (fw >> 1), ay: def.ay ?? fh, shadow: def.shadow ?? Math.round(fw / 3), anims, white: null, tints: null, w: def.w ?? fw, h: def.h ?? fh });
   }
-  has(id) { return this.map.has(id); }
+  has(id) { return this.map.has(id) || this.lazy.has(id); }
   size(id) {
-    const s = this.map.get(id);
+    const s = this.get(id);
     return s ? { w: s.w, h: s.h } : { w: 16, h: 16 };
   }
   info(id, anim) {
-    const s = this.map.get(id);
+    const s = this.get(id);
     if (!s) return null;
     const a = s.anims[anim] || s.anims.idle || Object.values(s.anims)[0];
     return { frames: a.n, fps: a.fps, loop: a.loop, dur: a.n / a.fps };
@@ -78,7 +87,7 @@ export class SpriteBank {
     return a.start + f;
   }
   draw(ctx, id, anim, t, x, y, opts) {
-    const s = this.map.get(id);
+    const s = this.get(id);
     if (!s || !ctx) return false;
     const o = opts || {};
     const sc = o.scale || 1, fi = this.frameIndex(s, anim, t);

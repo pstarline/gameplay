@@ -123,8 +123,10 @@ const MAPS = {
   bubble: ['.33.', '3w.3', '3..3', '.33.'],
 };
 const OUTLINED = new Set(['rock', 'rockL', 'leaf', 'thorn', 'shard', 'skull', 'drop', 'flame']);
-export function buildParticles() {
-  for (const el of Object.keys(RAMPS)) {
+const builtEl = new Set();
+function buildElementParticles(el) {
+  builtEl.add(el);
+  {
     const lg = L(el);
     for (const [name, rows] of Object.entries(MAPS)) {
       const w = rows[0].length + 2, h = rows.length + 2, p = new Pix(w, h);
@@ -134,8 +136,11 @@ export function buildParticles() {
     }
   }
 }
+/** Particle sprites are built per element on first use; prebuild a few eagerly. */
+export function buildParticles(els = []) { for (const el of els) if (!builtEl.has(el)) buildElementParticles(el); }
 /** Draw particle sprite centred on (x,y). */
 export function spr(g, el, name, x, y) {
+  if (!builtEl.has(el) && RAMPS[el]) buildElementParticles(el);
   const c = SPR[el + '.' + name] || SPR['arcane.mote'];
   if (c) g.drawImage(c, Math.round(x - (c.width >> 1)), Math.round(y - (c.height >> 1)));
 }
