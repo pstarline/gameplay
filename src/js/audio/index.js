@@ -85,6 +85,7 @@ export function createAudio(settings) {
         bossStart: () => { api.play('bossStart'); api.haptic('bossStart'); api.music('boss'); },
         bossPhase: () => api.play('bossPhase'),
         floorClear: () => api.play('floorClear'),
+        rule: (el, what) => { if (what === 'beat') api.play('beat'); else if (what === 'overheat') api.play('hurt'); else if (what === 'radiance') api.play('learn'); else if (what === 'break') api.play('reaction'); else if (what === 'reset') api.play('fizzle'); },
         victory: () => { api.play('victory'); api.music(null); },
         death: () => { api.play('death'); api.haptic('death'); api.music(null); },
       };

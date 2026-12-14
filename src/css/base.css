@@ -106,3 +106,4 @@ body.portrait-block #rotate { display: flex; }
 #fatal details { font-size: 0.8rem; color: var(--dim); text-align: left; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+#fatal pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.3rem 0 0; max-height: 6rem; overflow-y: auto; font-size: 0.75rem; }

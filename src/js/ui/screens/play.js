@@ -139,7 +139,6 @@ export function playScene(app, params) {
     render(ctx, time) {
       game.render(ctx);
       const s = game.state;
-      if (s.fog && s.fog.length) drawFog(ctx, s.fog, time);
       if (s.twist === 'mirror') drawMirror(ctx, time);
       if (!paused) {
         try {
@@ -150,27 +149,6 @@ export function playScene(app, params) {
     },
   };
   return scene;
-}
-
-/** Ink fog rects (logical px): dark ink blobs with a wobbling pixel edge. */
-function drawFog(ctx, rects, t) {
-  ctx.save();
-  for (const r of rects) {
-    ctx.fillStyle = 'rgba(14,8,24,0.86)';
-    ctx.fillRect(Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h));
-    ctx.fillStyle = 'rgba(14,8,24,0.6)';
-    for (let x = 0; x < r.w; x += 4) {
-      const a = Math.round(2 + Math.sin(t * 2 + x * 0.3) * 2);
-      ctx.fillRect(Math.round(r.x + x), Math.round(r.y - a), 4, a);
-      ctx.fillRect(Math.round(r.x + x), Math.round(r.y + r.h), 4, Math.round(2 + Math.cos(t * 2 + x * 0.3) * 2));
-    }
-    ctx.fillStyle = 'rgba(122,74,176,0.35)';
-    for (let i = 0; i < 4; i++) {
-      const px = r.x + ((i * 37 + t * 9) % Math.max(1, r.w)), py = r.y + ((i * 23 + t * 5) % Math.max(1, r.h));
-      ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
-    }
-  }
-  ctx.restore();
 }
 
 /** Mirror twist: a shimmering centre seam reminding the player that strokes are flipped. */

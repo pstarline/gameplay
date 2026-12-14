@@ -22,12 +22,13 @@ export function createHud(app, game, { mode = 'run', onPause }) {
   const comboN = h('b.combo-n'); const combo = h('div.combo-ctr', { hidden: true }, comboN, h('span.combo-l', '콤보'));
   const shapes = h('div.shapes');
   const dodge = h('div.dodge', h('div.dodge-fill'), h('span', '회피'));
+  const shield = h('span.shield-chip', { hidden: true });
   const bannerBig = h('div.banner.big'); const bannerMid = h('div.banner.mid'); const bannerSmall = h('div.banner.small-b');
   const pauseBtn = btn(h('span.pause-ic'), () => onPause(), { cls: 'btn-icon hud-pause pe', attrs: { 'aria-label': '일시정지' } });
 
   const el = h(`div.hud.mode-${mode}`,
     mirror,
-    h('div.hud-tl', hp.el, ink.el, focus.el, h('div.hud-mini', dodge, statuses)),
+    h('div.hud-tl', hp.el, ink.el, focus.el, h('div.hud-mini', dodge, shield, statuses)),
     h('div.hud-tc', where, boss, seq),
     h('div.hud-tr', rule.el, pauseBtn),
     combo,
@@ -75,11 +76,23 @@ export function createHud(app, game, { mode = 'run', onPause }) {
       const sp = app.spell(`${element}.${shape}`);
       banner(bannerMid, [h('small', '새 룬 습득'), h('b', sp ? sp.name : SHAPE_NAME[shape] || shape)], 1800, 'b-learn');
     },
+    rule: (el, what) => {
+      const B = (app.DATA.STRINGS && app.DATA.STRINGS.BANNERS) || {};
+      const k = `${el}.${what}`;
+      if (k === 'fire.overheat') banner(bannerMid, [h('b', B.overheat || '과열!')], 1200, 'b-hot');
+      else if (k === 'light.radiance') banner(bannerMid, [h('b', B.radiance || '광휘 충전 완료')], 1300, 'b-learn');
+      else if (k === 'arcane.echo') banner(bannerSmall, h('span', '메아리!'), 800, 'b-info');
+      else if (k === 'water.refund') banner(bannerSmall, h('span', '잉크 +15 돌려받음'), 900, 'b-info');
+      else if (k === 'shadow.price') banner(bannerSmall, h('span', '모자란 잉크를 체력으로 치렀어요'), 900, 'b-fizzle');
+      else if (k === 'sequence.reset') banner(bannerSmall, h('span', '순서가 틀렸어요! 처음부터 다시'), 1200, 'b-fizzle');
+      else if (k === 'sequence.break') banner(bannerBig, [h('b', '봉인 해제!')], 1400, 'b-clear');
+      if (el === 'lightning') { rule.el.classList.remove('beat-hit', 'beat-miss'); void rule.el.offsetWidth; rule.el.classList.add(what === 'beat' ? 'beat-hit' : 'beat-miss'); }
+    },
     blocked: (reason) => banner(bannerSmall, h('span', reason || '먹물이 그림판을 가렸어요'), 900, 'b-fizzle'),
   };
   for (const [k, f] of Object.entries(ev)) if (k !== 'blocked') game.on(k, f);
 
-  let comboShown = 0, bossGhostV = 1, seqKey = '', statusKey = '';
+  let comboShown = 0, bossGhostV = 1, seqKey = '', statusKey = '', warnShown = null, shieldShown = 0;
   const tr = el.querySelector('.hud-tr');
   return {
     el,
@@ -106,14 +119,22 @@ export function createHud(app, game, { mode = 'run', onPause }) {
         }
       }
       mirror.hidden = s.twist !== 'mirror';
+      if ((s.twistWarn || null) !== warnShown) {
+        warnShown = s.twistWarn || null;
+        if (warnShown === 'mirror') banner(bannerMid, [h('small', '경고'), h('b', '곧 룬이 좌우로 뒤집혀요!')], 1800, 'b-hot');
+        else if (warnShown) banner(bannerMid, [h('small', '경고'), h('b', TWIST_NAME[warnShown] || warnShown)], 1800, 'b-hot');
+      }
+      const sh = Math.max(0, Math.ceil(s.shield || 0));
+      if (sh !== shieldShown) { shieldShown = sh; shield.hidden = !sh; shield.textContent = `보호막 ${sh}`; }
       // floor / room
-      const w = mode === 'practice' ? '연습방' : `${s.floor}층 · 방 ${s.room}/${s.roomsPerFloor || 7}`;
+      const w = mode === 'practice' ? '연습방' : s.roomType === 'rest' ? `${s.floor}층 · 휴식처` : `${s.floor}층 · 방 ${s.room}/${s.roomsPerFloor || 7}`;
       if (where.textContent !== w) where.textContent = w;
       // boss
       if (s.boss) {
         boss.hidden = false; where.hidden = true;
         if (bossName.textContent !== s.boss.name) bossName.textContent = s.boss.name;
-        const ph = s.boss.phase ? `${s.boss.phase}페이즈` : '';
+        const ph = `${s.boss.phase ? `${s.boss.phase}페이즈` : ''}${s.boss.shielded ? ' · 보호막' : ''}`;
+        boss.classList.toggle('shielded', !!s.boss.shielded);
         if (bossPhase.textContent !== ph) bossPhase.textContent = ph;
         const f = s.boss.maxHp ? Math.max(0, s.boss.hp / s.boss.maxHp) : 0;
         bossGhostV = f > bossGhostV ? f : Math.max(f, bossGhostV - dt * 0.4);

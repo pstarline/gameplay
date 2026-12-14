@@ -106,12 +106,18 @@ async function boot() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:' || /[?&]nosw\b/.test(location.search)) return;
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const w = reg.installing; if (!w) return;
       w.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) app.toast('새 버전이 준비됐어요. 다음에 열 때 적용돼요.');
+        if (w.state === 'activated' && hadController) app.toast('새 버전을 받았어요. 다시 열면 적용돼요.');
       });
+    });
+    // hand the worker every file this page loaded (other teams' sub-modules included) for offline play
+    return navigator.serviceWorker.ready.then((r) => {
+      const urls = [location.href.split('?')[0], ...performance.getEntriesByType('resource').map((e) => e.name)];
+      if (r.active) r.active.postMessage({ type: 'cache-urls', urls });
     });
   }).catch((e) => console.info('[sw] not registered', e && e.message));
 }

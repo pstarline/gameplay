@@ -173,15 +173,84 @@ async function portrait(browser, port) {
   await ctx.close();
 }
 
+async function continueRun(browser, port) {
+  console.log('— continue a run from its checkpoint (이어하기)');
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  const page = await ctx.newPage();
+  const errors = watchConsole(page, 'continue');
+  await page.goto(`http://127.0.0.1:${port}/${QUERY}`);
+  await sceneIs(page, 'title', 10000);
+  await page.evaluate(() => window.__rc.startRun({ element: 'water' }));
+  await sceneIs(page, 'run');
+  check(await page.evaluate(() => !!localStorage.getItem('rune-caster.run.v1')), 'checkpoint saved at room start');
+  await page.reload(); await sceneIs(page, 'title', 10000);
+  check(await page.locator('.b-continue').count() === 1, 'title offers 이어하기');
+  await auditLayout(page, 'title with continue'); await shot(page, '844x390-00-title-continue');
+  await page.click('.b-continue'); await sceneIs(page, 'run');
+  check(await page.evaluate(() => window.__rc.game.state.element === 'water'), 'continued run keeps its element');
+  errors.forEach((e) => check(false, e));
+  await ctx.close();
+}
+
+async function errorBoundary(browser, port) {
+  console.log('— error boundary');
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.goto(`http://127.0.0.1:${port}/${QUERY}`);
+  await sceneIs(page, 'title', 10000);
+  await page.evaluate(() => { setTimeout(() => { throw new Error('테스트용 오류'); }, 0); });
+  await page.waitForTimeout(300);
+  check(await page.locator('#fatal').isVisible(), 'uncaught error shows the friendly error card');
+  check((await page.locator('#fatal .btn').textContent()).includes('다시 시작'), 'error card has 다시 시작');
+  await auditLayout(page, 'error card'); await shot(page, '640x360-99-error');
+  await page.click('#fatal .btn'); await sceneIs(page, 'title', 10000);
+  check(!(await page.locator('#fatal').isVisible()), '다시 시작 reloads the game');
+  await ctx.close();
+}
+
+async function offline(browser, port) {
+  console.log('— offline after first load (service worker)');
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  const page = await ctx.newPage();
+  const errors = watchConsole(page, 'offline');
+  const q = QUERY.replace(/&?nosw/, '');
+  await page.goto(`http://127.0.0.1:${port}/${q}`);
+  await sceneIs(page, 'title', 10000);
+  await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
+  // wait until the worker cached the modules the page loaded
+  await page.waitForFunction(async () => {
+    const keys = await caches.keys(); if (!keys.length) return false;
+    const c = await caches.open(keys[0]);
+    const urls = performance.getEntriesByType('resource').map((e) => e.name.split('?')[0]).filter((u) => u.startsWith(location.origin));
+    for (const u of urls) if (!(await c.match(u))) return false;
+    return true;
+  }, null, { timeout: 10000, polling: 300 }).catch(() => check(false, 'service worker did not cache the loaded modules'));
+  check(await page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith('rune-caster-'))), 'versioned cache exists');
+  await ctx.setOffline(true);
+  if (process.env.DEBUG) page.on('response', (r) => { if (r.status() >= 400) console.log('  offline miss', r.status(), r.url()); });
+  await page.reload();
+  check(await sceneIs(page, 'title', 10000), 'title loads offline');
+  if (await page.locator('.b-practice').count()) { await page.click('.b-practice'); check(await sceneIs(page, 'practice'), 'practice works offline'); }
+  await ctx.setOffline(false);
+  if (process.env.DEBUG) console.log(errors.join('\n'));
+  errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)).forEach((e) => check(false, e));
+  await ctx.close();
+}
+
 (async () => {
   const { chromium } = loadPlaywright();
   const srv = await start(0); const port = srv.address().port;
   const browser = await chromium.launch();
   const els = ['fire', 'ice', 'lightning', 'nature', 'arcane'];
+  const only = (process.env.ONLY || '').split(',').filter(Boolean);
+  const want = (k) => !only.length || only.includes(k);
   try {
-    for (let i = 0; i < SIZES.length; i++) await flow(browser, port, SIZES[i], { full: i === 2 || i === 4, quizEl: els[i] });
-    await reachability(browser, port);
-    await portrait(browser, port);
+    if (want('flow')) for (let i = 0; i < SIZES.length; i++) await flow(browser, port, SIZES[i], { full: i === 2 || i === 4, quizEl: els[i] });
+    if (want('quiz')) await reachability(browser, port);
+    if (want('portrait')) await portrait(browser, port);
+    if (want('continue')) await continueRun(browser, port);
+    if (want('error')) await errorBoundary(browser, port);
+    if (want('offline')) await offline(browser, port);
   } catch (e) { check(false, `crashed: ${e.stack || e}`); }
   await browser.close(); srv.close();
   console.log(failures.length ? `\nFAILED (${failures.length})` : '\nall UI e2e checks passed');

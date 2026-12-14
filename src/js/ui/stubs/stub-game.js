@@ -51,7 +51,7 @@ export function createGame({ art, data, element = 'fire', sub = null, checkpoint
   function setTwist(tw) {
     s.twist = tw;
     s.fog = tw === 'inkfog' ? [{ x: 250, y: 30, w: 70, h: 60 }, { x: 300, y: 120, w: 60, h: 70 }] : null;
-    s.sequence = tw === 'sequence' ? ['tri', 'circle', 'line'] : null;
+    s.sequence = tw === 'sequence' ? ['tri', 'circle', 'line'] : null; s.sequenceIndex = 0;
   }
   function cast(g) {
     if (g.quality === 'fail' || !g.shape) { stats.fizzles++; emit('fizzle', g.reason || '모양이 애매해요'); return; }
@@ -131,6 +131,7 @@ export function createGame({ art, data, element = 'fire', sub = null, checkpoint
       }
       for (const p of world.projectiles) { ctx.fillStyle = art.palette(p.el).light; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
       art.drawSprite(ctx, `wizard.${element}`, player.anim, t, player.x, player.y, { flip: player.face < 0, alpha: player.hurtT > 0 && (t * 20 | 0) % 2 ? 0.4 : 1 });
+      if (s.fog) { ctx.fillStyle = 'rgba(14,8,24,0.88)'; for (const r of s.fog) ctx.fillRect(r.x, r.y, r.w, r.h); } // the real engine draws fog too
     },
     debug: {
       die() { s.hp = 0; },

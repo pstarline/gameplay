@@ -36,7 +36,7 @@ export function titleScene(app) {
   if (run) {
     const e = app.element(run.element);
     const where = run.checkpoint && run.checkpoint.floor ? `${run.checkpoint.floor}층 ${run.checkpoint.room || 1}번째 방` : '저장된 방';
-    buttons.push(btn(h('span', '이어하기', h('span.sub', `${e ? e.name : ''} · ${where}`)), () => app.startRun({ element: run.element, sub: run.sub, checkpoint: run.checkpoint, seed: run.seed }),
+    buttons.push(btn(h('span', '이어하기', h('span.sub', `${e ? e.name : ''} · ${where}`)), () => app.startRun({ element: run.element, sub: run.sub, checkpoint: run.checkpoint, seed: run.seed, upgrades: run.upgrades }),
       { kind: 'primary', cls: 'b-continue' }));
   }
   const startNew = () => {

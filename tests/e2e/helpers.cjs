@@ -40,7 +40,7 @@ async function auditLayout(page, label) {
     const out = [];
     const W = innerWidth, H = innerHeight;
     if (document.documentElement.scrollWidth > W + 1 || document.documentElement.scrollHeight > H + 1) out.push(`document overflows (${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight})`);
-    const roots = [...document.querySelectorAll('#screens > .screen:not(.under), #rotate, #toasts')];
+    const roots = [...document.querySelectorAll('#screens > .screen:not(.under), #rotate, #toasts, #fatal')];
     const visible = (el) => { const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
     const inScroll = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; } return null; };
     for (const root of roots) {
