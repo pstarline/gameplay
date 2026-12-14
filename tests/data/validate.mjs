@@ -31,7 +31,7 @@ const REQUIRED = {
   pierce: ['dmg', 'speed', 'width', 'range', 'pierce'], field: ['dps', 'radius', 'life'], ult: ['dmg', 'radius', 'life'],
 };
 const NEEDS_POWER = ['burn', 'chill', 'wet', 'poison', 'blind', 'curse', 'push'];
-const SUMMON_IDS = ['rock', 'crystal', 'plant', 'decoy'];
+const SUMMON_IDS = ['golem', 'rock', 'crystal', 'plant', 'decoy'];
 
 function checkParams(where, kind, p) {
   ok(PARAMS[kind], `${where}: kind ${kind} valid`);
