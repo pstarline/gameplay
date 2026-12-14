@@ -120,6 +120,33 @@ export const STATUSES = Object.freeze(['burn', 'chill', 'freeze', 'wet', 'shock'
  * data/index.js: export const DATA = {ELEMENT_DATA, SPELLS, ENEMIES, BOSSES, FLOORS, REWARDS, COMBOS, REACTIONS, QUESTIONS}
  */
 
+/** Spell param semantics per kind (engine implements exactly these; design fills numbers).
+ *  Common: dmg (per hit), push (px knockback), all distances in logical px, times in seconds.
+ *  bolt   {dmg, speed, splash (radius, 0=single), homing 0..1, count (projectiles, default 1)}
+ *  slash  {dmg, width, maxLen, linger (s the line stays and re-hits every 0.5 s, 0 = once)}
+ *  ward   {shield (HP absorbed) | barrier:true (blocks enemies+shots), dur, radius, reflect 0..1, heal (fraction of maxHp), thorns (dmg to attackers)}
+ *  chain  {dmg, jumps, range (jump distance), falloff (dmg mult per jump)}
+ *  trap   {dmg, radius, arm (s before active), life (s), triggers (count), summon?:{id, hp, dmg, rate, life}}
+ *  pierce {dmg, speed, width, range, pierce (enemies passed through, 99 = all)}
+ *  field  {dps, radius (base; ×0.6–1.4 by drawn size), life, pull (px/s toward centre), slow 0..1, hps (heal fraction/s if player inside)}
+ *  ult    {dmg, radius (0 = whole room), life (s of effect), plus element extras e.g. freeze, heal, stopTime}
+ *  Status semantics: burn {dps,dur} chill {slow,dur} freeze {dur} wet {dur, amp (dmg mult next hit)}
+ *  shock {stun} stun {dur} poison {dps per stack, dur, max stacks} root {dur} blind {miss chance, dur}
+ *  curse {amp (dmg taken mult), dur} oil {dur} push {px}. */
+
+/** Enemy roster (ids shared by data, art and engine). Sprite id = 'enemy.<id>' / 'boss.<id>'. */
+export const ENEMY_IDS = Object.freeze([
+  // floor 1 · crypt
+  'slime', 'skel_archer', 'bat', 'shroom_shaman', 'bone_knight', 'wisp',
+  // floor 2 · library
+  'ice_imp', 'book_mimic', 'ink_blob', 'frost_mage', 'candle_golem', 'paper_swarm',
+  // floor 3 · tower
+  'star_eye', 'storm_knight', 'void_walker', 'crystal_sentinel', 'comet_bomber', 'seraph_lantern',
+  // summons / splits
+  'spiderling', 'ink_droplet', 'star_shard',
+]);
+export const BOSS_IDS = Object.freeze(['crypt_spider', 'mirror_librarian', 'star_eater']);
+
 // ───────────────────────── art API (src/js/art/index.js) ─────────────────────────
 /**
  * export async function loadArt() → Art   (builds all sprite sheets procedurally; < 400 ms)
@@ -135,6 +162,9 @@ export const STATUSES = Object.freeze(['burn', 'chill', 'freeze', 'wet', 'shock'
  * Art.icon(kind, id, size) → HTMLCanvasElement   kind: 'element'|'spell'|'shape'|'enemy'|'reward'
  * Art.portrait(elementId, size) → canvas          wizard portrait (quiz result / menus)
  * Art.palette(elementId) → {main, light, dark, glow}
+ * Art.logo(scale) → canvas   title logo "룬 캐스터"-free pixel emblem (text is rendered by UI fonts)
+ * VFX keys art must cover: `${element}.${kind}` (80), 'combo.<id>', 'reaction.<id>', 'eproj.<element>'
+ *      (enemy shots), 'hit.<element>', 'death', 'dodge', 'heal', 'shield', 'fizzle', 'telegraph'
  * Sprite ids: 'wizard.<element>', EnemyDef.sprite ids, boss sprites, 'chest', 'chest.open',
  *      'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy'
  */
