@@ -125,6 +125,7 @@ export function hurtPlayer(G, dmg, source) {
     spawnFx(G, 'shield', p.x, p.y - 8, 0.25, 14);
     if (p.thorns > 0 && source && source.hp != null && !source.dead) damageEnemy(G, source, p.thorns, p.wardEl || G.element, { push: 12 });
     if (p.shield <= 0) { p.shieldT = 0; }
+    dmg = Math.round(dmg);
     if (dmg <= 0) { p.iframes = 0.2; return 0; }
   }
   p.hp -= dmg;

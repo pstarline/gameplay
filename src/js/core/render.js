@@ -182,7 +182,7 @@ export function renderGame(G, ctx) {
     else if (d.kind === 'player') drawPlayer(G, ctx, d);
     else if (d.kind === 'ally') { resetOpts(); sprOpts.flip = d.flip; sprOpts.flash = d.flash > 0 ? 1 : 0; sprite(G, ctx, d.sprite, 'idle', d.age, d.x, d.y, d.r, elColor(G, d.el)); }
     else if (d.type === 'rock') { resetOpts(); sprOpts.alpha = d.life - d.age < 0.6 ? 0.5 : 1; sprite(G, ctx, d.sprite || 'rock', 'idle', d.age, d.x, d.y + d.r, d.r, '#8a6a40'); }
-    else if (d.r != null && d.t != null) { resetOpts(); sprOpts.flip = d.flip; sprOpts.alpha = 1 - d.t / 0.45; sprite(G, ctx, d.sprite, 'die', d.t, d.x, d.y, d.r, '#888'); }
+    else if (d.r != null && d.t != null) { resetOpts(); sprOpts.flip = d.flip; sprOpts.alpha = d.t < 0.35 ? 1 : 1 - (d.t - 0.35) / 0.15; sprite(G, ctx, d.sprite, 'die', d.t, d.x, d.y, d.r, '#888'); }
     else if (d.sprite) { resetOpts(); sprite(G, ctx, d.sprite, 'idle', t, d.x, d.y, 7, '#d0a040'); }
   }
   // projectiles

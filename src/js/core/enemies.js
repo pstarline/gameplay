@@ -110,7 +110,7 @@ export function updateEnemies(G, dt) {
   es.length = w;
   const cs = world.corpses;
   w = 0;
-  for (let i = 0; i < cs.length; i++) { cs[i].t += dt; if (cs[i].t < 0.45) cs[w++] = cs[i]; }
+  for (let i = 0; i < cs.length; i++) { cs[i].t += dt; if (cs[i].t < 0.5) cs[w++] = cs[i]; }
   cs.length = w;
 }
 
