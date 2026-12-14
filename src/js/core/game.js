@@ -168,7 +168,7 @@ export function createGame(opts) {
     G.combo.t += dt;
     if (G.combo.t > 2.5) G.combo.n = 0;
     updateRun(G, dt);
-    updateTwist(G, dt, rdt);
+    updateTwist(G, dt, 0);
   }
 
   const ZERO = { x: 0, y: 0 };
@@ -201,6 +201,7 @@ export function createGame(opts) {
       const dtw = rdt * G.timeScale;
       updateCamera(G.world.camera, G.world, rdt, G.reduceMotion, G.fxRng);
       if (dtw > 0 && !G.over) stepWorld(dtw, rdt, mv.x || 0, mv.y || 0);
+      if (!G.over) updateTwist(G, 0, rdt); // real-time twist timers (fog, mirror warning) run through hit-stop
       updateParticles(G.world.particles, dtw);
       updateFx(G.world.fx, dtw);
       updateNumbers(G.world.numbers, rdt);
