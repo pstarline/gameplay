@@ -32,12 +32,14 @@ export function update(G, z, dt) {
   if (z.triggers <= 0) z.dead = true;
 }
 
-export function spawnAlly(G, C, x, y, s) {
+export function spawnAlly(G, C, x, y, s, spriteHint) {
   const id = s.id || 'decoy';
-  const sprite = G.art && G.art.has && G.art.has(id) ? id : (G.art && G.art.has && G.art.has('summon.' + id) ? 'summon.' + id : id);
+  const has = (k) => !!(k && G.art && G.art.has && G.art.has(k));
+  const sprite = has(spriteHint) ? spriteHint : has(id) ? id : has('summon.' + id) ? 'summon.' + id : (spriteHint || id);
   const a = {
     kind: 'ally', id, x, y, r: 6, hp: s.hp || 30, maxHp: s.hp || 30, dmg: (s.dmg || 4) * (C.upMul || 1) * (C.qualityMul || 1),
-    rate: s.rate || 1, cd: 0.3, life: s.life || 8, age: 0, sprite, el: C.el, C, dead: false, flash: 0, flip: false,
+    rate: s.rate || 0, cd: 0.3, life: s.life || 8, age: 0, sprite, el: C.el, C, dead: false, flash: 0, flip: false,
+    decoy: id === 'decoy' || !(s.dmg > 0),
   };
   C.cast.live++; C.cast.hits = Math.max(1, C.cast.hits);
   G.world.allies.push(a);
@@ -48,6 +50,7 @@ export function spawnAlly(G, C, x, y, s) {
 export function updateAlly(G, a, dt) {
   a.age += dt; a.flash = Math.max(0, a.flash - dt);
   if (a.age >= a.life || a.hp <= 0) { a.dead = true; burst(G, a.x, a.y - 4, 8, elColor(G, a.el), 50, 0.4, 1, 0); releaseCast(G, a.C.cast); return; }
+  if (!(a.dmg > 0) || !(a.rate > 0)) return; // decoys only draw aggro
   a.cd -= dt;
   if (a.cd > 0) return;
   const t = nearestEnemy(G.world, a.x, a.y, 110, null);

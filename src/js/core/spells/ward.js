@@ -2,6 +2,8 @@
 // Aim: self shield if the rune centre is within 28 px of the player, else a barrier at the centre.
 import { healPlayer, damageEnemy } from '../combat.js';
 import { addZone, addObstacle } from './common.js';
+import { spawnAlly } from './trap.js';
+import { knock } from '../physics.js';
 import { spawnFx } from '../juice.js';
 import { applyStatus } from '../statuses.js';
 
@@ -9,12 +11,15 @@ import { applyStatus } from '../statuses.js';
 function wardPulse(G, C, x, y, r) {
   const p = C.p;
   if (p.stopTime) G.stopTime = Math.max(G.stopTime, p.stopTime);
-  if (!C.status || !C.status.length) return;
+  if (p.summon) spawnAlly(G, C, x + 14, y + 6, p.summon);
+  if ((!C.status || !C.status.length) && !p.push) return;
   for (const e of G.world.enemies) {
     if (e.dead || e.spawning) continue;
-    const rr = r + e.r;
-    if ((e.x - x) ** 2 + (e.y - y) ** 2 > rr * rr) continue;
-    for (const s of C.status) if (s.chance == null || G.rng.chance(s.chance)) applyStatus(G, e, s.id, s.power, s.dur);
+    const rr = r + e.r + (p.push ? 12 : 0);
+    const dx = e.x - x, dy = e.y - y;
+    if (dx * dx + dy * dy > rr * rr) continue;
+    if (p.push) { const l = Math.hypot(dx, dy) || 1; knock(e, dx / l, dy / l, p.push); }
+    if (C.status) for (const s of C.status) if (s.chance == null || G.rng.chance(s.chance)) applyStatus(G, e, s.id, s.power, s.dur);
   }
 }
 

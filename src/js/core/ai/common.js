@@ -13,6 +13,22 @@ export function minTelegraph(G) { return G.floorNo === 1 ? MIN_TELE_F1 : MIN_TEL
 
 const DIR = { x: 0, y: 0 };
 
+/** What an enemy hunts: a decoy ally (shadow ward summon) within 140 px, else the player. */
+export function targetOf(G, e) {
+  const al = G.world.allies;
+  if (al.length) {
+    let best = null, bd = 140 * 140;
+    for (let i = 0; i < al.length; i++) {
+      const a = al[i];
+      if (a.dead || !a.decoy) continue;
+      const d = (a.x - e.x) ** 2 + (a.y - e.y) ** 2;
+      if (d < bd) { bd = d; best = a; }
+    }
+    if (best) return best;
+  }
+  return G.world.player;
+}
+
 /** Moves toward (tx,ty): straight when visible, else along the BFS field toward the player. */
 export function seek(G, e, tx, ty, dt, mul) {
   const sp = e.speed * e.spMul * (mul == null ? 1 : mul) * dt;
@@ -29,7 +45,7 @@ export function seek(G, e, tx, ty, dt, mul) {
 
 /** Keeps a preferred distance band from the player, strafing inside it. */
 export function kite(G, e, dt, near, far) {
-  const p = G.world.player;
+  const p = targetOf(G, e);
   const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
   if (d > far) return seek(G, e, p.x, p.y, dt, 1);
   const sp = e.speed * e.spMul * dt;
@@ -44,8 +60,7 @@ export function kite(G, e, dt, near, far) {
   e.moving = true;
 }
 
-function inRangeFor(G, e, a, d) {
-  const p = G.world.player;
+function inRangeFor(G, e, a, d, p) {
   switch (a.kind) {
     case 'melee': return d <= e.r + p.r + (a.range || 18);
     case 'slam': return d <= (a.range || 130);
@@ -59,14 +74,15 @@ function inRangeFor(G, e, a, d) {
 /** Starts the first ready attack whose range condition holds (optionally only kinds in `kinds`). */
 export function tryAttack(G, e, kinds) {
   if (e.atkGap > 0) return false;
-  const p = G.world.player; if (p.dead) return false;
+  if (G.world.player.dead) return false;
+  const p = targetOf(G, e);
   const d = Math.hypot(p.x - e.x, p.y - e.y);
   for (let i = 0; i < e.attacks.length; i++) {
     const a = e.attacks[i];
     if (e.cds[i] > 0) continue;
     if (kinds && kinds.indexOf(a.kind) < 0) continue;
     if (a.kind === 'summon' && countSummons(G, e) >= (a.max || 4)) continue;
-    if (!inRangeFor(G, e, a, d)) continue;
+    if (!inRangeFor(G, e, a, d, p)) continue;
     beginAttack(G, e, i);
     return true;
   }
@@ -81,7 +97,7 @@ function countSummons(G, e) {
 }
 
 export function beginAttack(G, e, i) {
-  const a = e.attacks[i], p = G.world.player, world = G.world;
+  const a = e.attacks[i], p = targetOf(G, e), world = G.world;
   const dur = Math.max(a.telegraph || 0, minTelegraph(G));
   let nx = p.x - e.x, ny = p.y - e.y;
   const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
