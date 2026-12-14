@@ -69,10 +69,10 @@ export function features(P, S, bb) {
   const straight = dist(R[0], R[15]) / (pathLength(R) || 1e-6);
   // signed turning; a single-step hairpin (|turn| > ~143°, e.g. a cusp at an acute corner) is
   // ambiguous, so it takes the orientation of the rest of the stroke
-  const e = PARAMS.trim, turns = [];
-  let h0 = heading(S[e], S[e + 1]), rest = 0;
-  for (let i = e + 1; i < S.length - 1 - e; i++) {
-    const h1 = heading(S[i], S[i + 1]);
+  const e = PARAMS.trim, turns = [], U = smooth(S, PARAMS.turnSmooth);
+  let h0 = heading(U[e], U[e + 1]), rest = 0;
+  for (let i = e + 1; i < U.length - 1 - e; i++) {
+    const h1 = heading(U[i], U[i + 1]);
     const d = wrap(h1 - h0);
     turns.push(d); h0 = h1;
     if (Math.abs(d) <= 2.5) rest += d;
@@ -154,7 +154,7 @@ function gates(f) {
       * smoothstep(4.6, 3.6, nC) * (f.nSeg === 3 ? 1 : f.nSeg === 4 ? 0.4 : 0),
     circle: Math.max(closed, smoothstep(5.3, 5.9, T) * smoothstep(0.6, 0.45, f.gap)) * smoothstep(4.0, 5.0, T) * smoothstep(9.2, 8.2, T) * smoothstep(2.6, 1.6, nC) * notSpiral
       * smoothstep(1.55, 1.25, f.peak),
-    star: closed * smoothstep(7.8, 9.2, T) * smoothstep(15, 13.5, T) * smoothstep(2, 3.2, nC),
+    star: closed * smoothstep(7.8, 9.2, T) * smoothstep(15, 13.5, T) * smoothstep(2, 3.2, nC) * (f.nSeg >= 5 && f.nSeg <= 7 ? 1 : 0.3),
     spiral: smoothstep(7.4, 8.6, T) * smoothstep(0.2, 0.34, f.radial) * smoothstep(0.1, 0.2, f.gap),
     zig: open * smoothstep(2.2, 1.4, T) * smoothstep(0.5, 1.5, nC) * (f.alternating >= 1 ? 1 : 0.35),
     vee: open * smoothstep(0.6, 0.9, f.peak) * smoothstep(0.45, 0.8, T) * smoothstep(4.0, 3.5, T) * smoothstep(0.5, 0.58, f.ratio)
@@ -203,7 +203,7 @@ export function recognize(points, allowed = SHAPES, opts = {}) {
     for (const s of SHAPES) {
       if (s === 'line') { scores.line = 0; continue; }
       const d = Math.acos(bestBy[s].cos);
-      scores[s] = clamp(1 - d / PARAMS.angleScale, 0, 1) * g[s];
+      scores[s] = clamp(1 - d / (PARAMS.angleScaleBy[s] || PARAMS.angleScale), 0, 1) * g[s];
       if (opts.debug) (out0.dists ||= {})[s] = d;
     }
     m = { bestBy, cand };
