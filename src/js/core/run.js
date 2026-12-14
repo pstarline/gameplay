@@ -32,6 +32,7 @@ function clearRoomEntities(G) {
 
 function loadLayout(G, room, theme) {
   const w = G.world;
+  w.tilesVersion++;
   w.w = room.w; w.h = room.h; w.tiles = room.tiles; w.deco = room.deco; w.theme = theme;
   w.entry = room.entry; w.exit = room.exit; w.room = room;
   const p = w.player;
@@ -54,6 +55,7 @@ function centreSpot(G) {
 export function setDoors(G, locked) {
   const w = G.world;
   w.doorsLocked = locked;
+  w.tilesVersion++;
   const e = w.exit, i = e.ty * w.w + e.tx;
   w.tiles[i] = locked ? T.DOOR : T.DOOR_OPEN;
   w.tiles[w.entry.ty * w.w + w.entry.tx] = T.DOOR; // no backtracking

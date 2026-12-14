@@ -75,10 +75,34 @@ function shadow(ctx, x, y, r) {
 
 function resetOpts() { sprOpts.flip = false; sprOpts.flash = 0; sprOpts.tint = null; sprOpts.alpha = 1; sprOpts.scale = 1; sprOpts.shadow = true; }
 
-function drawTiles(G, ctx) {
-  const w = G.world, cam = w.camera, art = G.art, room = w.room;
-  const tx0 = Math.max(0, Math.floor(cam.x / TILE) - 1), ty0 = Math.max(0, Math.floor(cam.y / TILE) - 1);
-  const tx1 = Math.min(w.w - 1, Math.ceil((cam.x + VIEW_W) / TILE)), ty1 = Math.min(w.h - 1, Math.ceil((cam.y + VIEW_H) / TILE));
+// Static tile layer cache: the whole room is drawn once into an offscreen canvas (re-drawn when the room
+// or its doors change); each frame is then a single drawImage. Falls back to per-tile drawing without a canvas.
+const tileCache = { canvas: null, ver: -1, room: null, theme: '', ok: true };
+
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  if (typeof document !== 'undefined' && document.createElement) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  return null;
+}
+
+function cachedTiles(G) {
+  const w = G.world;
+  if (tileCache.canvas && tileCache.ver === w.tilesVersion && tileCache.room === w.room && tileCache.theme === w.theme) return tileCache.canvas;
+  if (!tileCache.ok || !G.art) return null;
+  let c = tileCache.canvas;
+  const W = w.w * TILE, H = w.h * TILE;
+  if (!c || c.width < W || c.height < H) { c = makeCanvas(Math.max(W, 640), Math.max(H, 384)); if (!c) { tileCache.ok = false; return null; } }
+  const cx = c.getContext('2d');
+  if (!cx) { tileCache.ok = false; return null; }
+  cx.clearRect(0, 0, c.width, c.height);
+  cx.imageSmoothingEnabled = false;
+  drawTileRange(G, cx, 0, 0, w.w - 1, w.h - 1);
+  tileCache.canvas = c; tileCache.ver = w.tilesVersion; tileCache.room = w.room; tileCache.theme = w.theme;
+  return c;
+}
+
+function drawTileRange(G, ctx, tx0, ty0, tx1, ty1) {
+  const w = G.world, art = G.art, room = w.room;
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const id = tileId(room, tx, ty), x = tx * TILE, y = ty * TILE;
@@ -92,6 +116,17 @@ function drawTiles(G, ctx) {
         ctx.fillRect(x, y, TILE, TILE);
       }
     }
+  }
+}
+
+function drawTiles(G, ctx) {
+  const w = G.world, cam = w.camera;
+  const cache = cachedTiles(G);
+  if (cache) ctx.drawImage(cache, 0, 0);
+  else {
+    const tx0 = Math.max(0, Math.floor(cam.x / TILE) - 1), ty0 = Math.max(0, Math.floor(cam.y / TILE) - 1);
+    const tx1 = Math.min(w.w - 1, Math.ceil((cam.x + VIEW_W) / TILE)), ty1 = Math.min(w.h - 1, Math.ceil((cam.y + VIEW_H) / TILE));
+    drawTileRange(G, ctx, tx0, ty0, tx1, ty1);
   }
   // open exit beacon
   if (!w.doorsLocked && w.exit && G.mode !== 'practice') {

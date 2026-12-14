@@ -8,7 +8,7 @@ export const T = Object.freeze({ FLOOR: 0, WALL: 1, PILLAR: 2, DOOR: 3, DOOR_OPE
 
 export function createWorld() {
   return {
-    w: 0, h: 0, tiles: null, deco: null, theme: 'crypt',
+    w: 0, h: 0, tiles: null, deco: null, theme: 'crypt', tilesVersion: 0,
     player: null,
     enemies: [], projectiles: [], allies: [], obstacles: [], zones: [], spawns: [], corpses: [],
     chest: null, entry: null, exit: null, doorsLocked: false,
