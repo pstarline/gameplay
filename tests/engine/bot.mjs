@@ -162,7 +162,11 @@ export function createBot(game, opts) {
     if (!bot.drawing && now >= nextCast && !st.pendingReward && st.focus > 0.3) {
       let wantBeat = G.rule && G.rule.id === 'lightning' && rng.chance(S.beat);
       const plan = chooseCast(p);
-      if (plan && (st.ink > 18 || (G.rule && G.rule.id === 'shadow'))) {
+      // rule awareness: decent/expert players let fire heat cool and avoid paying shadow's price at low HP
+      const rid = G.rule && G.rule.id;
+      const careful = bot.skill !== 'novice';
+      const hold = careful && ((rid === 'fire' && G.rule.heat >= G.rule.k.maxHeat - 1) || (rid === 'shadow' && st.ink < 22 && st.hp < st.maxHp * 0.6));
+      if (plan && !hold && (st.ink > 18 || rid === 'shadow')) {
         planned = plan; bot.drawing = true;
         let dur = rng.range(S.draw[0], S.draw[1]);
         if (wantBeat) { const k = G.rule.k.beat; const endT = now + dur; dur += (k - (endT % k)) % k; }
