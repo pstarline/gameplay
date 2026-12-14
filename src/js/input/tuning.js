@@ -7,6 +7,7 @@ export const PARAMS = Object.freeze({
   cornerWin: 3,       // corner window (resampled points each side)
   cornerWide: 6,      // window for measuring a detected corner's angle
   trim: 2,            // resampled points ignored at each end for turning (finger hooks)
+  polyTol: 0.12,      // Douglas–Peucker tolerance (× max bbox side) for the segment count
   cornerMin: 1.05,    // rad (~60°) windowed turn to count as a corner
   closedLo: 0.22,     // end gap / max bbox side: fully closed below
   closedHi: 0.42,     // … not closed above
@@ -17,12 +18,12 @@ export const PARAMS = Object.freeze({
 /** [perfect, good] score thresholds per shape; below good (and ≥ minScore) is faint. */
 export const QUALITY_T = Object.freeze({
   default: [0.85, 0.7],
-  tri: [0.89, 0.85],
-  line: [0.95, 0.87],
-  circle: [0.91, 0.83],
-  zig: [0.92, 0.86],
-  vee: [0.89, 0.84],
-  arrow: [0.93, 0.88],
-  spiral: [0.77, 0.65],
-  star: [0.79, 0.61],
+  tri: [0.89, 0.81],
+  line: [0.95, 0.86],
+  circle: [0.91, 0.84],
+  zig: [0.91, 0.86],
+  vee: [0.91, 0.84],
+  arrow: [0.93, 0.87],
+  spiral: [0.79, 0.66],
+  star: [0.80, 0.60],
 });

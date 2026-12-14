@@ -116,3 +116,25 @@ export function densify(verts, step = 0.02) {
   out.push({ x: l.x, y: l.y });
   return out;
 }
+
+/** Douglas–Peucker simplification; returns kept indices (first and last always kept). */
+export function simplify(pts, eps) {
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const A = pts[a], B = pts[b];
+    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
+    let bi = -1, bd = eps;
+    for (let i = a + 1; i < b; i++) {
+      const P = pts[i];
+      const d = L > 1e-9 ? Math.abs(dx * (A.y - P.y) - dy * (A.x - P.x)) / L : Math.hypot(P.x - A.x, P.y - A.y);
+      if (d > bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0) { keep[bi] = 1; stack.push([a, bi], [bi, b]); }
+  }
+  const out = [];
+  for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(i);
+  return out;
+}

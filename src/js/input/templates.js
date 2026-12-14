@@ -13,7 +13,7 @@ function closedOrder(verts, s, dir) {
 
 /**
  * Vertex/curve description of each rune.
- *   tri    {start 0..2, dir ±1, squash (y scale, 1 = equilateral), skew}
+ *   tri    {start 0..2, dir ±1, squash (y scale, 1 = equilateral), skew, mid (start mid-edge)}
  *   line   {}
  *   circle {start (rad), dir ±1, aspect, sweep (rad, default 2π)}
  *   zig    {mirror bool, w, h}
@@ -31,7 +31,12 @@ export function shapePath(shape, v = {}) {
         const a = d * Math.PI / 180;
         return { x: Math.cos(a) + (d === -90 ? sk : 0), y: Math.sin(a) * sq };
       });
-      return densify(closedOrder(base, v.start ?? 0, v.dir ?? 1));
+      const ord = closedOrder(base, v.start ?? 0, v.dir ?? 1);
+      if (v.mid) { // start (and end) halfway along the first edge
+        const m = { x: (ord[0].x + ord[1].x) / 2, y: (ord[0].y + ord[1].y) / 2 };
+        return densify([m, ord[1], ord[2], ord[0], m]);
+      }
+      return densify(ord);
     }
     case 'line':
       return densify([{ x: -1, y: 0 }, { x: 1, y: 0 }]);
@@ -92,7 +97,7 @@ export function templateVariants(shape) {
   const both = (o) => { V.push({ ...o, dir: 1 }); V.push({ ...o, dir: -1 }); };
   switch (shape) {
     case 'tri':
-      for (const squash of [1, 0.7, 1.35]) for (let s = 0; s < 3; s++) both({ squash, start: s });
+      for (const squash of [1, 0.7, 1.35]) for (let s = 0; s < 3; s++) for (const mid of [false, true]) both({ squash, start: s, mid });
       break;
     case 'line': V.push({}); break;
     case 'circle': for (const aspect of [1, 1.3]) for (const start of [0, Math.PI / 2]) both({ aspect, start }); break;

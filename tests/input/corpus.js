@@ -75,7 +75,11 @@ function ideal(shape, r, sloppy) {
       do { a1 = r.range(lo, hi); a2 = r.range(lo, hi); a3 = 180 - a1 - a2; } while (a3 < lo || a3 > hi);
       const A = { x: 0, y: 0 }, B = { x: 1, y: 0 };
       const C = { x: Math.cos(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R), y: -Math.sin(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R) };
-      const verts = polygonOrder([A, B, C], Math.floor(r() * 3), r.sign());
+      let verts = polygonOrder([A, B, C], Math.floor(r() * 3), r.sign());
+      if (r() < 0.2) { // start mid-edge
+        const u = r.range(0.25, 0.75), P = { x: verts[0].x + (verts[1].x - verts[0].x) * u, y: verts[0].y + (verts[1].y - verts[0].y) * u };
+        verts = [P, verts[1], verts[2], verts[0]];
+      }
       return { pts: roundCorners(closeWith(verts, r.range(sloppy ? -0.12 : -0.05, sloppy ? 0.25 : 0.12)), round), rot: r.range(-20, 20) };
     }
     case 'line': {
