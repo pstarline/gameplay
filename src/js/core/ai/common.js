@@ -158,7 +158,11 @@ export function updateTelegraph(G, e, dt) {
       break;
     case 'nova':
       if (a.count) for (const z of T.zones) { const dx = z.x2 - z.x, dy = z.y2 - z.y, l = Math.hypot(dx, dy) || 1; enemyShot(G, e, z.x, z.y, dx / l, dy / l, a.speed || 100, dmg, 3); }
-      else { zoneHits(G, e, T.zones[0], dmg); spawnFx(G, 'hit.' + e.element, e.x, e.y, 0.35, T.zones[0].r); shake(G, 2); }
+      else {
+        zoneHits(G, e, T.zones[0], dmg); spawnFx(G, 'hit.' + e.element, e.x, e.y, 0.35, T.zones[0].r); shake(G, 2);
+        burst(G, e.x, e.y, 16, '#ffa060', 110, 0.45, 2, 0);
+        if ((a.cd || 0) >= 30 || a.selfDestruct) selfDestruct(G, e); // one-shot burst (wisp, star shard)
+      }
       break;
     case 'charge': {
       const z = T.zones[0], len = Math.hypot(z.x2 - z.x, z.y2 - z.y), sp = a.speed || 230;
@@ -178,6 +182,13 @@ export function updateTelegraph(G, e, dt) {
     default: // shot / spread
       for (const z of T.zones) { const dx = z.x2 - z.x, dy = z.y2 - z.y, l = Math.hypot(dx, dy) || 1; enemyShot(G, e, z.x, z.y, dx / l, dy / l, a.speed || 110, dmg, a.radius || 3); }
   }
+}
+
+/** The enemy is consumed by its own attack: no kill credit, no player rewards. */
+export function selfDestruct(G, e) {
+  e.dead = true; e.hp = 0; e.tele = null;
+  G.world.corpses.push({ sprite: e.sprite, x: e.x, y: e.y, t: 0, flip: e.flip, r: e.r });
+  spawnFx(G, 'death', e.x, e.y - e.r * 0.5, 0.4, e.r + 10);
 }
 
 /** Charge dash: contact damage once, stops at walls. */

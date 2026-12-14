@@ -5,12 +5,12 @@ import { T, isSolidTile } from './world.js';
 import { generateRoom } from './rooms.js';
 import { snapCamera } from './camera.js';
 import { queueSpawn, enemyDef } from './enemies.js';
-import { buildChoices, applyChoice } from './rewards.js';
+import { buildChoices, applyChoice, floorHeal } from './rewards.js';
 import { clearTwist, setTwist } from './twists.js';
 import { slowMo, burst, spawnFx } from './juice.js';
 import { bfsField } from './physics.js';
 import { makeRng } from './util.js';
-import { splitInto } from './ai/splitter.js';
+import { splitInto, splitCount } from './ai/splitter.js';
 import { spawnEnemyNow } from './enemies.js';
 
 export const ROOM_TYPES = ['combat', 'combat', 'combat', 'combat', 'combat', 'rest', 'boss'];
@@ -59,30 +59,50 @@ export function setDoors(G, locked) {
   w.tiles[w.entry.ty * w.w + w.entry.tx] = T.DOOR; // no backtracking
 }
 
-/** Plans waves for a combat room from the floor budget. */
+const RANGED = ['shooter', 'sniper', 'turret', 'bomber'];
+const SHARES = { 1: [1], 2: [0.42, 0.58], 3: [0.25, 0.35, 0.4] };
+
+/**
+ * Plans waves for a combat room from the floor budget (FLOORS rules: waves[room], weights, maxElite,
+ * maxShooters, firstRoomNoElite; the last wave gets the largest share).
+ */
 export function planWaves(G) {
-  const F = floorDef(G), idx = G.roomNo - 1;
+  const F = floorDef(G), idx = G.roomNo - 1, rules = F.rules || {};
   const budget = (F.budget && F.budget[idx]) || 6 + idx * 2;
-  const ids = (F.enemies || []).filter((id) => enemyDef(G, id) && !(enemyDef(G, id).role === 'summon'));
+  const ids = (F.enemies || []).filter((id) => enemyDef(G, id) && enemyDef(G, id).role !== 'summon');
   if (!ids.length) return [];
   let n = (F.waves && F.waves[idx]) || (budget >= 10 ? 3 : 2);
   n = Math.max(2, Math.min(3, n));
-  const cost = (id) => Math.max(1, enemyDef(G, id).cost || 1);
+  const def = (id) => enemyDef(G, id);
+  const cost = (id) => Math.max(1, def(id).cost || 1);
   const weight = (id) => (F.weights && F.weights[id] != null ? F.weights[id] : 1);
+  const maxElite = rules.maxElite != null ? rules.maxElite : 99, maxRanged = rules.maxShooters != null ? rules.maxShooters : 99;
+  const cheapest = Math.min(...ids.map(cost));
   const waves = [];
+  let carry = 0;
   for (let k = 0; k < n; k++) {
-    let wb = budget / n;
+    let wb = budget * SHARES[n][k] + carry;
     const list = [];
-    const cheapest = Math.min(...ids.map(cost));
+    let elites = 0, ranged = 0;
+    const noElite = rules.firstRoomNoElite && G.roomNo === 1 && k === 0;
     if (wb < cheapest) wb = cheapest;
-    while (wb >= cheapest && list.length < 10) {
-      const ok = ids.filter((id) => cost(id) <= wb + 1e-6);
+    while (wb >= cheapest - 1e-6 && list.length < 10) {
+      const ok = ids.filter((id) => {
+        const d = def(id);
+        if (cost(id) > wb + 1e-6) return false;
+        if (d.role === 'elite' && (noElite || elites >= maxElite)) return false;
+        if (RANGED.indexOf(d.ai) >= 0 && ranged >= maxRanged) return false;
+        return true;
+      });
       if (!ok.length) break;
       let tot = 0; for (const id of ok) tot += weight(id);
       let x = G.rng.next() * tot, pick = ok[ok.length - 1];
       for (const id of ok) { x -= weight(id); if (x <= 0) { pick = id; break; } }
       list.push(pick); wb -= cost(pick);
+      if (def(pick).role === 'elite') elites++;
+      if (RANGED.indexOf(def(pick).ai) >= 0) ranged++;
     }
+    carry = Math.max(0, wb);
     waves.push(list);
   }
   return waves;
@@ -112,7 +132,7 @@ export function enterRoom(G) {
   const layoutSeed = (G.seed * 7919 + G.floorNo * 101 + G.roomNo * 13) >>> 0;
   const room = generateRoom(makeRng(layoutSeed), type); // layout depends only on (seed, floor, room)
   loadLayout(G, room, F.theme || 'crypt');
-  R.type = type; R.waves = []; R.waveIdx = -1; R.waveT = 0.8; R.cleared = false; R.bossT = 0; R.queue = [];
+  R.type = type; R.waves = []; R.waveIdx = -1; R.waveT = 0.8; R.waveAge = 0; R.cleared = false; R.bossT = 0; R.queue = [];
   G.checkpointData = G.makeCheckpoint();
   if (type === 'combat') { R.waves = planWaves(G); setDoors(G, true); }
   else if (type === 'boss') { setDoors(G, true); R.bossT = 1.2; }
@@ -133,20 +153,20 @@ function enterPractice(G) {
   G.emit('roomStart', { floor: 0, room: 0, type: 'practice', theme: 'practice', w: room.w, h: room.h });
 }
 
-function placeChest(G, rest) {
+function placeChest(G, rest, boss) {
   const s = centreSpot(G);
-  G.world.chest = { x: s.x, y: s.y, r: 7, opened: false, rest: !!rest, sprite: 'chest' };
+  G.world.chest = { kind: 'chest', x: s.x, y: s.y, r: 7, opened: false, rest: !!rest, boss: !!boss, sprite: 'chest' };
   spawnFx(G, 'heal', s.x, s.y - 6, 0.5, 16);
 }
 
 function aliveCount(G) { return G.world.enemies.length + G.world.spawns.length; }
 
-function roomClear(G) {
+function roomClear(G, boss) {
   const R = G.run;
   R.cleared = true;
   setDoors(G, false);
   G.stats.rooms++;
-  placeChest(G, false);
+  placeChest(G, false, boss);
   G.emit('roomClear');
 }
 
@@ -158,12 +178,17 @@ export function updateRun(G, dt) {
       const s = spawnSpot(G, 80);
       queueSpawn(G, R.queue.shift(), s.x, s.y);
     }
-    if (!R.queue.length && aliveCount(G) === 0) {
+    const rules = floorDef(G).rules || {};
+    R.waveAge += dt;
+    const last = R.waveIdx >= R.waves.length - 1;
+    const alive = aliveCount(G);
+    const advance = R.waveIdx < 0 || (!R.queue.length && (last ? alive === 0 : alive <= (rules.nextAt || 0) || R.waveAge > (rules.waveTimeout || 30)));
+    if (advance) {
       R.waveT -= dt;
       if (R.waveT <= 0) {
         R.waveIdx++;
         if (R.waveIdx >= R.waves.length) roomClear(G);
-        else { R.queue = R.waves[R.waveIdx].slice(); R.waveT = 0.8; }
+        else { R.queue = R.waves[R.waveIdx].slice(); R.waveT = 0.8; R.waveAge = 0; }
       }
     }
   } else if (R.type === 'boss' && R.bossT > 0) {
@@ -184,7 +209,7 @@ function openChest(G) {
   const c = G.world.chest;
   c.opened = true; c.sprite = 'chest.open';
   burst(G, c.x, c.y - 6, 20, '#ffe86a', 90, 0.5, 2, 60);
-  const choices = buildChoices(G, { rest: c.rest });
+  const choices = buildChoices(G, { rest: c.rest, boss: c.boss });
   if (!choices.length) return;
   G.pendingReward = choices;
   G.emit('reward', choices);
@@ -195,8 +220,9 @@ export function chooseReward(G, index) {
   if (!ch) return false;
   const c = ch[index];
   if (!c) return false;
-  applyChoice(G, c);
+  const next = applyChoice(G, c);
   G.pendingReward = null;
+  if (next && next.length) { G.pendingReward = next; G.emit('reward', next); }
   return true;
 }
 
@@ -205,6 +231,8 @@ function nextRoom(G) {
     const nf = (G.data.FLOORS || []).length || 3;
     if (G.floorNo >= nf) return;
     G.floorNo++; G.roomNo = 1;
+    const fh = floorHeal(G), p = G.world.player;
+    if (fh > 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * fh);
   } else G.roomNo++;
   enterRoom(G);
 }
@@ -229,9 +257,11 @@ export function onEnemySpawned(G, e) {
 export function onEnemyKilled(G, e) {
   if (e.ai === 'splitter' && !e.child) {
     const id = splitInto(e);
-    if (id) for (let k = 0; k < 2; k++) {
-      const c = spawnEnemyNow(G, id, e.x + (k ? 6 : -6), e.y, null);
-      if (c) { c.child = true; c.kx = (k ? 1 : -1) * 120; }
+    const n = splitCount(e);
+    if (id) for (let k = 0; k < n; k++) {
+      const an = (k / n) * Math.PI * 2;
+      const c = spawnEnemyNow(G, id, e.x + Math.cos(an) * 5, e.y + Math.sin(an) * 5, null);
+      if (c) { c.child = true; c.kx = Math.cos(an) * 120; c.ky = Math.sin(an) * 120; }
     }
   }
   if (e.boss && e === G.boss) {
@@ -242,7 +272,8 @@ export function onEnemyKilled(G, e) {
     const nf = (G.data.FLOORS || []).length || 3;
     if (G.floorNo >= nf) { G.victoryT = 1.6; return; }
     G.emit('floorClear', G.floorNo);
-    if (G.shapes.indexOf('star') < 0) { G.shapes.push('star'); G.emit('learn', 'star'); }
-    roomClear(G);
+    const R = G.data.REWARDS, bossTeaches = R && Array.isArray(R.boss) && R.boss.some((b) => b.floor === G.floorNo && b.kind === 'shape');
+    if (!bossTeaches && G.shapes.indexOf('star') < 0) { G.shapes.push('star'); G.emit('learn', 'star'); }
+    roomClear(G, true);
   }
 }

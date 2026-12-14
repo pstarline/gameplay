@@ -3,6 +3,20 @@
 import { healPlayer, damageEnemy } from '../combat.js';
 import { addZone, addObstacle } from './common.js';
 import { spawnFx } from '../juice.js';
+import { applyStatus } from '../statuses.js';
+
+/** Ward statuses (and time stop) hit enemies inside the ward radius when it is raised. */
+function wardPulse(G, C, x, y, r) {
+  const p = C.p;
+  if (p.stopTime) G.stopTime = Math.max(G.stopTime, p.stopTime);
+  if (!C.status || !C.status.length) return;
+  for (const e of G.world.enemies) {
+    if (e.dead || e.spawning) continue;
+    const rr = r + e.r;
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 > rr * rr) continue;
+    for (const s of C.status) if (s.chance == null || G.rng.chance(s.chance)) applyStatus(G, e, s.id, s.power, s.dur);
+  }
+}
 
 export const SELF_RADIUS = 28;
 
@@ -21,10 +35,12 @@ export function cast(G, C) {
     if (p.heal) healPlayer(G, p.heal * pl.maxHp * C.power);
     addZone(G, C, { type: 'ward', follow: true, x: pl.x, y: pl.y - 6, radius: p.radius || 14, life: dur });
     spawnFx(G, 'shield', pl.x, pl.y - 6, 0.35, 14);
+    wardPulse(G, C, pl.x, pl.y - 6, p.radius || 24);
   } else {
+    wardPulse(G, C, C.cx, C.cy, p.radius || 20);
     addObstacle(G, {
       type: 'barrier', x: C.cx, y: C.cy, r: p.radius || 20, life: dur, blocksEnemies: true, blocksShots: true,
-      reflect: p.reflect || 0, thorns: (p.thorns || 0) * C.power, el: C.el, vfx: C.vfx, acc: 0, src: C.src,
+      reflect: p.reflect || 0, thorns: (p.thorns || 0) * C.power, el: C.el, vfx: C.vfx, acc: 0, src: C.src, thornSrc: { quiet: true, push: 8, status: C.status, player: true, cast: null },
     });
   }
 }
@@ -38,7 +54,7 @@ export function updateBarrier(G, o, dt) {
   for (const e of G.world.enemies) {
     if (e.dead || e.spawning) continue;
     const rr = o.r + e.r + 2;
-    if ((e.x - o.x) ** 2 + (e.y - o.y) ** 2 <= rr * rr) damageEnemy(G, e, o.thorns, o.el, THORN_SRC);
+    if ((e.x - o.x) ** 2 + (e.y - o.y) ** 2 <= rr * rr) damageEnemy(G, e, o.thorns, o.el, o.thornSrc || THORN_SRC);
   }
 }
 const THORN_SRC = { quiet: true, push: 8 };

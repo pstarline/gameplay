@@ -64,6 +64,7 @@ export function damageEnemy(G, e, base, el, src) {
     if (nx == null) { const p = G.world.player; nx = e.x - p.x; ny = e.y - p.y; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; }
     knock(e, nx, ny, src.push);
   }
+  if (src.lifesteal) healPlayer(G, dmg * src.lifesteal);
   G.emit('hit', e, dmg, el, crit);
   if (reaction) applyReaction(G, reaction, e, el, (x, y, r, d, el2, skip) => areaDamage(G, x, y, r, d, el2, skip, REACT_SRC));
   if (src.status && !e.dead) {

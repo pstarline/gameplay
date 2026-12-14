@@ -1,6 +1,9 @@
-// Bomber: hangs back and lobs bombs at the player's position (circle telegraph where it lands).
-import { kite, tryAttack } from './common.js';
+// Bomber: lobs bombs at the player's position (slam → circle telegraph where it lands) from 70–115 px;
+// a bomber with only a self-centred nova walks in, swells (telegraph) and bursts (one-shot nova = self-destruct).
+import { kite, seek, tryAttack } from './common.js';
 export function update(G, e, dt) {
   if (tryAttack(G, e)) return;
-  kite(G, e, dt, 70, 115);
+  if (e.lob == null) e.lob = e.attacks.some((a) => a.kind === 'slam' || a.kind === 'shot' || a.kind === 'spread' || (a.kind === 'nova' && a.count));
+  if (e.lob) kite(G, e, dt, 70, 115);
+  else { const p = G.world.player; seek(G, e, p.x, p.y, dt); }
 }

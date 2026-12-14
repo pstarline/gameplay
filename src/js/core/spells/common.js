@@ -22,7 +22,7 @@ export function resolveCast(G, cast) {
 
 /** Damage source shared by all hits of a cast. */
 export function makeSrc(C) {
-  return { cast: C.cast, crit: C.quality === 'perfect', push: C.p.push || 0, dirx: null, diry: null, status: C.status, player: true, kind: C.kind, quiet: false };
+  return { cast: C.cast, crit: C.quality === 'perfect', push: C.p.push || 0, dirx: null, diry: null, status: C.status, player: true, kind: C.kind, quiet: false, lifesteal: C.p.lifesteal || 0 };
 }
 
 export function addProjectile(G, C, o) {

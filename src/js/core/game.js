@@ -39,7 +39,7 @@ export function createGame(opts) {
     seed, rng: makeRng(seed), fxRng: makeRng(seed ^ 0x5bd1e995), reduceMotion: !!o.reduceMotion,
     emit: em.emit, world: createWorld(), juice: createJuice(),
     spells: indexSpells(o.data.SPELLS), reactionsByEl: indexReactions(o.data.REACTIONS),
-    shapes: mode === 'practice' ? SHAPES.slice() : START_SHAPES.slice(), upgrades: {},
+    shapes: mode === 'practice' ? SHAPES.slice() : START_SHAPES.slice(), upgrades: {}, taken: {},
     floorNo: 1, roomNo: 1, run: {},
     stats: { time: 0, casts: 0, perfect: 0, good: 0, faint: 0, fizzles: 0, accuracy: 0, kills: 0, damageTaken: 0, bestCombo: 0, rooms: 0, floor: 1, castsHit: 0 },
     combo: { n: 0, t: 0 }, time: 0, rtime: 0, stopTime: 0, inkRegenMul: 1, timeScale: 1,
@@ -64,7 +64,7 @@ export function createGame(opts) {
     const p = G.world.player;
     return {
       v: 1, element: G.element, sub: G.sub, seed: G.seed, rng: G.rng.state, floor: G.floorNo, room: G.roomNo,
-      hp: p.hp, maxHp: p.maxHp, maxInk: p.maxInk, shapes: G.shapes.slice(), upgrades: Object.assign({}, G.upgrades),
+      hp: p.hp, maxHp: p.maxHp, maxInk: p.maxInk, shapes: G.shapes.slice(), upgrades: Object.assign({}, G.upgrades), taken: Object.assign({}, G.taken),
       stats: Object.assign({}, G.stats),
     };
   };
@@ -80,6 +80,7 @@ export function createGame(opts) {
     p.maxInk = cp.maxInk || PLAYER.maxInk; p.ink = p.maxInk;
     if (Array.isArray(cp.shapes)) G.shapes = cp.shapes.filter((s) => SHAPES.indexOf(s) >= 0);
     if (cp.upgrades) G.upgrades = Object.assign({}, cp.upgrades);
+    if (cp.taken) G.taken = Object.assign({}, cp.taken);
     if (cp.stats) Object.assign(G.stats, cp.stats);
   }
   enterRoom(G);
@@ -92,7 +93,7 @@ export function createGame(opts) {
     combo: 0, statuses: [], boss: null, beat: 0, timeScale: 1, dodgeCd: 0, pendingReward: null,
     twist: null, sequence: null, fog: null,
     // extensions (backward compatible)
-    sequenceIndex: 0, shield: 0, paused: false, over: null, roomType: 'combat', mode, onBeat: false,
+    sequenceIndex: 0, twistWarn: null, shield: 0, paused: false, over: null, roomType: 'combat', mode, onBeat: false,
   };
   const bossView = { name: '', hp: 0, maxHp: 0, phase: 1, shielded: false };
   function refreshState() {
@@ -112,7 +113,7 @@ export function createGame(opts) {
     const lr = G.rule && G.rule.id === 'lightning' ? G.rule : null;
     state.beat = lr ? lr.phase(G) : 0; state.onBeat = lr ? lr.onBeat(G) : false;
     state.timeScale = G.timeScale; state.dodgeCd = pl.dodgeCd; state.pendingReward = G.pendingReward;
-    state.twist = G.twist; state.sequence = G.sequence; state.fog = G.fog; state.sequenceIndex = G.twistState.seqIdx;
+    state.twistWarn = G.twistWarn || null; state.twist = G.twist; state.sequence = G.sequence; state.fog = G.fog; state.sequenceIndex = G.twistState.seqIdx;
     state.shield = pl.shield; state.paused = G.paused; state.over = G.over; state.roomType = G.run.type;
   }
 

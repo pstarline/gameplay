@@ -24,7 +24,7 @@ export function makeEnemy(G, def, x, y, owner) {
     cds: attacks.map(() => 0.6 + G.rng.next() * 1.2), atkGap: 0, tele: null, dash: null, st: null,
     kx: 0, ky: 0, flash: 0, hurtT: 0, atkT: 0, animT: G.rng.next() * 2, flip: false, dead: false, moving: false,
     boss: isBoss, heavy: isBoss || def.ai === 'tank', spMul: 1, strafe: G.rng.chance(0.5) ? 1 : -1, strafeT: 0,
-    hopT: 0, healT: 2 + G.rng.next() * 2, recoverT: 0, owner: owner || null, shielded: false, invulnT: 0,
+    hopT: 0, healT: 2 + G.rng.next() * 2, healWind: 0, recoverT: 0, owner: owner || null, shielded: false, invulnT: 0,
     phaseIdx: 0, phaseNo: 1, rot: 0, spawning: false, dummy: !!def.dummy,
   };
   return e;
