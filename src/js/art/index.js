@@ -1,0 +1,33 @@
+// Art API (see src/js/contract.js). Everything is generated procedurally at load time.
+import { SpriteBank } from './sprites.js';
+import { palette, ELEMENT_LIST } from './palette.js';
+import { buildWizard } from './wizard.js';
+import { buildTiles, drawTile } from './tiles.js';
+import { buildProps } from './props.js';
+import { buildEnemy } from './enemy-kit.js';
+import { CRYPT_ENEMIES } from './enemies-crypt.js';
+
+const ENEMY_DEFS = { ...CRYPT_ENEMIES };
+
+export async function loadArt() {
+  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const bank = new SpriteBank();
+  for (const el of ELEMENT_LIST) bank.add('wizard.' + el, buildWizard(el));
+  buildProps(bank);
+  for (const [id, def] of Object.entries(ENEMY_DEFS)) bank.add('enemy.' + id, buildEnemy(def));
+  const tiles = buildTiles();
+  const buildMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+
+  const Art = {
+    buildMs,
+    drawSprite(ctx, id, anim, t, x, y, opts) {
+      try { if (!bank.draw(ctx, id, anim, t, x, y, opts)) bank.draw(ctx, 'wizard.arcane', 'idle', t, x, y, opts); } catch (e) { /* never throw from rendering */ }
+    },
+    spriteSize: (id) => bank.size(id),
+    has: (id) => bank.has(id),
+    animInfo: (id, anim) => bank.info(id, anim),
+    palette,
+    drawTile(ctx, theme, id, x, y) { try { drawTile(tiles, ctx, theme, id, x, y); } catch (e) { /* ignore */ } },
+  };
+  return Art;
+}
