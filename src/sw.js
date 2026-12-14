@@ -1,0 +1,82 @@
+// 룬 캐스터 service worker: offline play. Bump VERSION on every release (keep in sync with
+// js/ui/text.js VERSION); the new worker precaches into a fresh cache and drops the old ones.
+const VERSION = '1.0.0-1';
+const CACHE = `rune-caster-${VERSION}`;
+const CORE = [
+  './', 'index.html', 'manifest.webmanifest',
+  'css/base.css', 'css/screens.css', 'css/menus.css', 'css/hud.css',
+  'fonts/Galmuri11.woff2', 'fonts/Galmuri11-Bold.woff2', 'fonts/Galmuri9.woff2',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png', 'icons/favicon-32.png',
+  'js/main.js', 'js/contract.js',
+  'js/ui/dom.js', 'js/ui/hud.js', 'js/ui/hud-gauges.js', 'js/ui/modules.js', 'js/ui/platform.js', 'js/ui/runeguide.js',
+  'js/ui/save.js', 'js/ui/scenes.js', 'js/ui/text.js', 'js/ui/tutorial.js', 'js/ui/view.js',
+  'js/ui/screens/backdrop.js', 'js/ui/screens/browser.js', 'js/ui/screens/codex.js', 'js/ui/screens/index.js',
+  'js/ui/screens/overlays.js', 'js/ui/screens/play.js', 'js/ui/screens/quiz.js', 'js/ui/screens/result.js',
+  'js/ui/screens/results.js', 'js/ui/screens/settings.js', 'js/ui/screens/title.js',
+  'js/audio/index.js', 'js/audio/music.js', 'js/audio/sfx.js',
+  // other teams' entry points; their sub-modules are cached from the page's resource list
+  'data/index.js', 'js/art/index.js', 'js/input/index.js', 'js/input/trail.js', 'js/core/game.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // one missing file must not break the install
+    await Promise.allSettled(CORE.map((u) => cache.add(new Request(u, { cache: 'reload' }))));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('rune-caster-') && k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+// The page sends every URL it loaded (sub-modules, stubs) so the whole app works offline.
+self.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type !== 'cache-urls' || !Array.isArray(d.urls)) return;
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const scope = self.registration.scope;
+    const urls = [...new Set(d.urls.slice(0, 400).filter((u) => typeof u === 'string' && u.startsWith(scope)).map((u) => u.split('#')[0].split('?')[0]))];
+    await Promise.all(urls.map(async (u) => {
+      if (await cache.match(u)) return;
+      try { const r = await fetch(u); if (r.ok) await cache.put(u, r); } catch { /* offline */ }
+    }));
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    // network first for the page itself so updates are seen; cached shell when offline
+    e.respondWith((async () => {
+      try {
+        const r = await fetch(req);
+        const cache = await caches.open(CACHE); cache.put('index.html', r.clone());
+        return r;
+      } catch {
+        return (await caches.match('index.html', { ignoreSearch: true })) || (await caches.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+  e.respondWith((async () => {
+    const hit = await caches.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const r = await fetch(req);
+      if (r.ok && r.type === 'basic') { const cache = await caches.open(CACHE); cache.put(req.url.split('?')[0], r.clone()); }
+      return r;
+    } catch {
+      return new Response('', { status: 504, statusText: 'offline' });
+    }
+  })());
+});

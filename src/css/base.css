@@ -1,0 +1,109 @@
+/* 룬 캐스터 — base: fonts, palette, reset, pixel frames, buttons.
+   Galmuri © Lee Minseo, SIL OFL 1.1 (fonts/OFL-Galmuri.txt). */
+@font-face { font-family: 'Galmuri11'; src: url('../fonts/Galmuri11.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Galmuri11'; src: url('../fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Galmuri9'; src: url('../fonts/Galmuri9.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+
+:root {
+  --u: 2px; --p: 2px;
+  --bg: #140c1c; --bg2: #1d1329; --panel: #2a1d3d; --panel2: #36264f; --panel3: #46336a;
+  --edge: #0b0612; --hi: #6a5494; --text: #f4eee0; --muted: #b3a6cc; --dim: #7d6f99;
+  --gold: #f6c84c; --gold-d: #b0802a; --red: #e04a4a; --red-d: #8a2030; --ink: #4ab0f0; --ink-d: #1f5a8a;
+  --focus: #9be36a; --focus-d: #3f7a2a; --el: #f6c84c; --el-l: #fff0b0; --el-d: #6a4a10;
+  --font: 'Galmuri11', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-s: 'Galmuri9', var(--font);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  font-size: clamp(12px, calc(var(--u) * 5.6), 22px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+body {
+  font-family: var(--font); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: none; font-smooth: never;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; }
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+[hidden] { display: none !important; }
+
+#app { position: fixed; inset: 0; overflow: hidden; }
+#game { position: absolute; display: block; background: #000; }
+#screens { position: absolute; inset: 0; pointer-events: none; }
+.screen { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column;
+  padding: max(0.6rem, var(--safe-t)) max(0.9rem, var(--safe-r)) max(0.6rem, var(--safe-b)) max(0.9rem, var(--safe-l)); }
+.screen.under { visibility: hidden; }
+.screen.overlay { background: rgba(11, 6, 18, 0.72); }
+.screen.pass { pointer-events: none; }
+.screen.pass .pe { pointer-events: auto; }
+
+/* ── pixel frame: hard 1-px notched corners, dark outline, inner bevel ── */
+.frame {
+  position: relative; background: var(--panel);
+  border: var(--p) solid var(--edge);
+  box-shadow: inset 0 var(--p) 0 var(--hi), inset 0 calc(var(--p) * -2) 0 rgba(0, 0, 0, 0.28), 0 var(--p) 0 var(--edge);
+  clip-path: polygon(var(--p) 0, calc(100% - var(--p)) 0, 100% var(--p), 100% calc(100% - var(--p)), calc(100% - var(--p)) 100%, var(--p) 100%, 0 calc(100% - var(--p)), 0 var(--p));
+}
+.frame.dark { background: var(--bg2); box-shadow: inset 0 var(--p) 0 #2c2040, 0 var(--p) 0 var(--edge); }
+.frame.gold { background: #3a2a14; border-color: var(--edge); box-shadow: inset 0 0 0 var(--p) var(--gold-d), inset 0 calc(var(--p) * 2) 0 var(--p) var(--gold); }
+.frame.el { box-shadow: inset 0 0 0 var(--p) var(--el-d), inset 0 calc(var(--p) * 2) 0 var(--p) var(--el); }
+
+/* ── buttons ── */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
+  min-height: max(36px, 2.7rem); padding: 0.35rem 1rem; margin: 0; cursor: pointer;
+  background: var(--panel3); color: var(--text); text-align: center; line-height: 1.25;
+  border: var(--p) solid var(--edge);
+  box-shadow: inset 0 var(--p) 0 #7a63a8, inset 0 calc(var(--p) * -2) 0 #2c1f44, 0 var(--p) 0 var(--edge);
+  clip-path: polygon(var(--p) 0, calc(100% - var(--p)) 0, 100% var(--p), 100% calc(100% - var(--p)), calc(100% - var(--p)) 100%, var(--p) 100%, 0 calc(100% - var(--p)), 0 var(--p));
+  touch-action: manipulation; overflow-wrap: anywhere; word-break: keep-all;
+}
+.btn:hover { background: #534078; }
+.btn:active, .btn.pressed { transform: translateY(var(--p)); box-shadow: inset 0 var(--p) 0 #2c1f44, 0 0 0 var(--edge); }
+.btn:focus-visible { outline: var(--p) solid var(--gold); outline-offset: calc(var(--p) * -4); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-primary { background: var(--gold); color: #2a1a06; font-weight: 700;
+  box-shadow: inset 0 var(--p) 0 #fff0a8, inset 0 calc(var(--p) * -2) 0 var(--gold-d), 0 var(--p) 0 var(--edge); }
+.btn-primary:hover { background: #ffd866; }
+.btn-ghost { background: transparent; box-shadow: none; border-color: transparent; color: var(--muted); }
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.btn-danger { background: var(--red); color: #fff; box-shadow: inset 0 var(--p) 0 #ff8a8a, inset 0 calc(var(--p) * -2) 0 var(--red-d), 0 var(--p) 0 var(--edge); }
+.btn-icon { min-width: max(36px, 2.7rem); padding: 0.3rem; }
+.btn .sub { display: block; font-size: 0.78em; color: inherit; opacity: 0.75; }
+
+/* ── common bits ── */
+.title-bar { display: flex; align-items: center; gap: 0.6rem; min-height: max(36px, 2.7rem); flex: none; }
+.title-bar h2 { margin: 0; font-size: 1.25rem; font-weight: 700; flex: 1; min-width: 0; text-shadow: 0 var(--p) 0 var(--edge); }
+.back-btn::before { content: ''; width: 0.5em; height: 0.5em; border: solid currentColor; border-width: 0 0 var(--p) var(--p); transform: rotate(45deg); margin-right: 0.1em; }
+.scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; min-height: 0;
+  scrollbar-width: thin; scrollbar-color: var(--hi) transparent; }
+.scroll::-webkit-scrollbar { width: 6px; } .scroll::-webkit-scrollbar-thumb { background: var(--hi); }
+.icon { image-rendering: pixelated; display: block; flex: none; }
+.muted { color: var(--muted); } .gold { color: var(--gold); } .small { font-family: var(--font-s); font-size: 0.85rem; }
+.tag { display: inline-block; padding: 0.05rem 0.4rem; background: var(--edge); color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.tag.el { background: var(--el-d); color: var(--el-l); }
+.row { display: flex; gap: 0.5rem; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+p { margin: 0; }
+.kbd-hint { display: none; } @media (pointer: fine) { .kbd-hint { display: inline; } }
+
+/* toasts */
+#toasts { position: fixed; left: 50%; top: max(0.6rem, var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; pointer-events: none; }
+.toast { padding: 0.35rem 0.8rem; max-width: 80vw; animation: toast 2.4s steps(12) forwards; }
+@keyframes toast { 0% { opacity: 0; transform: translateY(-6px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* rotate prompt + fatal error card */
+#rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: var(--bg); text-align: center; padding: 2rem; }
+body.portrait-block #rotate { display: flex; }
+#rotate .phone { width: 48px; height: 80px; border: 4px solid var(--text); position: relative; animation: rot 2.4s steps(8) infinite; image-rendering: pixelated; }
+#rotate .phone::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 4px; margin-left: -4px; background: var(--text); }
+@keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+#rotate b { font-size: 20px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 0 var(--edge); }
+#rotate span { font-size: 14px; color: var(--muted); }
+#fatal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(11, 6, 18, 0.92); padding: 1rem; }
+#fatal .card { max-width: 30rem; width: 100%; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.7rem; text-align: center; }
+#fatal h3 { margin: 0; color: var(--gold); font-size: 1.3rem; }
+#fatal details { font-size: 0.8rem; color: var(--dim); text-align: left; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+#fatal pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.3rem 0 0; max-height: 6rem; overflow-y: auto; font-size: 0.75rem; }

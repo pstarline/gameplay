@@ -1,0 +1,84 @@
+/* Loading, title, dialog, quiz, quiz result. */
+
+/* ── loading ── */
+.load { align-items: center; justify-content: center; gap: 0.8rem; }
+.load-title { font-size: 2rem; font-weight: 700; color: var(--gold); text-shadow: 0 var(--p) 0 var(--edge), var(--p) 0 0 var(--edge), calc(var(--p) * -1) 0 0 var(--edge); margin-top: 3rem; }
+.load-bar { width: min(20rem, 70vw); height: 1.1rem; padding: calc(var(--p)); }
+.load-fill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--gold) 0 6px, #ffd866 6px 8px); }
+.load-label { color: var(--muted); font-size: 0.9rem; }
+
+/* ── title ── */
+.title { flex-direction: row; align-items: center; justify-content: space-between; gap: 2rem; padding-left: max(2rem, var(--safe-l)); padding-right: max(2rem, var(--safe-r)); }
+.title-left { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.4rem; }
+.title-logo { width: 4.6rem; height: auto; animation: float 3s steps(6) infinite alternate; }
+@keyframes float { from { transform: translateY(0); } to { transform: translateY(-0.3rem); } }
+.title-name { margin: 0; font-size: 3.1rem; line-height: 1.1; font-weight: 700; color: var(--gold); letter-spacing: 0.05em;
+  text-shadow: 0 0.12em 0 var(--gold-d), 0 0.2em 0 var(--edge), 0.08em 0 0 var(--edge), -0.08em 0 0 var(--edge), 0 -0.08em 0 var(--edge); }
+.title-tag { color: var(--text); font-size: 1rem; margin-top: 0.3rem; text-shadow: 0 var(--p) 0 var(--edge); }
+.title-rec { margin-top: 0.3rem; }
+.title-menu { width: min(19rem, 46%); display: flex; flex-direction: column; gap: 0.45rem; }
+.title-menu .btn { width: 100%; }
+.title-row { gap: 0.45rem; }
+.title-row .btn { padding-left: 0.4rem; padding-right: 0.4rem; }
+.b-continue { flex-direction: column; gap: 0; }
+.title-ver { position: absolute; left: max(0.6rem, var(--safe-l)); bottom: max(0.4rem, var(--safe-b)); color: var(--dim); }
+
+/* ── dialog ── */
+.dialog-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+.dialog { width: min(26rem, 90%); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; animation: pop 0.18s steps(3); }
+.dialog h3 { margin: 0; font-size: 1.15rem; }
+.dialog-btns { gap: 0.6rem; }
+@keyframes pop { from { transform: scale(0.92); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+/* ── quiz ── */
+.quiz-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.quiz-body.slide .quiz-main { animation: slideIn 0.22s steps(4); }
+@keyframes slideIn { from { transform: translateX(1.2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+.quiz-head .quiz-count { color: var(--muted); font-size: 0.95rem; }
+.dots { display: flex; gap: 0.3rem; flex: none; }
+.dot { width: 0.75rem; height: 0.75rem; background: var(--panel); border: var(--p) solid var(--edge); }
+.dot.done { background: var(--hi); } .dot.on { background: var(--gold); }
+.dot.tb { background: var(--red); }
+.quiz-main { flex: 1; min-height: 0; display: flex; gap: 1rem; align-items: stretch; }
+.question { flex: 0 0 36%; align-self: center; min-height: 62%; max-height: 100%; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+.q-label { color: var(--gold); }
+.q-text { font-size: 1.2rem; font-weight: 700; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.quiz-main.tb .question { box-shadow: inset 0 0 0 var(--p) var(--red-d), inset 0 calc(var(--p) * 2) 0 var(--p) var(--red); }
+.answers { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; justify-content: center; overflow-y: auto; overflow-x: hidden; padding: 0.1rem 0.1rem 0.3rem; }
+.answer { justify-content: flex-start; text-align: left; flex: none; min-height: max(34px, 2.45rem); padding: 0.3rem 0.7rem 0.3rem 0.4rem; }
+.ans-key { flex: none; width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; background: var(--edge); color: var(--gold); font-size: 0.85rem; }
+.ans-text { flex: 1; min-width: 0; }
+.answer.picked { background: var(--gold); color: #2a1a06; }
+.answer.picked .ans-key { background: #2a1a06; }
+.quiz-intro { margin: auto; width: min(30rem, 92%); padding: 1.2rem 1.4rem; display: flex; flex-direction: column; gap: 0.7rem; text-align: center; }
+.quiz-intro h2 { margin: 0; font-size: 1.5rem; color: var(--gold); }
+.quiz-intro-btns { justify-content: center; gap: 0.6rem; margin-top: 0.3rem; }
+
+/* ── quiz result ── */
+.result { flex-direction: row; gap: 1.2rem; align-items: stretch; }
+.result-hero { flex: 0 0 34%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; text-align: center; }
+.portrait-frame { padding: calc(var(--p) * 2); background: var(--bg2); flex: none; }
+.portrait { width: 4rem; height: 4rem; }
+.portrait.big { width: 8rem; height: 8rem; }
+.result-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: var(--el); text-shadow: 0 var(--p) 0 var(--edge), var(--p) 0 0 var(--edge), calc(var(--p) * -1) 0 0 var(--edge), 0 calc(var(--p) * 2) 0 var(--el-d); }
+.result-kicker { color: var(--muted); }
+.result-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.result-scroll { flex: 1; display: flex; flex-direction: column; justify-content: safe center; gap: 0.5rem; padding-right: 0.2rem; }
+.result-reason { font-size: 1rem; line-height: 1.5; color: var(--text); }
+.rule-box { padding: 0.5rem 0.7rem; }
+.rule-name { font-weight: 700; } .rule-desc { margin-top: 0.15rem; }
+.sig-head { margin-top: 0.1rem; }
+.sig-list { display: flex; flex-direction: column; gap: 0.35rem; }
+.sig { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.4rem 0.55rem; }
+.sig-icon { width: 2rem; height: 2rem; }
+.sig-name { font-weight: 700; display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.sig-desc { color: var(--muted); margin-top: 0.1rem; }
+.runner { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.runner .btn { min-height: 2rem; padding: 0.1rem 0.5rem; margin-left: auto; }
+.result-btns { display: flex; flex-direction: column; gap: 0.4rem; flex: none; }
+.result-btns .row { gap: 0.4rem; }
+.reveal-1 .portrait-frame { animation: reveal1 0.9s steps(6) both; }
+.reveal-2 { animation: fadeUp 0.4s steps(4) 0.75s both; }
+.reveal-3 { animation: fadeUp 0.45s steps(4) 1.05s both; }
+@keyframes reveal1 { 0% { filter: brightness(0); transform: scale(0.6); } 60% { filter: brightness(3); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
