@@ -9,7 +9,7 @@
 //   quality 'perfect'|'good'|'faint'|'fail'
 //   tip     arrow only: logical point of the arrow tip (end of the shaft)
 import { SHAPES } from '../contract.js';
-import { resample, smooth, bbox, centroid, pathLength, dist, heading, wrap, clamp, smoothstep } from './geom.js';
+import { simplify, resample, smooth, bbox, centroid, pathLength, dist, heading, wrap, clamp, smoothstep } from './geom.js';
 import { shapePath, templateVariants } from './templates.js';
 import { QUALITY_T, PARAMS } from './tuning.js';
 
@@ -67,13 +67,20 @@ export function features(P, S, bb) {
   // straightness on a coarse, end-trimmed resample (robust to jitter and release flicks)
   const R = resample(S.slice(PARAMS.trim, S.length - PARAMS.trim), 16);
   const straight = dist(R[0], R[15]) / (pathLength(R) || 1e-6);
-  let total = 0, abs = 0;
-  const e = PARAMS.trim;
-  let h0 = heading(S[e], S[e + 1]);
-  for (let i = e + 1; i < S.length - 1 - e; i++) {
-    const h1 = heading(S[i], S[i + 1]);
+  // signed turning; a single-step hairpin (|turn| > ~143°, e.g. a cusp at an acute corner) is
+  // ambiguous, so it takes the orientation of the rest of the stroke
+  const e = PARAMS.trim, turns = [], U = smooth(S, PARAMS.turnSmooth);
+  let h0 = heading(U[e], U[e + 1]), rest = 0;
+  for (let i = e + 1; i < U.length - 1 - e; i++) {
+    const h1 = heading(U[i], U[i + 1]);
     const d = wrap(h1 - h0);
-    total += d; abs += Math.abs(d); h0 = h1;
+    turns.push(d); h0 = h1;
+    if (Math.abs(d) <= 2.5) rest += d;
+  }
+  let total = 0, abs = 0;
+  for (let d of turns) {
+    if (Math.abs(d) > 2.5 && Math.abs(rest) > 3 && Math.sign(d) !== Math.sign(rest)) d += Math.sign(rest) * 2 * Math.PI;
+    total += d; abs += Math.abs(d);
   }
   // windowed corners
   const k = PARAMS.cornerWin, win = [];
@@ -119,11 +126,19 @@ export function features(P, S, bb) {
     cornerMean += Math.abs(wrap(heading(S[w.i], S[i1]) - heading(S[i0], S[w.i])));
   }
   if (corners.length) cornerMean /= corners.length;
+  // polygon fit: segment count (a closed stroke's start/end joint merges when it is not a corner)
+  const idx = simplify(S, PARAMS.polyTol * maxDim);
+  let nSeg = idx.length - 1;
+  if (chord / maxDim < 0.3 && nSeg >= 3) {
+    const a = S[idx[idx.length - 2]], b = S[idx[1]];
+    const joint = Math.abs(wrap(heading(S[0], b) - heading(a, S[S.length - 1])));
+    if (joint < 0.6) nSeg--;
+  }
   let alternating = 0;
   for (let j = 1; j < corners.length; j++) if (Math.sign(corners[j].a) !== Math.sign(corners[j - 1].a)) alternating++;
   return {
     straight, peak: best ? Math.abs(best.a) : 0, gap: chord / maxDim, turn: Math.abs(total), absTurn: abs,
-    corners: corners.length, cornerMean, alternating, ratio, cornerIdx: ci, radial,
+    corners: corners.length, cornerMean, nSeg, alternating, ratio, cornerIdx: ci, radial,
   };
 }
 
@@ -135,15 +150,16 @@ function gates(f) {
   const sharp = smoothstep(0.75, 1.05, f.peak);
   const notSpiral = 1 - smoothstep(0.22, 0.38, f.radial) * smoothstep(7, 8.5, T);
   return {
-    tri: closed * smoothstep(2.9, 3.7, T) * smoothstep(8.2, 7.2, T) * smoothstep(0.5, 1.5, nC)
-      * smoothstep(4.6, 3.6, nC) * smoothstep(70, 86, deg),
-    circle: closed * smoothstep(4.0, 5.0, T) * smoothstep(9.2, 8.2, T) * smoothstep(2.6, 1.6, nC) * notSpiral,
-    star: closed * smoothstep(7.8, 9.2, T) * smoothstep(15, 13.5, T) * smoothstep(2, 3.2, nC),
+    tri: closed * smoothstep(2.9, 3.7, T) * smoothstep(8.2, 7.2, T) * smoothstep(1.0, 1.3, f.peak)
+      * smoothstep(4.6, 3.6, nC) * (f.nSeg === 3 ? 1 : f.nSeg === 4 ? 0.4 : 0),
+    circle: Math.max(closed, smoothstep(5.3, 5.9, T) * smoothstep(0.6, 0.45, f.gap)) * smoothstep(4.0, 5.0, T) * smoothstep(9.2, 8.2, T) * smoothstep(2.6, 1.6, nC) * notSpiral
+      * smoothstep(1.55, 1.25, f.peak),
+    star: closed * smoothstep(7.8, 9.2, T) * smoothstep(15, 13.5, T) * smoothstep(2, 3.2, nC) * (f.nSeg >= 5 && f.nSeg <= 7 ? 1 : 0.3),
     spiral: smoothstep(7.4, 8.6, T) * smoothstep(0.2, 0.34, f.radial) * smoothstep(0.1, 0.2, f.gap),
     zig: open * smoothstep(2.2, 1.4, T) * smoothstep(0.5, 1.5, nC) * (f.alternating >= 1 ? 1 : 0.35),
-    vee: open * sharp * smoothstep(0.8, 1.2, T) * smoothstep(3.3, 2.9, T) * smoothstep(0.5, 0.58, f.ratio)
+    vee: open * smoothstep(0.6, 0.9, f.peak) * smoothstep(0.45, 0.8, T) * smoothstep(4.0, 3.5, T) * smoothstep(0.5, 0.58, f.ratio)
       * smoothstep(2.8, 2.2, f.ratio) * smoothstep(2.6, 1.6, nC),
-    arrow: open * sharp * smoothstep(1.6, 2.1, T) * smoothstep(4.2, 3.6, T) * smoothstep(0.6, 0.52, f.ratio)
+    arrow: open * sharp * smoothstep(1.2, 1.7, T) * smoothstep(4.2, 3.6, T) * smoothstep(0.6, 0.52, f.ratio)
       * smoothstep(0.08, 0.14, f.ratio) * smoothstep(2.6, 1.6, nC),
   };
 }
@@ -187,7 +203,7 @@ export function recognize(points, allowed = SHAPES, opts = {}) {
     for (const s of SHAPES) {
       if (s === 'line') { scores.line = 0; continue; }
       const d = Math.acos(bestBy[s].cos);
-      scores[s] = clamp(1 - d / PARAMS.angleScale, 0, 1) * g[s];
+      scores[s] = clamp(1 - d / (PARAMS.angleScaleBy[s] || PARAMS.angleScale), 0, 1) * g[s];
       if (opts.debug) (out0.dists ||= {})[s] = d;
     }
     m = { bestBy, cand };

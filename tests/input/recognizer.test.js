@@ -23,6 +23,21 @@ test('M1 shapes (tri/line/circle) meet the corpus targets against all 8 runes', 
   assert.ok(r.worst.v <= 0.02);
 });
 
+test('all 8 runes meet the corpus targets (tuning seed and a held-out seed)', () => {
+  for (const seed of [1234, 777]) {
+    const r = evaluate(SHAPES, 300, seed);
+    checkTargets(r, SHAPES, `seed ${seed}`);
+  }
+});
+
+test('quality split on careful drawings is roughly 40% perfect / 45% good / 15% faint', () => {
+  const r = evaluate(SHAPES, 300, 4242);
+  let p = 0, g = 0, n = 0;
+  for (const s of SHAPES) { p += r.qual[s].perfect; g += r.qual[s].good; n += r.qual[s].n; }
+  assert.ok(p / n > 0.3 && p / n < 0.5, `perfect ${p / n}`);
+  assert.ok(g / n > 0.35 && g / n < 0.55, `good ${g / n}`);
+});
+
 test('fails: too small, empty, locked rune keeps its shape', () => {
   const tiny = shapePath('circle').map((p) => ({ x: 100 + p.x * 5, y: 100 + p.y * 5 }));
   assert.deepEqual([recognize(tiny).quality, recognize(tiny).reason], ['fail', '너무 작아요']);

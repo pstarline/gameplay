@@ -13,7 +13,7 @@ function closedOrder(verts, s, dir) {
 
 /**
  * Vertex/curve description of each rune.
- *   tri    {start 0..2, dir ±1, squash (y scale, 1 = equilateral), skew}
+ *   tri    {start 0..2, dir ±1, squash (y scale, 1 = equilateral), skew, mid (start mid-edge)}
  *   line   {}
  *   circle {start (rad), dir ±1, aspect, sweep (rad, default 2π)}
  *   zig    {mirror bool, w, h}
@@ -31,7 +31,12 @@ export function shapePath(shape, v = {}) {
         const a = d * Math.PI / 180;
         return { x: Math.cos(a) + (d === -90 ? sk : 0), y: Math.sin(a) * sq };
       });
-      return densify(closedOrder(base, v.start ?? 0, v.dir ?? 1));
+      const ord = closedOrder(base, v.start ?? 0, v.dir ?? 1);
+      if (v.mid) { // start (and end) halfway along the first edge
+        const m = { x: (ord[0].x + ord[1].x) / 2, y: (ord[0].y + ord[1].y) / 2 };
+        return densify([m, ord[1], ord[2], ord[0], m]);
+      }
+      return densify(ord);
     }
     case 'line':
       return densify([{ x: -1, y: 0 }, { x: 1, y: 0 }]);
@@ -92,7 +97,7 @@ export function templateVariants(shape) {
   const both = (o) => { V.push({ ...o, dir: 1 }); V.push({ ...o, dir: -1 }); };
   switch (shape) {
     case 'tri':
-      for (const squash of [1, 0.7, 1.35]) for (let s = 0; s < 3; s++) both({ squash, start: s });
+      for (const squash of [1, 0.7, 1.35]) for (let s = 0; s < 3; s++) for (const mid of [false, true]) both({ squash, start: s, mid });
       break;
     case 'line': V.push({}); break;
     case 'circle': for (const aspect of [1, 1.3]) for (const start of [0, Math.PI / 2]) both({ aspect, start }); break;
@@ -118,7 +123,7 @@ export const RUNE_GUIDE = Object.freeze({
   circle: '시작점으로 돌아오는 동그라미를 그려요. 시계 방향, 반시계 방향 모두 돼요.',
   zig: 'Z처럼 세 번 꺾어 그려요 (거꾸로 된 Z, N 모양도 돼요).',
   vee: 'V처럼 두 팔의 길이를 비슷하게 꺾어 그려요. 어느 쪽을 향해도 돼요.',
-  arrow: '쏠 방향으로 길게 그은 뒤, 끝에서 짧게 뒤로 꺾어 화살촉을 그려요 (몸통의 1/4~1/2 길이).',
+  arrow: '쏠 방향으로 길게 그은 뒤, 끝에서 짧게 뒤로 꺾어 화살촉을 그려요 (몸통의 1/4~1/3 길이).',
   spiral: '안에서 밖으로(또는 밖에서 안으로) 한 바퀴 반 이상 돌돌 말아요.',
   star: '다섯 꼭짓점 별을 한 번에 그려요. 시작점으로 돌아와 닫아요.',
 });

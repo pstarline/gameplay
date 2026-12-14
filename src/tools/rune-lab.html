@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>룬 연구실 (Rune Lab)</title>
+<style>
+  html, body { margin: 0; background: #15121c; color: #e8e2f0; font: 13px/1.4 system-ui, sans-serif; }
+  #wrap { display: flex; gap: 12px; padding: 10px; align-items: flex-start; flex-wrap: wrap; }
+  canvas#view { image-rendering: pixelated; background: #221d2c; touch-action: none; display: block; }
+  #side { width: 360px; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+  .row { margin: 6px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button { background: #2e2740; color: #e8e2f0; border: 1px solid #4a3f63; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  button.on { background: #6b4fd8; border-color: #a58bff; }
+  #result { font-size: 18px; font-weight: 600; min-height: 26px; }
+  .perfect { color: #ffe066; } .good { color: #8fe388; } .faint { color: #9fb7d9; } .fail { color: #ff7a7a; }
+  table { border-collapse: collapse; font-size: 11px; }
+  td, th { border: 1px solid #3a3150; padding: 1px 4px; text-align: right; }
+  th { background: #2a2338; }
+  td.diag { background: #23402a; } td.bad { background: #5a2430; }
+  .bar { height: 8px; background: #6b4fd8; display: inline-block; vertical-align: middle; }
+  #guide div { margin: 2px 0; }
+  small { color: #9a90ad; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="view" width="384" height="216"></canvas>
+  <div id="side">
+    <h1>룬 연구실 <small>그리기: 오른쪽 60% (터치) · 마우스는 어디서나</small></h1>
+    <div id="result">룬을 그려 보세요</div>
+    <div id="detail"><small>-</small></div>
+    <div class="row"><b>의도한 룬</b> <span id="intent"></span></div>
+    <div class="row">
+      <button id="mirror">거울</button><button id="lefty">왼손</button><button id="fog">잉크 안개</button>
+      <button id="reset">표 초기화</button>
+    </div>
+    <div class="row"><b>배운 룬</b> <span id="allowed"></span></div>
+    <div id="scores"></div>
+    <div class="row"><b>혼동 행렬</b> <small>(행 = 의도, 열 = 인식)</small></div>
+    <div id="matrix"></div>
+    <div class="row"><b>그리는 법</b></div>
+    <div id="guide"></div>
+  </div>
+</div>
+<script type="module" src="../js/input/lab.js"></script>
+</body>
+</html>

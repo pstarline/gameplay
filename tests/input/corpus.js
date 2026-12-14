@@ -75,7 +75,11 @@ function ideal(shape, r, sloppy) {
       do { a1 = r.range(lo, hi); a2 = r.range(lo, hi); a3 = 180 - a1 - a2; } while (a3 < lo || a3 > hi);
       const A = { x: 0, y: 0 }, B = { x: 1, y: 0 };
       const C = { x: Math.cos(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R), y: -Math.sin(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R) };
-      const verts = polygonOrder([A, B, C], Math.floor(r() * 3), r.sign());
+      let verts = polygonOrder([A, B, C], Math.floor(r() * 3), r.sign());
+      if (r() < 0.2) { // start mid-edge
+        const u = r.range(0.25, 0.75), P = { x: verts[0].x + (verts[1].x - verts[0].x) * u, y: verts[0].y + (verts[1].y - verts[0].y) * u };
+        verts = [P, verts[1], verts[2], verts[0]];
+      }
       return { pts: roundCorners(closeWith(verts, r.range(sloppy ? -0.12 : -0.05, sloppy ? 0.25 : 0.12)), round), rot: r.range(-20, 20) };
     }
     case 'line': {
@@ -107,7 +111,7 @@ function ideal(shape, r, sloppy) {
       return { pts: roundCorners(verts, round * 0.7), rot: r.pick([0, 90, 180, 270]) + r.range(-20, 20) };
     }
     case 'arrow': {
-      const barb = r.range(sloppy ? 15 : 22, sloppy ? 55 : 45) * D2R, bl = r.range(sloppy ? 0.16 : 0.2, sloppy ? 0.5 : 0.42) * 2;
+      const barb = r.range(sloppy ? 15 : 22, sloppy ? 55 : 45) * D2R, bl = r.range(sloppy ? 0.16 : 0.2, sloppy ? 0.45 : 0.4) * 2;
       const a = Math.PI + r.sign() * barb;
       const verts = [{ x: -1, y: 0 }, { x: 0, y: r.range(-1, 1) * 0.04 * (1 + S) }, { x: 1, y: 0 }, { x: 1 + Math.cos(a) * bl, y: Math.sin(a) * bl }];
       return { pts: roundCorners(verts, round * 0.6), rot: r.range(0, 360) };
@@ -180,12 +184,15 @@ function realise(path, rot, r, sloppy) {
   // low-frequency wobble perpendicular to the path
   const amp = size * r.range(0.005, sloppy ? 0.035 : 0.018), f1 = r.range(1, 4), ph = r.range(0, TAU);
   const L = pathLength(pts);
+  // hand tremor: short-period wobble (6–14 px) of up to ~1 px
+  const trem = r() < 0.5 ? r.range(0, sloppy ? 1.2 : 0.7) : 0, tper = r.range(6, 14);
   let acc = 0;
   pts = pts.map((p, i) => {
     if (i) acc += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
     const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
     const dl = Math.hypot(q.x - o.x, q.y - o.y) || 1, w = amp * Math.sin(TAU * f1 * acc / L + ph);
-    return { x: p.x - (q.y - o.y) / dl * w, y: p.y + (q.x - o.x) / dl * w };
+    const tr = trem * Math.sin(TAU * acc / tper + ph);
+    return { x: p.x - (q.y - o.y) / dl * (w + tr), y: p.y + (q.x - o.x) / dl * (w + tr) };
   });
   // time it: variable speed, 120 Hz sampling, jitter, 1.5 px min spacing
   const speed = r.range(140, 650), vph = r.range(0, TAU), vf = r.range(0.5, 2.5);
