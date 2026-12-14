@@ -32,7 +32,7 @@ export function codexScene(app, { tab = 'spells' } = {}) {
       h('div.scroll.enemy-grid', all.map((x) => {
         const seen = codex.enemies.includes(x.id);
         const ed = app.element(x.element);
-        const card = h(`div.enemy-card.frame.dark${seen ? '' : '.unseen'}${x.boss ? '.boss' : ''}`, { dataset: { enemy: x.id } },
+        const card = h(`div.enemy-card.frame.dark${seen ? '' : '.unseen'}${x.boss ? '.is-boss' : ''}`, { dataset: { enemy: x.id } },
           seen ? app.icon('enemy', x.id, 16, 'icon enemy-icon') : h('div.enemy-q', '?'),
           h('div.grow',
             h('b.enemy-name', seen ? x.name : '???'),

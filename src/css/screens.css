@@ -36,11 +36,11 @@
 @keyframes slideIn { from { transform: translateX(1.2rem); opacity: 0; } to { transform: none; opacity: 1; } }
 .quiz-head .quiz-count { color: var(--muted); font-size: 0.95rem; }
 .dots { display: flex; gap: 0.3rem; flex: none; }
-.dot { width: 0.6rem; height: 0.6rem; background: var(--panel); border: var(--p) solid var(--edge); }
+.dot { width: 0.75rem; height: 0.75rem; background: var(--panel); border: var(--p) solid var(--edge); }
 .dot.done { background: var(--hi); } .dot.on { background: var(--gold); }
 .dot.tb { background: var(--red); }
 .quiz-main { flex: 1; min-height: 0; display: flex; gap: 1rem; align-items: stretch; }
-.question { flex: 0 0 36%; padding: 1rem; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+.question { flex: 0 0 36%; align-self: center; min-height: 62%; max-height: 100%; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
 .q-label { color: var(--gold); }
 .q-text { font-size: 1.2rem; font-weight: 700; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .quiz-main.tb .question { box-shadow: inset 0 0 0 var(--p) var(--red-d), inset 0 calc(var(--p) * 2) 0 var(--p) var(--red); }

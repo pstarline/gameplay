@@ -23,10 +23,10 @@ function steps(app, element) {
 export function createTutorial(app, game, { element, step = -1, thenRun = false, proxy }) {
   const list = steps(app, element);
   let i = step, moveT = 0, demo = null, t = 0, guideDemos = [];
-  const card = h('div.tut-card.frame.pe');
+  const card = h('div.tut-card.frame');
   const guide = h('div.guide.frame.pe', { hidden: true });
   const guideBtn = btn('룬 안내', () => toggleGuide(), { cls: 'hud-guide pe' });
-  const el = h('div.tut', card, guide, guideBtn);
+  const el = h('div.tut', card, guide);
   app.tint(el, element);
 
   function toggleGuide(force) {
@@ -51,13 +51,13 @@ export function createTutorial(app, game, { element, step = -1, thenRun = false,
     card.hidden = false;
     const s = list[i];
     demo = s.shape ? runeDemo(s.shape, { size: 32, color: '#f6c84c' }) : null;
-    card.append(
+    card.append(...[
       h('div.tut-top', h('span.tut-step.small', `연습 ${Math.min(i + 1, list.length)}/${list.length}`), btn('건너뛰기', () => finish(), { kind: 'ghost', cls: 'b-skip', sound: 'ui.back' })),
       h('div.tut-main', demo ? demo.el : null, h('div.grow', h('b.tut-title', s.title), h('p.tut-text', s.text))),
       s.next ? btn('알겠어요', () => advance(), { kind: 'primary', cls: 'b-next' }) : null,
       s.done ? h('div.row.tut-btns',
         btn('계속 연습', () => { i = -1; show(); }, { cls: 'grow b-keep' }),
-        thenRun ? btn('모험 떠나기', () => app.startRun({ element }), { kind: 'primary', cls: 'grow b-go' }) : btn('돌아가기', () => app.scenes.back(), { kind: 'primary', cls: 'grow b-go' })) : null);
+        thenRun ? btn('모험 떠나기', () => app.startRun({ element }), { kind: 'primary', cls: 'grow b-go' }) : btn('돌아가기', () => app.scenes.back(), { kind: 'primary', cls: 'grow b-go' })) : null].filter(Boolean));
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
   }
   function advance() {
@@ -75,7 +75,7 @@ export function createTutorial(app, game, { element, step = -1, thenRun = false,
   show();
 
   return {
-    el,
+    el, guideBtn,
     destroy() { game.off('cast', onCast); game.off('dodge', onDodge); },
     update(dt) {
       t += dt;

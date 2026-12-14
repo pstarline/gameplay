@@ -68,8 +68,9 @@ function frame(now) {
   if (dt > 0.05) dt = 0.05; else if (dt < 0) dt = 0;
   try {
     app.scenes.update(dt);
-    const ctx = app.view.begin();
-    ctx.fillStyle = '#140c1c'; ctx.fillRect(0, 0, 384, 216);
+    const clip = app.scenes.stack.some((s) => s.clip); // the game world clips to 384×216; menus bleed
+    const ctx = app.view.begin(clip);
+    if (clip) { ctx.fillStyle = '#140c1c'; ctx.fillRect(0, 0, 384, 216); }
     try { app.scenes.render(ctx, now / 1000); } finally { app.view.end(); }
   } catch (err) {
     running = false;

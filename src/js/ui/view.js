@@ -24,6 +24,8 @@ export function createView(canvas) {
     view.cssScale = k / dpr;
     view.rect = { x: view.dx / dpr, y: view.dy / dpr, w: (VIEW_W * k) / dpr, h: (VIEW_H * k) / dpr };
     view.W = W; view.H = H;
+    // visible logical extent of the whole canvas (letterbox included), for full-bleed backdrops
+    view.ext = { x0: -view.dx / k, y0: -view.dy / k, x1: (bw - view.dx) / k, y1: (bh - view.dy) / k };
     const root = document.documentElement.style;
     root.setProperty('--u', `${view.cssScale}px`);
     root.setProperty('--gx', `${view.rect.x}px`); root.setProperty('--gy', `${view.rect.y}px`);
@@ -33,12 +35,12 @@ export function createView(canvas) {
     view.listeners.forEach((f) => f(view));
   }
   /** Clears the letterbox and returns ctx transformed + clipped to logical pixels. Call end() after. */
-  view.begin = () => {
+  view.begin = (clip = true) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b0612'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy);
-    ctx.beginPath(); ctx.rect(0, 0, VIEW_W, VIEW_H); ctx.clip();
+    if (clip) { ctx.beginPath(); ctx.rect(0, 0, VIEW_W, VIEW_H); ctx.clip(); }
     ctx.imageSmoothingEnabled = false;
     return ctx;
   };

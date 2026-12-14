@@ -58,6 +58,7 @@ export function playScene(app, params) {
 
   const hud = createHud(app, game, { mode, onPause: openPause });
   const tutorial = mode === 'practice' ? createTutorial(app, game, { element, step: params.tutorial ? 0 : -1, thenRun: params.thenRun, proxy }) : null;
+  if (tutorial) hud.addCorner(tutorial.guideBtn);
   const el = h('div.play.pass', hud.el, tutorial ? tutorial.el : null);
 
   // ── events: audio, codex, reward, end of run, checkpoint ──
@@ -98,7 +99,7 @@ export function playScene(app, params) {
   }
 
   const scene = {
-    el, input: true,
+    el, input: true, clip: true,
     music: () => {
       if (mode === 'practice') return 'title';
       if (game.state.boss) return 'boss';
@@ -106,7 +107,7 @@ export function playScene(app, params) {
       return (fl && fl.music) || `floor${Math.min(3, game.state.floor || 1)}`;
     },
     enter() {
-      if (mode === 'run') { save.data.lastElement = element; save.commit(); }
+      if (mode === 'run') { save.data.lastElement = element; save.commit(); handlers.roomStart(); } // first room may start inside createGame
       if (game.state.boss) app.audio.music('boss');
     },
     exit() {

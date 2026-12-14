@@ -9,7 +9,10 @@ const SIGNATURE = ['tri', 'spiral', 'star'];
 export function reasonLine(reasons, e) {
   const rs = [...new Set((reasons || []).filter(Boolean))].slice(0, 2);
   if (!rs.length) return `${josa(e.style || e.name, '을/를')} 즐기는 당신에게 어울리는 속성이에요.`;
-  const quoted = rs.map((r) => `‘${String(r).replace(/[.。!?]+$/, '')}’`).join(', ');
+  const clean = rs.map((r) => String(r).trim().replace(/[.。!?]+$/, ''));
+  // design's reasons read like "문을 부수고 들어가는 당신" → "A, B. 그런 당신에게는 …"
+  if (clean.every((r) => r.endsWith('당신'))) return `${clean.join(', ')}. 그런 당신에게는 ${e.name}의 마법이 어울려요.`;
+  const quoted = clean.map((r) => `‘${r}’`).join(', ');
   return `${quoted}${rs.length > 1 ? ' 같은' : '라는'} 선택이 ${e.name} 속성을 가리켰어요.`;
 }
 

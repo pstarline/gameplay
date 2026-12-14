@@ -39,8 +39,8 @@
 .rule-label { color: var(--el-l); font-weight: 700; white-space: nowrap; text-shadow: 0 1px 0 var(--edge); }
 .rule-body { display: flex; align-items: center; gap: calc(var(--u) * 3); }
 .pips { display: flex; gap: max(1px, var(--u)); }
-.pip { display: block; width: calc(var(--u) * 4); height: calc(var(--u) * 6); min-width: 5px; min-height: 7px; background: var(--edge); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 0.5)) var(--el-d); }
-.pip.on { background: var(--el); box-shadow: inset 0 max(1px, var(--u)) 0 var(--el-l); }
+.pip { display: block; width: calc(var(--u) * 4); height: calc(var(--u) * 6); min-width: 5px; min-height: 7px; background: var(--el-d); opacity: 0.55; }
+.pip.on { background: var(--el); opacity: 1; box-shadow: inset 0 max(1px, var(--u)) 0 var(--el-l); }
 .rule-fire .pip.on:nth-child(n+8) { background: #ff5a2a; }
 .rule.hot { animation: hot 0.4s steps(2) infinite; }
 @keyframes hot { 50% { box-shadow: inset 0 0 0 max(1px, var(--u)) #ff5a2a; } }
@@ -52,7 +52,7 @@
 .beat-dot.on { background: var(--el-l); box-shadow: 0 0 0 max(1px, var(--u)) var(--el); }
 
 .hud-pause { min-width: max(36px, calc(var(--u) * 20)); min-height: max(36px, calc(var(--u) * 20)); width: max(36px, calc(var(--u) * 20)); padding: 0; }
-.pause-ic { display: block; width: 40%; height: 45%; border-left: calc(var(--u) * 2.5) solid currentColor; border-right: calc(var(--u) * 2.5) solid currentColor; min-width: 10px; }
+.pause-ic { display: block; flex: none; width: max(12px, calc(var(--u) * 8)); height: max(14px, calc(var(--u) * 9)); border-left: max(4px, calc(var(--u) * 2.5)) solid currentColor; border-right: max(4px, calc(var(--u) * 2.5)) solid currentColor; }
 
 /* boss / room / sequence */
 .where { padding: 0.1em 0.6em; background: rgba(11, 6, 18, 0.65); color: var(--muted); white-space: nowrap; }
@@ -71,9 +71,9 @@
 @keyframes mirrorPulse { to { box-shadow: inset 0 0 0 calc(var(--u) * 3) rgba(200, 244, 255, 0.25); } }
 
 /* combo */
-.combo { position: absolute; right: max(calc(var(--u) * 6), var(--safe-r)); top: calc(var(--u) * 36 + var(--safe-t)); display: flex; align-items: baseline; gap: 0.25em; color: var(--gold); text-shadow: 0 max(1px, var(--u)) 0 var(--edge), max(1px, var(--u)) 0 0 var(--edge), calc(max(1px, var(--u)) * -1) 0 0 var(--edge); }
+.combo-ctr { position: absolute; right: max(calc(var(--u) * 6), var(--safe-r)); top: calc(var(--u) * 36 + var(--safe-t)); display: flex; align-items: baseline; gap: 0.25em; color: var(--gold); text-shadow: 0 max(1px, var(--u)) 0 var(--edge), max(1px, var(--u)) 0 0 var(--edge), calc(max(1px, var(--u)) * -1) 0 0 var(--edge); }
 .combo-n { font-size: 2em; line-height: 1; } .combo-l { font-size: 0.9em; }
-.combo.pop { animation: comboPop 0.2s steps(3); }
+.combo-ctr.pop { animation: comboPop 0.2s steps(3); }
 @keyframes comboPop { from { transform: scale(1.4); } to { transform: none; } }
 
 /* known shapes strip */
@@ -90,16 +90,16 @@
 .banner.show { visibility: visible; animation: bannerIn 0.25s steps(3) forwards; }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, 30%) scale(1.2); } to { opacity: 1; transform: translate(-50%, 0); } }
 .banner.big { top: 26%; } .banner.big b { font-size: 2.4em; color: var(--gold); line-height: 1.15; } .banner.big small { font-size: 1em; color: var(--text); }
-.banner.big.boss b, .banner.big.phase b { color: #ff8a8a; }
+.banner.big.b-boss b, .banner.big.b-phase b { color: #ff8a8a; }
 .banner .b-desc { margin-top: 0.3em; padding: 0.15em 0.6em; background: rgba(11, 6, 18, 0.75); text-shadow: none; }
 .banner.mid { top: 44%; } .banner.mid b { font-size: 1.7em; color: var(--el-l); line-height: 1.15; } .banner.mid small { color: var(--muted); }
-.banner.mid.reaction b { color: #ffe08a; } .banner.mid.combo b { color: #ffa8f0; }
+.banner.mid.b-reaction b { color: #ffe08a; } .banner.mid.b-combo b { color: #ffa8f0; }
 .banner.small-b { bottom: calc(var(--u) * 34 + var(--safe-b)); padding: 0.2em 0.7em; background: rgba(11, 6, 18, 0.78); text-shadow: none; white-space: nowrap; }
 .banner.small-b b { color: #ff9a7a; }
 
 /* practice tutorial + rune guide */
 .tut { position: absolute; inset: 0; pointer-events: none; font-size: max(11px, calc(var(--u) * 6.2)); }
-.tut-card { position: absolute; left: 50%; top: max(calc(var(--u) * 20), var(--safe-t)); transform: translateX(-50%); width: min(62%, calc(var(--u) * 200)); padding: 0.5em 0.7em; display: flex; flex-direction: column; gap: 0.4em; }
+.tut-card { pointer-events: none; position: absolute; left: 50%; top: max(calc(var(--u) * 20), var(--safe-t)); transform: translateX(-50%); width: min(62%, calc(var(--u) * 200)); padding: 0.5em 0.7em; display: flex; flex-direction: column; gap: 0.4em; }
 .tut-card.pop { animation: pop 0.2s steps(3); }
 .tut-top { display: flex; justify-content: space-between; align-items: center; }
 .tut-top .btn { min-height: 28px; padding: 0 0.5em; font-size: 0.9em; }
@@ -108,8 +108,8 @@
 .tut-main .rune-demo { width: calc(var(--u) * 28); height: calc(var(--u) * 28); min-width: 40px; min-height: 40px; background: var(--bg2); }
 .tut-title { color: var(--gold); display: block; }
 .tut-btns { gap: 0.4em; }
-.tut .btn { min-height: max(32px, 2.2em); }
-.hud-guide { position: absolute; right: calc(max(calc(var(--u) * 5), var(--safe-r)) + max(36px, calc(var(--u) * 20)) + calc(var(--u) * 3)); top: max(calc(var(--u) * 4), var(--safe-t)); min-height: max(36px, calc(var(--u) * 20)); padding: 0 0.7em; }
+.tut .btn { pointer-events: auto; min-height: max(32px, 2.2em); }
+.hud-guide { min-height: max(36px, calc(var(--u) * 20)); padding: 0 0.7em; }
 .hud-guide.on { background: var(--gold); color: #2a1a06; }
 .guide { position: absolute; right: max(calc(var(--u) * 5), var(--safe-r)); top: calc(max(calc(var(--u) * 4), var(--safe-t)) + max(36px, calc(var(--u) * 20)) + calc(var(--u) * 4)); bottom: calc(var(--u) * 30); width: min(46%, calc(var(--u) * 150)); padding: 0.5em; display: flex; flex-direction: column; gap: 0.3em; }
 .guide-head { display: flex; justify-content: space-between; align-items: center; }

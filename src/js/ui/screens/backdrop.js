@@ -22,10 +22,12 @@ export function createBackdrop(app, { theme = 'crypt', element = null, wizard = 
     element, theme, wizard, dim,
     render(ctx, t) {
       const art = app.art;
+      const e = app.view.ext || { x0: 0, y0: 0, x1: VIEW_W, y1: VIEW_H };
+      const X0 = Math.floor(e.x0 / 16) * 16 - 16, Y0 = Math.floor(e.y0 / 16) * 16 - 16;
       const ox = Math.floor((t * 6) % 16), oy = Math.floor((t * 3) % 16);
       if (art) {
-        for (let y = -16; y < VIEW_H + 16; y += 16) {
-          for (let x = -16; x < VIEW_W + 16; x += 16) {
+        for (let y = Y0; y < e.y1 + 16; y += 16) {
+          for (let x = X0; x < e.x1 + 16; x += 16) {
             const tx = Math.floor((x + ox) / 16), ty = Math.floor((y + oy) / 16);
             const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
             const id = h % 23 === 0 ? `deco${h % 6}` : `floor${h % 4}`;
@@ -33,12 +35,13 @@ export function createBackdrop(app, { theme = 'crypt', element = null, wizard = 
           }
         }
       }
-      ctx.fillStyle = `rgba(20,12,28,${bd.dim})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = `rgba(20,12,28,${bd.dim})`; ctx.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
       // rune motes
       ctx.lineWidth = 1;
       for (const m of motes) {
-        const y = ((m.y - t * m.sp) % (VIEW_H + 30) + VIEW_H + 30) % (VIEW_H + 30) - 15;
-        const x = m.x + Math.sin(t * 0.7 + m.ph) * 6;
+        const H = e.y1 - e.y0 + 30;
+        const y = e.y0 + ((m.y - t * m.sp) % H + H) % H - 15;
+        const x = e.x0 + m.x / VIEW_W * (e.x1 - e.x0) + Math.sin(t * 0.7 + m.ph) * 6;
         const pal = app.element(bd.element || m.el);
         const a = 0.25 + 0.2 * Math.sin(t * 1.3 + m.ph);
         ctx.globalAlpha = Math.max(0, a);
@@ -55,10 +58,13 @@ export function createBackdrop(app, { theme = 'crypt', element = null, wizard = 
         const bob = Math.round(Math.sin(t * 2) * 1);
         try { art.drawSprite(ctx, `wizard.${bd.element}`, 'idle', t, VIEW_W * 0.2, VIEW_H * 0.72 + bob, { scale: 2 }); } catch { /* sprite missing */ }
       }
-      // vignette: stepped dark bands (pixel look)
+      // vignette: stepped dark bands at the screen edges (pixel look)
       ctx.fillStyle = 'rgba(11,6,18,0.35)';
-      ctx.fillRect(0, 0, VIEW_W, 6); ctx.fillRect(0, VIEW_H - 6, VIEW_W, 6); ctx.fillRect(0, 0, 6, VIEW_H); ctx.fillRect(VIEW_W - 6, 0, 6, VIEW_H);
-      ctx.fillRect(0, 0, VIEW_W, 3); ctx.fillRect(0, VIEW_H - 3, VIEW_W, 3);
+      const w = e.x1 - e.x0, hh = e.y1 - e.y0;
+      for (const d of [6, 3]) {
+        ctx.fillRect(e.x0, e.y0, w, d); ctx.fillRect(e.x0, e.y1 - d, w, d);
+        ctx.fillRect(e.x0, e.y0, d, hh); ctx.fillRect(e.x1 - d, e.y0, d, hh);
+      }
     },
   };
   return bd;

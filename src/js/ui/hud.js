@@ -19,7 +19,7 @@ export function createHud(app, game, { mode = 'run', onPause }) {
   const boss = h('div.boss', { hidden: true }, h('div.boss-top', bossName, bossPhase), h('div.bar.bar-boss', bossGhost, bossFill));
   const seq = h('div.seq', { hidden: true });
   const mirror = h('div.mirror-frame', { hidden: true }, h('span.mirror-tag', '거울 반전'));
-  const comboN = h('b.combo-n'); const combo = h('div.combo', { hidden: true }, comboN, h('span.combo-l', '콤보'));
+  const comboN = h('b.combo-n'); const combo = h('div.combo-ctr', { hidden: true }, comboN, h('span.combo-l', '콤보'));
   const shapes = h('div.shapes');
   const dodge = h('div.dodge', h('div.dodge-fill'), h('span', '회피'));
   const bannerBig = h('div.banner.big'); const bannerMid = h('div.banner.mid'); const bannerSmall = h('div.banner.small-b');
@@ -61,28 +61,31 @@ export function createHud(app, game, { mode = 'run', onPause }) {
 
   const nameOf = (list, id) => { const x = (app.DATA[list] || []).find((r) => r.id === id); return x ? x.name : null; };
   const ev = {
-    fizzle: (reason) => banner(bannerSmall, h('span', h('b', '불발 '), reason || '룬을 알아보지 못했어요'), 1300, 'fizzle'),
-    reaction: (id) => banner(bannerMid, [h('small', '반응'), h('b', nameOf('REACTIONS', id) || id)], 1200, 'reaction'),
-    combo: (id) => banner(bannerMid, [h('small', '조합 마법'), h('b', nameOf('COMBOS', id) || id)], 1400, 'combo'),
-    bossStart: (b) => banner(bannerBig, [h('small', '보스 등장'), h('b', (b && b.name) || (game.state.boss && game.state.boss.name) || '')], 2200, 'boss'),
-    bossPhase: (n, twist) => banner(bannerBig, [h('small', `${n}페이즈`), h('b', twist ? TWIST_NAME[twist] || twist : '보스가 분노했어요'), twist && TWIST_DESC[twist] ? h('span.b-desc', TWIST_DESC[twist]) : null].filter(Boolean), 2600, 'phase'),
-    roomClear: () => banner(bannerBig, [h('b', '방 클리어!')], 1300, 'clear'),
-    floorClear: (f) => banner(bannerBig, [h('small', `${f}층`), h('b', '층 클리어!')], 2000, 'clear'),
-    roomStart: () => { const s = game.state; if (s.room === 1 && mode === 'run') { const fl = (app.DATA.FLOORS || [])[s.floor - 1]; banner(bannerBig, [h('small', `${s.floor}층`), h('b', fl ? fl.name : `${s.floor}층`)], 1800, 'floor'); } },
+    fizzle: (reason) => banner(bannerSmall, h('span', h('b', '불발 '), reason || '룬을 알아보지 못했어요'), 1300, 'b-fizzle'),
+    reaction: (id) => banner(bannerMid, [h('small', '반응'), h('b', nameOf('REACTIONS', id) || id)], 1200, 'b-reaction'),
+    combo: (id) => banner(bannerMid, [h('small', '조합 마법'), h('b', nameOf('COMBOS', id) || id)], 1400, 'b-combo'),
+    bossStart: (b) => banner(bannerBig, [h('small', '보스 등장'), h('b', (b && b.name) || (game.state.boss && game.state.boss.name) || '')], 2200, 'b-boss'),
+    bossPhase: (n, twist) => banner(bannerBig, [h('small', `${n}페이즈`), h('b', twist ? TWIST_NAME[twist] || twist : '보스가 분노했어요'), twist && TWIST_DESC[twist] ? h('span.b-desc', TWIST_DESC[twist]) : null].filter(Boolean), 2600, 'b-phase'),
+    roomClear: () => banner(bannerBig, [h('b', '방 클리어!')], 1300, 'b-clear'),
+    floorClear: (f) => banner(bannerBig, [h('small', `${f}층`), h('b', '층 클리어!')], 2000, 'b-clear'),
+    roomStart: () => { const s = game.state; if (s.room === 1 && mode === 'run') { const fl = (app.DATA.FLOORS || [])[s.floor - 1]; banner(bannerBig, [h('small', `${s.floor}층`), h('b', fl ? fl.name : `${s.floor}층`)], 1800, 'b-floor'); } },
     learn: (shape) => {
       shapeKey = ''; // rebuild then flash
       setTimeout(() => { const n = shapes.querySelector(`[data-shape="${shape}"]`); if (n) n.classList.add('flash'); }, 30);
       const sp = app.spell(`${element}.${shape}`);
-      banner(bannerMid, [h('small', '새 룬 습득'), h('b', sp ? sp.name : SHAPE_NAME[shape] || shape)], 1800, 'learn');
+      banner(bannerMid, [h('small', '새 룬 습득'), h('b', sp ? sp.name : SHAPE_NAME[shape] || shape)], 1800, 'b-learn');
     },
-    blocked: (reason) => banner(bannerSmall, h('span', reason || '먹물이 그림판을 가렸어요'), 900, 'fizzle'),
+    blocked: (reason) => banner(bannerSmall, h('span', reason || '먹물이 그림판을 가렸어요'), 900, 'b-fizzle'),
   };
   for (const [k, f] of Object.entries(ev)) if (k !== 'blocked') game.on(k, f);
 
   let comboShown = 0, bossGhostV = 1, seqKey = '', statusKey = '';
+  const tr = el.querySelector('.hud-tr');
   return {
     el,
     events: ev,
+    /** Adds a control to the top-right cluster, left of the pause button. */
+    addCorner(node) { tr.insertBefore(node, pauseBtn); },
     destroy() { for (const [k, f] of Object.entries(ev)) if (k !== 'blocked') game.off(k, f); timers.forEach((t) => clearTimeout(t)); },
     update(dt) {
       const s = game.state;

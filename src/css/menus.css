@@ -35,11 +35,11 @@
 .codex-tabs { display: flex; gap: 0.3rem; margin-left: auto; }
 .codex-tab { min-height: max(32px, 2.3rem); padding: 0.2rem 0.8rem; }
 .codex-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.el-chips { display: flex; gap: 0.3rem; overflow-x: auto; flex: none; padding-bottom: 0.2rem; touch-action: pan-x; scrollbar-width: none; }
-.el-chip { flex: none; min-height: max(32px, 2.3rem); padding: 0.15rem 0.45rem; }
+.el-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: none; }
+.el-chip { flex: 1 0 auto; min-height: max(32px, 2.3rem); padding: 0.15rem 0.45rem; }
 .enemy-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.4rem; align-content: start; padding-right: 0.2rem; }
 .enemy-card { display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem; }
-.enemy-card.boss { box-shadow: inset 0 0 0 var(--p) var(--red-d); }
+.enemy-card.is-boss { box-shadow: inset 0 0 0 var(--p) var(--red-d); }
 .enemy-icon, .enemy-q { width: 2rem; height: 2rem; flex: none; }
 .enemy-q { display: flex; align-items: center; justify-content: center; background: var(--edge); color: var(--dim); font-weight: 700; }
 .enemy-card.unseen { opacity: 0.6; }
