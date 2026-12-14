@@ -62,7 +62,7 @@ export const SLASH = {
   earth(g, fx, t, p) { // earthquake crack with spikes erupting
     const R = E('earth').r, [x0, y0, , , x1, y1] = sweep(fx, p), n = 7, shown = Math.min(1, p / 0.25);
     alpha(g, env(p, 0, 0.3), () => {
-      zig(g, x0, y0, lerp(x0, x1, shown), lerp(y0, y1, shown), fx.seed || 1, 2, [R[0], R[1]], 8);
+      zig(g, x0, y0, lerp(x0, x1, shown), lerp(y0, y1, shown), fx.seed || 1, 2, [R[1], R[4]], 8);
       for (let i = 0; i <= n * shown; i++) {
         const u = i / n, x = lerp(x0, x1, u), y = lerp(y0, y1, u), h = Math.round(Math.max(0, Math.sin(Math.min(1, (p - u * 0.25) * 3) * Math.PI)) * 8);
         if (h > 0) { line(g, x - 2, y, x, y - h, R[3], 2); line(g, x, y - h, x + 2, y, R[1], 2); px(g, x, y - h, R[5]); }
@@ -161,7 +161,7 @@ export const CHAIN = {
   earth(g, fx, t, p) {
     const R = E('earth').r, [x0, y0, x1, y1] = seg(fx);
     alpha(g, env(p, 0, 0.3), () => {
-      line(g, x0, y0, x1, y1, R[1], 1);
+      line(g, x0, y0, x1, y1, R[3], 1);
       const fall = Math.min(1, p * 2.2), y = y1 - 30 * (1 - fall);
       spr(g, 'earth', 'rockL', x1, y); spr(g, 'earth', 'rock', x1 + 5, y - 8 * (1 - fall) - 4);
       if (fall >= 1) burst(g, { ...fx, x: x1, y: y1 }, 'earth', (p - 0.45) / 0.55, 6, 10, 'rock', { flat: 0.6 });
@@ -179,7 +179,7 @@ export const CHAIN = {
     const R = E('shadow').r, [x0, y0, x1, y1] = seg(fx), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
     alpha(g, env(p, 0, 0.4), () => {
       let prev = [x0, y0];
-      for (let i = 1; i <= 12; i++) { const u = i / 12, w = Math.sin(u * 7 + t * 12) * 4, cur = [x0 + dx * u - dy / len * w, y0 + dy * u + dx / len * w]; line(g, prev[0], prev[1], cur[0], cur[1], R[3], 2); prev = cur; }
+      for (let i = 1; i <= 12; i++) { const u = i / 12, w = Math.sin(u * 7 + t * 12) * 4, cur = [x0 + dx * u - dy / len * w, y0 + dy * u + dx / len * w]; line(g, prev[0], prev[1], cur[0], cur[1], R[2], 3); line(g, prev[0], prev[1], cur[0], cur[1], R[4], 1); prev = cur; }
       spr(g, 'shadow', 'skull', x1, y1 - 6 - p * 4);
     });
   },

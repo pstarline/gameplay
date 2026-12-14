@@ -68,7 +68,7 @@ export const BOLT = {
     for (let i = 0; i < 4; i++) { const ph = (t * 3 + i / 4) % 1; const [x, y] = at(fx, -5 - ph * 16, Math.sin(i * 2 + t * 9) * 3); alpha(g, 0.9 - ph * 0.8, () => spr(g, 'shadow', 'smoke', x, y)); }
     const [bx, by] = at(fx, -r - 6), [hx, hy] = at(fx, r + 4);
     glow(g, fx.x, fx.y, r + 5, R[4], 0.4);
-    line(g, bx, by, hx, hy, R[0], 5); line(g, bx, by, hx, hy, R[2], 3); line(g, ...at(fx, -r), hx, hy, R[4], 1);
+    line(g, bx, by, hx, hy, R[1], 5); line(g, bx, by, hx, hy, R[3], 3); line(g, ...at(fx, -r), hx, hy, R[4], 1);
     px(g, hx, hy, '#ffd8ff');
   },
   nature(g, fx, t) {

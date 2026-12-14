@@ -94,6 +94,8 @@ export function glow(g, x, y, r, c, a = 0.35) {
   for (let k = 3; k >= 1; k--) { g.globalAlpha = ga * a * (0.45 / k + 0.1); disc(g, x, y, r * k / 3, c); }
   g.globalAlpha = ga; g.globalCompositeOperation = op;
 }
+/** Additive translucent disc (brightens whatever is below). */
+export function fill(g, x, y, r, c, a = 0.18) { const ga = g.globalAlpha, op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.globalAlpha = ga * a; disc(g, x, y, r, c); g.globalAlpha = ga; g.globalCompositeOperation = op; }
 export function alpha(g, a, fn) { const ga = g.globalAlpha; g.globalAlpha = ga * clamp01(a); fn(); g.globalAlpha = ga; }
 export function additive(g, fn) { const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; fn(); g.globalCompositeOperation = op; }
 

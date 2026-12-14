@@ -6,6 +6,9 @@ import { buildTiles, drawTile } from './tiles.js';
 import { buildProps } from './props.js';
 import { buildEnemy } from './enemy-kit.js';
 import { CRYPT_ENEMIES } from './enemies-crypt.js';
+import { createVfx } from './vfx.js';
+import { drawStatus } from './status.js';
+import { createIcons } from './icons.js';
 
 const ENEMY_DEFS = { ...CRYPT_ENEMIES };
 
@@ -16,6 +19,8 @@ export async function loadArt() {
   buildProps(bank);
   for (const [id, def] of Object.entries(ENEMY_DEFS)) bank.add('enemy.' + id, buildEnemy(def));
   const tiles = buildTiles();
+  const vfx = createVfx();
+  const icons = createIcons(bank);
   const buildMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
 
   const Art = {
@@ -27,6 +32,11 @@ export async function loadArt() {
     has: (id) => bank.has(id),
     animInfo: (id, anim) => bank.info(id, anim),
     palette,
+    vfx,
+    drawStatus(ctx, id, x, y, t, h) { drawStatus(ctx, id, x, y, t, h); },
+    icon(kind, id, size) { try { return icons.icon(kind, id, size); } catch (e) { return icons.icon('reward', 'upgrade', size); } },
+    portrait: (el, size) => icons.portrait(el, size),
+    logo: (scale) => icons.logo(scale),
     drawTile(ctx, theme, id, x, y) { try { drawTile(tiles, ctx, theme, id, x, y); } catch (e) { /* ignore */ } },
   };
   return Art;

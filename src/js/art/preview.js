@@ -117,7 +117,7 @@ section('vfx', 8 * 48 + 8, 10 * 48 + 8, (g, t) => {
   ELEMENTS.forEach((el, j) => KINDS.forEach((k, i) => {
     const cx = 4 + i * 48 + 24, cy = 4 + j * 48 + 24, life = k === 'ult' ? 2 : 1.2, age = (t + j * 0.07) % life;
     g.save(); g.beginPath(); g.rect(cx - 24, cy - 24, 48, 48); g.clip();
-    const fx = { x: cx, y: cy, angle: -0.4, len: 30, radius: k === 'ult' ? 22 : 14, life, age, seed: j * 31 + i, x2: cx + 18, y2: cy - 10 };
+    const fx = { x: cx, y: cy, angle: -0.4, len: 30, radius: k === 'ult' ? 22 : k === 'bolt' ? 4 : k === 'pierce' ? 3 : 14, life, age, seed: j * 31 + i, x2: cx + 18, y2: cy - 10 };
     if (k === 'bolt' || k === 'pierce') { fx.x = cx - 16 + (age / life) * 28; fx.y = cy + 6 - (age / life) * 12; }
     if (k === 'slash' || k === 'chain') { fx.x = cx - 16; fx.y = cy + 10; fx.x2 = cx + 16; fx.y2 = cy - 10; }
     A.vfx(el + '.' + k).draw(g, fx, t);
