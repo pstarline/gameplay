@@ -63,7 +63,7 @@
 .result-name { margin: 0; font-size: 2.6rem; line-height: 1.1; color: var(--el); text-shadow: 0 var(--p) 0 var(--edge), var(--p) 0 0 var(--edge), calc(var(--p) * -1) 0 0 var(--edge), 0 calc(var(--p) * 2) 0 var(--el-d); }
 .result-kicker { color: var(--muted); }
 .result-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.result-scroll { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 0.2rem; }
+.result-scroll { flex: 1; display: flex; flex-direction: column; justify-content: safe center; gap: 0.5rem; padding-right: 0.2rem; }
 .result-reason { font-size: 1rem; line-height: 1.5; color: var(--text); }
 .rule-box { padding: 0.5rem 0.7rem; }
 .rule-name { font-weight: 700; } .rule-desc { margin-top: 0.15rem; }

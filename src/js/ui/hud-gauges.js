@@ -108,7 +108,7 @@ export function createRuleGauge(app, element) {
       if (ring) {
         // beat 0..1 = phase within the 0.6 s pulse; the ring closes in on the beat moment
         const b = Number(beat) || 0;
-        const s = 1 + (1 - b) * 1.2;
+        const s = 1 + (1 - b) * 0.7;
         ring.style.transform = `scale(${s.toFixed(3)})`;
         const near = b < 0.2 || b > 0.8;
         dot.classList.toggle('on', near);

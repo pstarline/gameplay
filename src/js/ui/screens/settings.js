@@ -38,7 +38,7 @@ export function settingsScene(app, { inRun = false } = {}) {
     h('h3', '조작과 화면'),
     toggle('왼손 모드', '조이스틱을 오른쪽, 룬 그리기를 왼쪽으로 바꿔요.', s.lefty, (v) => set('lefty', v), 's-lefty'),
     toggle('룬 미리보기', '그리는 중에 어떤 룬으로 보이는지 흐리게 알려 줘요.', s.showPreview, (v) => set('showPreview', v), 's-preview'),
-    toggle('움직임 줄이기', '화면 흔들림과 번쩍임을 줄여요. 다음 판부터 적용돼요.', s.reduceMotion, (v) => set('reduceMotion', v), 's-motion'));
+    toggle('움직임 줄이기', '화면 흔들림과 번쩍임을 줄여요.', s.reduceMotion, (v) => set('reduceMotion', v), 's-motion'));
   const data = h('section.set-group.frame',
     h('h3', '데이터'),
     h('p.small.muted', '성향 테스트 결과, 도감, 최고 기록, 이어하기 기록을 모두 지워요. 설정은 그대로 남아요.'),

@@ -56,6 +56,7 @@ app.applySettings = () => {
   if (app.input && app.input.setLefty) app.input.setLefty(!!s.lefty);
   document.body.classList.toggle('lefty', !!s.lefty);
   document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
+  if (app.game && app.game.setReduceMotion) app.game.setReduceMotion(!!s.reduceMotion);
 };
 
 // ── main loop: rAF, dt clamp 0.05, paused while hidden ──
