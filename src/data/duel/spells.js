@@ -1,0 +1,97 @@
+// 룬 캐스터 v2 — 80 duel spells (DUEL team). DATA.spells[el][shape] = SpellDef
+//   { id, el, shape, role, name, desc, ink, power, status?, params }
+// shape = what (role, from ROLE_OF), element = how (status + per-role tweaks below).
+// The description is generated from the same numbers the engine reads, so text and data never drift.
+// Semantics of power by role: attack/interrupt/break = damage, ward = parry counter damage,
+// reflect = multiplier on the reflected missile, burst = damage per hit, curse = damage per second,
+// ult = damage at full 100 ink (scaled by ink spent).
+import { ROLE_OF, SHAPES, ELEMENTS } from '../../js/contract.js';
+import { NAMES, STATUS_TEXT } from './spell-text.js';
+
+/** Role defaults (engine TIMING defaults copied into params so data can override per spell). */
+const BASE = {
+  attack: { ink: 12, power: 10, params: { travel: 0.3, recover: 0.15 } },
+  ward: { ink: 10, power: 8, params: { active: 0.8, parry: 0.25, cut: 0.75, recover: 0.2 } },
+  reflect: { ink: 12, power: 1.2, params: { window: 0.5, perfect: 0.2, recover: 0.2 } },
+  interrupt: { ink: 10, power: 8, params: { stagger: 1.2, perfectStagger: 2.2, recover: 0.15 } },
+  break: { ink: 14, power: 10, params: { stagger: 1.0, vulnerable: 2.5, recover: 0.15 } },
+  burst: { ink: 16, power: 6, params: { hits: 4, offMul: 0.5, recover: 0.2 } },
+  curse: { ink: 16, power: 3, params: { dur: 6, weak: 0.2, delay: 0.4, recover: 0.2 } },
+  ult: { ink: 80, power: 40, params: { recover: 0.4 } },
+};
+
+/** Element "how": status applied by damaging roles + per-role tweaks {pm: power×, ink: +n, params, status}. */
+export const HOW = {
+  fire: { status: { id: 'burn', power: 3, dur: 3 },
+    attack: { pm: 1.1 }, ward: { params: { cut: 0.65 } }, curse: { pm: 1.25 }, ult: { pm: 1.1 } },
+  ice: { status: { id: 'chill', power: 0.25, dur: 3 },
+    attack: { pm: 0.95 }, ward: { params: { parry: 0.28 } }, ult: { status: { id: 'freeze', power: 1, dur: 2 } } },
+  water: { status: { id: 'wet', power: 1.5, dur: 4 },
+    ward: { params: { heal: 3 } }, reflect: { params: { window: 0.6 } }, burst: { pm: 0.9 } },
+  wind: { status: { id: 'stun', power: 1, dur: 0.2 },
+    attack: { pm: 0.85, ink: -3, params: { travel: 0.15 } }, burst: { params: { hits: 5 }, pm: 0.8 },
+    interrupt: { params: { stagger: 1.5 } } },
+  earth: { status: { id: 'root', power: 0.3, dur: 2.5 },
+    attack: { pm: 1.3, ink: 2, params: { travel: 0.45 } }, ward: { pm: 1.5, params: { active: 1.08, cut: 0.95 } },
+    break: { pm: 1.2 }, burst: { params: { hits: 3 }, pm: 1.3 } },
+  lightning: { status: { id: 'shock', power: 0.3, dur: 3 },
+    attack: { ink: -1 }, ward: { params: { cut: 0.8 } }, interrupt: { params: { stagger: 1.7, perfectStagger: 2.7 } }, burst: { params: { hits: 5 }, pm: 0.85 } },
+  light: { status: { id: 'blind', power: 0.25, dur: 3 },
+    reflect: { params: { perfect: 0.25 } }, ward: { params: { heal: 4 } }, attack: { pm: 0.95 } },
+  shadow: { status: { id: 'weak', power: 0.1, dur: 3 },
+    attack: { ink: -2 }, curse: { pm: 1.3 }, ward: { params: { cut: 0.7 } } },
+  nature: { status: { id: 'poison', power: 0.8, dur: 5 },
+    curse: { pm: 1.15, params: { dur: 8 } }, interrupt: { status: { id: 'root', power: 0.3, dur: 2.5 } } },
+  arcane: { status: { id: 'curse', power: 1.5, dur: 3 },
+    attack: { pm: 1.2, ink: -1 }, interrupt: { params: { perfectStagger: 2.8 } }, reflect: { pm: 1.1 },
+    ward: { params: { parry: 0.3, cut: 0.8 } } },
+};
+
+/** Roles that carry the element status (ward on parry, reflect on the returned missile). Curse has its own DoT. */
+const STATUS_ROLES = new Set(['attack', 'interrupt', 'break', 'burst', 'ult', 'ward', 'reflect']);
+
+const r1 = (v) => Math.round(v * 10) / 10;
+const pct = (v) => Math.round(v * 100);
+
+function describe(s) {
+  const p = s.params;
+  const base = {
+    attack: `적에게 날아가 ${s.power} 피해를 줘요. 적이 빈틈을 보일 때 쓰세요.`,
+    ward: `${p.active}초 동안 앞을 막아 근접 공격 피해를 ${pct(p.cut)}% 줄여요. 시전 직후 ${p.parry}초 안에 맞으면 패리! 적이 휘청이고 ${s.power} 반격 피해.`,
+    reflect: `${p.window}초 동안 날아오는 마법탄을 ${s.power}배로 되돌려요. ${p.perfect}초 안이면 완벽 반사(2배).`,
+    interrupt: `주문을 외우는 적을 끊어 ${s.power} 피해와 ${p.stagger}초 휘청. 막바지(마지막 30%)에 끊으면 완벽 끊기로 ${p.perfectStagger}초.`,
+    break: `방어 자세를 부수고 ${s.power} 피해. ${p.vulnerable}초간 적이 받는 피해 1.5배.`,
+    burst: `휘청이는 적에게 ${p.hits}연타, 한 방에 ${s.power} 피해. 휘청이지 않는 적에게는 절반.`,
+    curse: `${p.dur}초간 초당 ${s.power} 피해를 주고 적의 공격을 ${pct(p.weak)}% 약하게 해요.`,
+    ult: `잉크 80 이상일 때 잉크를 모두 써서 최대 ${s.power} 피해.`,
+  }[s.role];
+  const extra = [];
+  if (s.status) extra.push(STATUS_TEXT[s.status.id](s.status, s.role));
+  if (p.heal) extra.push(`막아 내면 체력 ${p.heal} 회복.`);
+  return [base, ...extra].join(' ');
+}
+
+function build(el, shape) {
+  const role = ROLE_OF[shape];
+  const b = BASE[role];
+  const how = HOW[el];
+  const tw = how[role] || {};
+  const s = {
+    id: `${el}.${shape}`, el, shape, role,
+    name: NAMES[el][shape],
+    ink: Math.max(4, b.ink + (role === 'ult' ? 0 : (tw.ink || 0))),
+    power: r1(b.power * (tw.pm || 1)),
+    params: { ...b.params, ...(tw.params || {}) },
+  };
+  const status = tw.status || (STATUS_ROLES.has(role) ? how.status : null);
+  if (status) s.status = { ...status };
+  s.desc = describe(s);
+  return s;
+}
+
+export const SPELLS_V2 = Object.fromEntries(ELEMENTS.map((el) => [el,
+  Object.fromEntries(SHAPES.map((shape) => [shape, build(el, shape)]))]));
+
+/** Flat lookup by id ('fire.tri'). */
+export const SPELL_V2_BY_ID = Object.fromEntries(
+  Object.values(SPELLS_V2).flatMap((m) => Object.values(m)).map((s) => [s.id, s]));

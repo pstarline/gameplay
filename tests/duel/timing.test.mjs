@@ -1,0 +1,174 @@
+// Role timing windows (GDD §3, contract TIMING): parry, ward expiry, reflect, ward vs missile,
+// late interrupt, guard break → vulnerable, attack into guard, burst on stagger, unanswered hits.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TIMING } from '../../src/js/contract.js';
+import { duel, step, cast, record, stepIntentTo, resetCombo, DT } from './helpers.mjs';
+
+const SLASH_DMG = 17, BOLT_DMG = 14;
+
+test('ward released 0.2 s before impact parries: no damage, stagger, counter damage', () => {
+  const { game, G, inp, st } = duel('ice');
+  const log = record(game, ['parry', 'hurt', 'stagger']);
+  G.startMove('slash');
+  stepIntentTo(game, inp, 0.8);
+  const hp0 = st.enemy.hp;
+  assert.equal(cast(game, inp, 'circle'), 'block');
+  step(game, inp, 0.3);
+  assert.ok(log.some((l) => l.ev === 'parry'), 'parry fired');
+  assert.ok(!log.some((l) => l.ev === 'hurt'), 'no damage taken');
+  assert.equal(st.player.hp, st.player.maxHp);
+  assert.ok(st.enemy.staggered > 0 && st.enemy.staggered <= TIMING.parryStagger);
+  assert.ok(st.enemy.hp < hp0, 'counter damage');
+  assert.equal(st.lastCast.outcome, 'parry');
+  assert.equal(game.stats.parries, 1);
+});
+
+test('ward released 0.35 s before impact blocks (outside the 0.25 s parry window): damage cut, no stagger', () => {
+  const { game, G, inp, st } = duel('ice');
+  const log = record(game, ['parry', 'block', 'hurt']);
+  G.startMove('slash');
+  stepIntentTo(game, inp, 0.65);
+  cast(game, inp, 'circle');
+  step(game, inp, 0.4);
+  assert.ok(!log.some((l) => l.ev === 'parry'));
+  assert.ok(log.some((l) => l.ev === 'block'));
+  const cut = G.spell('circle').params.cut;
+  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG * (1 - cut)) < 0.01);
+  assert.equal(st.enemy.staggered, 0);
+  assert.equal(st.lastCast.outcome, 'block');
+});
+
+test('parry window edge: 0.24 s parries, 0.27 s does not', () => {
+  for (const [lead, parry] of [[0.24, true], [0.27, false]]) {
+    const { game, G, inp } = duel('fire'); // fire ward: default 0.25 s parry window
+    const log = record(game, ['parry']);
+    G.startMove('slash');
+    stepIntentTo(game, inp, 1.0 - lead);
+    cast(game, inp, 'circle');
+    step(game, inp, 0.4);
+    assert.equal(log.length > 0, parry, `lead ${lead}`);
+  }
+});
+
+test('ward released too early expires before the strike: full hit, outcome wasted', () => {
+  const { game, G, inp, st } = duel('ice');
+  G.startMove('slash');
+  stepIntentTo(game, inp, 0.05);
+  cast(game, inp, 'circle');
+  step(game, inp, 1.1);
+  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG) < 0.01);
+  assert.equal(st.lastCast.outcome, 'wasted');
+});
+
+test('unanswered strike deals full damage', () => {
+  const { game, G, inp, st } = duel('ice');
+  G.startMove('slash');
+  step(game, inp, 1.1);
+  assert.equal(st.player.maxHp - st.player.hp, SLASH_DMG);
+});
+
+/** Missile launches at tell end (1.0 s) and flies 0.7 s → arrives at 1.7 s. */
+function missileAt(element, castAt, shape) {
+  const ctx = duel(element);
+  const { game, G, inp } = ctx;
+  const log = record(game, ['reflect', 'block', 'hurt']);
+  G.startMove('soulbolt');
+  let t = 0;
+  while (t < castAt - 1e-9) { game.update(DT, inp); t += DT; }
+  cast(game, inp, shape);
+  step(game, inp, 1.0);
+  return { ...ctx, log };
+}
+
+test('reflect within 0.2 s of release is perfect (×2), within 0.5 s normal, later misses', () => {
+  const perfect = missileAt('ice', 1.55, 'vee');
+  assert.deepEqual(perfect.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [true]);
+  assert.equal(perfect.st.player.hp, perfect.st.player.maxHp);
+  assert.equal(perfect.game.stats.perfectReflects, 1);
+  const normal = missileAt('ice', 1.32, 'vee');
+  assert.deepEqual(normal.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [false]);
+  // reflected damage: perfect is double the normal (same quality, no combo/status difference on first hit)
+  const dPerfect = perfect.st.enemy.maxHp - perfect.st.enemy.hp, dNormal = normal.st.enemy.maxHp - normal.st.enemy.hp;
+  assert.ok(Math.abs(dPerfect / dNormal - 2) < 0.05, `${dPerfect} vs ${dNormal}`);
+  const late = missileAt('ice', 1.1, 'vee');
+  assert.equal(late.log.filter((l) => l.ev === 'reflect').length, 0);
+  assert.equal(late.st.player.maxHp - late.st.player.hp, BOLT_DMG);
+});
+
+test('a ward stops a missile but only cuts 60% of its damage', () => {
+  const r = missileAt('ice', 1.4, 'circle');
+  assert.ok(r.log.some((l) => l.ev === 'block'));
+  assert.ok(Math.abs(r.st.player.maxHp - r.st.player.hp - BOLT_DMG * (1 - TIMING.wardMissileCut)) < 0.01);
+});
+
+test('interrupt: early = normal stagger, last 30% of the bar = perfect (longer stagger)', () => {
+  for (const [at, perfect] of [[0.4, false], [0.85, true]]) {
+    const { game, G, inp, st } = duel('ice');
+    const log = record(game, ['interrupt']);
+    G.startMove('rite');
+    let guard = 0;
+    while ((st.enemy.channel == null || st.enemy.channel < at) && guard++ < 1000) game.update(DT, inp);
+    assert.equal(cast(game, inp, 'line'), perfect ? 'perfectInterrupt' : 'interrupt');
+    assert.deepEqual(log.map((l) => l.a), [perfect]);
+    const P = G.spell('line').params;
+    assert.ok(Math.abs(st.enemy.staggered - (perfect ? P.perfectStagger : P.stagger)) < 0.05);
+    assert.equal(st.enemy.intent, null);
+    step(game, inp, 3);
+    assert.equal(st.player.hp, st.player.maxHp, 'channel blast cancelled');
+  }
+});
+
+test('interrupt without a channel is a wrong rune', () => {
+  const { game, inp } = duel('ice');
+  assert.equal(cast(game, inp, 'line'), 'wrong');
+});
+
+test('attack into a guard does 20%; guard break makes the foe vulnerable ×1.5 for 2.5 s', () => {
+  const { game, G, inp, st } = duel('ice');
+  const power = G.spell('tri').power;
+  G.startMove('shield');
+  step(game, inp, 1.0);
+  assert.equal(st.enemy.guard, true);
+  let hp = st.enemy.hp;
+  assert.equal(cast(game, inp, 'tri'), 'wrong');
+  assert.ok(Math.abs(hp - st.enemy.hp - power * 0.2) < 0.01, 'glance 20%');
+  step(game, inp, 0.35);
+  const log = record(game, ['guardBreak']);
+  assert.equal(cast(game, inp, 'arrow'), 'break');
+  assert.equal(log.length, 1);
+  assert.equal(st.enemy.guard, false);
+  assert.ok(Math.abs(st.enemy.vulnerable - TIMING.vulnerable) < 0.02);
+  step(game, inp, 0.2);
+  resetCombo(st);
+  hp = st.enemy.hp;
+  cast(game, inp, 'tri');
+  step(game, inp, 0.4);
+  assert.ok(Math.abs(hp - st.enemy.hp - power * TIMING.vulnerableMul) < 0.01, `vulnerable hit ${hp - st.enemy.hp}`);
+});
+
+test('burst on a staggered foe does full hits; on an open foe half', () => {
+  const full = duel('ice');
+  full.G.stagger(2);
+  resetCombo(full.st);
+  let hp = full.st.enemy.hp;
+  assert.equal(cast(full.game, full.inp, 'zig'), 'burst');
+  step(full.game, full.inp, 0.6);
+  const zig = full.G.spell('zig');
+  const dFull = hp - full.st.enemy.hp;
+  const open = duel('ice');
+  hp = open.st.enemy.hp;
+  assert.equal(cast(open.game, open.inp, 'zig'), 'hit');
+  step(open.game, open.inp, 0.6);
+  const dOpen = hp - open.st.enemy.hp;
+  assert.ok(dFull > zig.power * zig.params.hits * 0.99, `full ${dFull}`);
+  assert.ok(dOpen < dFull * 0.6, `open ${dOpen}`);
+});
+
+test('telegraphs on floor 1 are never shorter than 0.9 s', () => {
+  const { G, st } = duel('ice');
+  for (const m of G.foe.moves) {
+    G.startMove(m.id);
+    assert.ok(st.enemy.intent.tell >= TIMING.telegraphMin[1], m.id);
+  }
+});

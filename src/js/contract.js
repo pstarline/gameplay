@@ -86,7 +86,8 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  *   Input.last: {g: CastGesture, t}|null      last released gesture, for the stamp + template ghost
  *   Input.poll() → [{type:'cast', g} | {type:'tap', x, y} | {type:'pause'}]  (drains the queue)
  *   Input.setAllowed(shapes) setMirror(bool) setBlocked(rects inside PAD) setEnabled(bool) destroy()
- * A stroke that starts outside PAD is a 'tap' (UI buttons), never a cast. Recogniser API stays as in v1
+ * A stroke that starts outside PAD is a 'tap' (UI buttons), never a cast. A very short stroke inside PAD
+ * (< 6 px path, < 0.25 s) is also emitted as {type:'tap'} (arcane echo uses taps in ARENA or PAD). Recogniser API stays as in v1
  * (recognize(points, {allowed, mirror}) and RUNE_GUIDE from templates.js).
  */
 
@@ -112,6 +113,9 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  *   reflect(perfect)  interrupt(perfect)  guardBreak()  feint()  telegraph(move)  stagger(sec)  status(id, target)
  *   rule(element, what)  combo(n)  duelStart(foe)  duelWin(foe)  reward(choices)  learn(shape)  bossPhase(n, twist)
  *   floorClear(floor)  death(stats)  victory(stats)
+ * Ward/reflect: 'cast' fires on release with outcome 'block'/'reflect' meaning "raised"; the real result follows via
+ * parry/block/reflect/feint/hurt and state.lastCast.outcome is updated then.
+ * Extensions: createGame opts.foe (single-duel modes); state.missiles, state.time, player.recover, player.rule.beat.
  * Wrong answers are punished: an answerable move that lands unanswered deals full damage; a cast whose role does not
  * fit the current intent is outcome 'wrong' (ink spent, short recovery 0.3 s). Fizzles cost no ink.
  *
@@ -125,7 +129,8 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  * DATA.elements[el]  { id, name, color, rule:{id,name,desc}, quizBlurb }        (v1 fields kept where still valid)
  * DATA.spells[el][shape] = SpellDef { id:`${el}.${shape}`, el, shape, role, name, desc, ink, power, status?, params }
  * DATA.foes[id] = FoeDef { id, name, floor, boss, hp, moves:[MoveDef], pattern, phases?:[{hpBelow, twist, moves}] }
- * MoveDef { id, kind (MOVE_KINDS), name, tell (s), dmg, chain?:[moveId], feintOf?:moveId, channel?:s, hits?:n }
+ * MoveDef { id, kind (MOVE_KINDS), name, tell (s), dmg, chain?:[moveId], feintOf?:moveId, channel?:s, hits?:n,
+ *           hold?:s (guard/curse), flight?:s, gap?:s (missiles) }     FoeDef also carries el (element of its missiles).
  * DATA.rewards, DATA.quiz (scoreQuiz/tieBreak kept), DATA.strings (Korean UI strings).
  */
 
