@@ -4,8 +4,10 @@ import { BOLT, PIERCE } from './vfx-bolt.js';
 import { SLASH, CHAIN } from './vfx-slash.js';
 import { WARD, TRAP } from './vfx-ward.js';
 import { FIELD, ULT } from './vfx-field.js';
-import { MISC, hit, eproj, combo, reaction, generic } from './vfx-misc.js';
+import { MISC, eproj, combo, reaction, generic } from './vfx-misc.js';
 import { ELEMENT_LIST } from './palette.js';
+import { duelRole, duelHit, foeMissile, ROLES } from './vfx-duel.js';
+import { DMISC } from './vfx-dmisc.js';
 
 const KIND_TABLES = { bolt: BOLT, pierce: PIERCE, slash: SLASH, chain: CHAIN, ward: WARD, trap: TRAP, field: FIELD, ult: ULT };
 export const VFX_KINDS = Object.keys(KIND_TABLES);
@@ -24,13 +26,17 @@ export function createVfx(errors = { count: 0, last: null }) {
   const resolve = (key) => {
     const k = String(key || '');
     const dot = k.indexOf('.'), head = dot < 0 ? k : k.slice(0, dot), tail = dot < 0 ? '' : k.slice(dot + 1);
+    // duel (contract v2) keys first
+    if (DMISC[k]) return DMISC[k];
+    if (ELEMENT_LIST.includes(head) && ROLES.includes(tail)) return duelRole(head, tail);
+    if (head === 'hit') return duelHit(ELEMENT_LIST.includes(tail) ? tail : 'arcane');
+    if (k.startsWith('foe.missile')) { const el = k.slice(12); return foeMissile(ELEMENT_LIST.includes(el) ? el : 'shadow'); }
     if (ELEMENT_LIST.includes(head)) {
       const tab = KIND_TABLES[tail];
       if (tab && tab[head]) return tab[head];
       if (SHAPE_KIND[tail] && KIND_TABLES[SHAPE_KIND[tail]][head]) return KIND_TABLES[SHAPE_KIND[tail]][head]; // 'fire.tri' also works
       return generic(head);
     }
-    if (head === 'hit') return hit(ELEMENT_LIST.includes(tail) ? tail : 'arcane');
     if (head === 'eproj') return eproj(ELEMENT_LIST.includes(tail) ? tail : 'shadow');
     if (head === 'combo') return combo(tail);
     if (head === 'reaction') return reaction(tail);
