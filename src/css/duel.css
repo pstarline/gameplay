@@ -34,6 +34,8 @@
 .rule-bar { height: calc(var(--u) * 3); background: #1d1329; border: 1px solid var(--edge); position: relative; }
 .rule-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--el); }
 .rule.full .rule-bar .fill { animation: blink 0.4s steps(2) infinite; }
+.rule.on-beat .rule-bar { border-color: #fff; box-shadow: 0 0 calc(var(--u) * 1.5) var(--el-l); }
+.rule.on-beat .rule-name { color: #fff; }
 @keyframes blink { 50% { opacity: 0.5; } }
 .combo { flex: none; display: flex; align-items: baseline; gap: 0.15em; color: var(--gold); line-height: 1; }
 .combo-n { font-size: max(12px, calc(var(--u) * 8)); text-shadow: 0 var(--p) 0 var(--edge); }
@@ -79,6 +81,7 @@ body.lefty .pad-hint, body.lefty .pad-chip, body.lefty .pad-stamp, body.lefty .p
 .chip-text { padding: 0.1em 0.5em 0.1em 0.3em; font-weight: 700; font-size: max(12px, calc(var(--u) * 6.5)); white-space: nowrap; line-height: 1.35; }
 .pad-chip.dim { opacity: 0.55; }
 .pad-chip.dim .chip-text { font-weight: 400; }
+.pad.recover .pad-label { opacity: 0.45; }
 .pad-chip.locked .chip-text { color: #ffb0a0; }
 .pad-stamp { left: calc(var(--u) * 4); right: calc(var(--u) * 20); top: calc(var(--u) * 8); display: flex; flex-direction: column; align-items: center; gap: 0.1em; text-align: center; }
 .pad-stamp:not([hidden]) { display: flex; }

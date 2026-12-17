@@ -119,6 +119,30 @@ test('preview: live best guess on the partial stroke, throttled to ≤ 1 per 50 
   assert.equal(R.input.preview, null, 'preview cleared on release');
 });
 
+test('pad tap thresholds follow the contract: < 6 px path and < 0.25 s', () => {
+  const R = rig(createInput);
+  R.stroke(1, [{ x: PX, y: PY }, { x: PX + 5, y: PY }], 100); // 5 px in 200 ms → tap
+  assert.deepEqual(R.input.poll(), [{ type: 'tap', x: PX, y: PY }]);
+  R.stroke(2, [{ x: PX, y: PY }, { x: PX + 3.5, y: PY }, { x: PX + 7, y: PY }], 40); // 7 px → not a tap
+  assert.equal(casts(R.input.poll()).length, 1);
+  R.stroke(3, [{ x: PX, y: PY }, { x: PX + 2, y: PY }], 130); // 2 px but 260 ms → not a tap
+  assert.equal(casts(R.input.poll()).length, 1);
+});
+
+test('preview predicts a closed rune before the loop is closed (dimmed: ok false)', () => {
+  const R = rig(createInput);
+  const pts = place('circle', {}, PX, PY, 40);
+  const part = pts.slice(0, Math.round(pts.length * 0.8));
+  R.down(1, part[0].x, part[0].y);
+  for (let i = 1; i < part.length; i++) { R.wait(4); R.move(1, part[i].x, part[i].y); }
+  R.wait(PREVIEW_MS); R.move(1, part[part.length - 1].x + 0.2, part[part.length - 1].y + 1.6);
+  const pv = R.input.preview;
+  assert.ok(pv, 'a preview exists');
+  assert.equal(pv.shape, 'circle');
+  assert.equal(pv.ok, false, 'an unfinished loop is a guess, not a sure cast');
+  R.cancel(1, 0, 0);
+});
+
 test('preview is cheap: one partial recognition < 2 ms', () => {
   const pts = place('star', {}, PX, PY, 50).map((p, i) => ({ ...p, t: i * 0.01 }));
   const t0 = process.hrtime.bigint();

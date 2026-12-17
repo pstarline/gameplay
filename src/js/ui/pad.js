@@ -76,6 +76,7 @@ export function createPad(app, game, { element }) {
 
   let t = 0, lastSeen = null, stampT = 0, guide = null, chipKey = '', shapesKey = '', drew = false;
   let released = null; // {points, ghost, at (s), fail}
+  let ward = null;     // {kind: 'block'|'reflect', t} while a raised ward waits for its real result
   const blots = new Map();
 
   const spellLabel = (shape) => { const sp = data.spell(element, shape); return `${sp.name} · ${ROLE_NAME[ROLE_OF[shape]] || ''}`; };
@@ -138,7 +139,7 @@ export function createPad(app, game, { element }) {
     chipIcon.appendChild(iconFor(pv.shape, 16));
     if (pv.locked) { chip.classList.add('dim', 'locked'); chipText.textContent = `${SHAPE_NAME[pv.shape]} · 모르는 룬`; return; }
     if (!(pv.ok && pv.score >= CHIP_SURE)) chip.classList.add('dim');
-    chipText.textContent = `${SHAPE_GLYPH[pv.shape]} ${spellLabel(pv.shape)}`;
+    chipText.textContent = spellLabel(pv.shape);
   }
 
   const api = {
@@ -151,7 +152,22 @@ export function createPad(app, game, { element }) {
       if (released) released.fail = true;
     },
     onCast(spell, g, outcome, outcomeText) {
+      ward = null;
       if (stampT > 0 && (outcome === 'wrong' || outcome === 'wasted')) { stampSub.textContent = outcomeText || ''; stamp.classList.add('warn'); }
+      // 'block'/'reflect' on release only means the ward is raised; the real result arrives later (onWardResult).
+      else if (outcome === 'block' || outcome === 'reflect') {
+        ward = { kind: outcome, t: 0 };
+        if (stampT > 0) stampSub.textContent = outcome === 'block' ? '방패 올림' : '반사 준비';
+      }
+    },
+    /** Real result of a raised ward/reflect: text from parry/block/reflect/feint/hurt events. */
+    onWardResult(text, bad = false) {
+      if (!ward) return;
+      ward = null;
+      stampT = Math.max(stampT, 0.7);
+      stamp.hidden = false;
+      stampSub.textContent = text;
+      stamp.classList.toggle('warn', bad);
     },
     onBlocked(reason) { showStamp({ quality: 'fail', reason: reason || '먹물에 가려졌어요' }); },
     update(dt, input) {
@@ -162,6 +178,7 @@ export function createPad(app, game, { element }) {
       twist.hidden = s.twist !== 'mirror';
       el.classList.toggle('mirror', s.twist === 'mirror');
       el.classList.toggle('drawing', !!input.drawing);
+      el.classList.toggle('recover', ((s.player && s.player.recover) || 0) > 0);
       if (input.drawing) { if (!drew) { drew = true; hint.hidden = true; } if (guide) hideGuide(); }
       updateChip(input);
       const last = input.last;
@@ -171,6 +188,7 @@ export function createPad(app, game, { element }) {
         released = { points: last.points || g.points || [], ghost: g.quality !== 'fail' ? last.ghost : null, at: t, fail: g.quality === 'fail' };
         showStamp({ shape: g.shape, quality: g.quality, reason: g.quality === 'fail' ? g.reason : null });
       }
+      if (ward && (ward.t += dt) > 6) ward = null;
       if (stampT > 0) { stampT -= dt; if (stampT <= 0) stamp.hidden = true; }
       if (guide) { guide.t += dt; if (guide.t >= GUIDE_S) hideGuide(); }
     },

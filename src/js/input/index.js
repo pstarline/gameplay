@@ -15,8 +15,8 @@ import { buildGesture, mirrorPoints } from './gesture.js';
 import { pathLength, dist } from './geom.js';
 
 export const MIN_STEP = 1.5;
-export const TAP_LEN = 8;
-export const TAP_MS = 220;
+export const TAP_LEN = 6;   // contract: < 6 px path …
+export const TAP_MS = 250;  // … and < 0.25 s inside PAD is a tap
 export const MAX_STROKE_MS = 2500;
 /** Live preview throttle: the recogniser runs on the partial stroke at most once per PREVIEW_MS. */
 export const PREVIEW_MS = 50;

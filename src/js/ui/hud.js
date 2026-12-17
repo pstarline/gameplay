@@ -10,6 +10,19 @@ import { drawIntentIcon, ringPixels } from './intent-icons.js';
 const lp = (v) => `calc(var(--u) * ${v})`;
 const box = (r) => ({ left: lp(r.x), top: lp(r.y), width: lp(r.w), height: lp(r.h) });
 export const INTENT_Y = ARENA.y + 20; // intent icon centre (logical)
+
+/** What the player must answer now: the foe's intent, or (once launched) the nearest missile still in flight. */
+export function incoming(s) {
+  const E = (s && s.enemy) || {};
+  if (E.intent) return E.intent;
+  let best = null;
+  for (const m of (s && s.missiles) || []) {
+    if (!m || m.done || !m.flight) continue;
+    const left = m.flight - Math.max(0, m.t || 0);
+    if (!best || left < best.left) best = { kind: m.kind === 'volley' ? 'volley' : 'missile', dur: m.flight, t: m.flight - left, left };
+  }
+  return best;
+}
 const ANSWER_GLYPH = Object.fromEntries(Object.entries(ROLE_OF).map(([shape, role]) => [role, SHAPE_GLYPH[shape]]));
 
 function bar(cls, label) {
@@ -131,6 +144,8 @@ export function createHud(app, game, { element, onPause }) {
         const f = r.max ? Math.max(0, Math.min(1, r.value / r.max)) : 0;
         ruleFill.style.width = `${(f * 100).toFixed(1)}%`;
         rule.classList.toggle('full', f >= 1);
+        // lightning: player.rule.beat is the beat phase 0..1; pulse the gauge on the beat
+        rule.classList.toggle('on-beat', typeof r.beat === 'number' && (r.beat < 0.12 || r.beat > 0.88));
       }
       const c = P.combo || 0;
       if (c !== comboShown) { comboShown = c; combo.hidden = c < 2; comboN.textContent = `${c}`; }
@@ -139,7 +154,7 @@ export function createHud(app, game, { element, onPause }) {
       const tk = tg.join(',');
       if (tk !== tagKey) { tagKey = tk; clear(tags); tg.forEach((x) => tags.appendChild(h(`span.tag-${{ 가드: 'guard', 경직: 'stagger', 취약: 'vuln' }[x]}`, x))); }
       // intent caption (only with the icon)
-      const it = E.intent && this.showIntent() ? E.intent : null;
+      const it = this.showIntent() ? incoming(s) : null;
       const ck = it ? it.kind : '';
       if (ck !== capKey) {
         capKey = ck; intentCap.hidden = !it;
@@ -158,8 +173,8 @@ export function createHud(app, game, { element, onPause }) {
       ctx.fillStyle = '#0b0812'; ctx.fillRect(PLAYER_BAR.x, PLAYER_BAR.y, PLAYER_BAR.w, 384 - PLAYER_BAR.y);
       ctx.fillStyle = '#2a1d3d'; ctx.fillRect(PLAYER_BAR.x, PLAYER_BAR.y, PLAYER_BAR.w, 1);
       // intent icon + countdown ring
-      const it = E.intent;
-      if (it && this.showIntent()) {
+      const it = this.showIntent() ? incoming(s) : null;
+      if (it) {
         const cx = ARENA.x + ARENA.w / 2, cy = INTENT_Y;
         const left = Math.max(0, (it.dur || 1) - (it.t || 0)), frac = it.dur ? left / it.dur : 0;
         ctx.fillStyle = '#0b0812'; ctx.globalAlpha = 0.8; ctx.fillRect(cx - 14, cy - 14, 29, 29); ctx.globalAlpha = 1;
