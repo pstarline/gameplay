@@ -1,126 +1,105 @@
-# 룬 캐스터 (Rune Caster) — Game Design Document v1.0
+# 룬 캐스터 (Rune Caster) — Game Design Document v2.0 (1인칭 1:1 마법 결투)
 
-Release target: 2026-12-15 17:30 KST. Platform: mobile web (PWA), landscape, two thumbs.
-Also playable on desktop (mouse draws, WASD moves).
+Supersedes v1 (top-down action). Approved direction (2026-12-17): first-person, 1-vs-1 PvE duels,
+no character movement, defend and attack by drawing the rune that fits the situation, drawn on a
+dedicated pad called **주문서** that shows the recognised shape immediately.
 
 ## 1. Pillars
-1. **Draw to fight.** The shape you draw picks the spell; *where* you draw aims it.
-2. **Your magic fits you.** A short personality test recommends 1 of 10 elements; each element
-   changes *how you play* (a unique rule), not just colours.
-3. **Alive, readable combat.** Hit-stop, shake, knockback, status animations, telegraphed attacks.
-   A decision every 2–3 seconds. Precision and speed are rewarded.
-4. **Short, replayable runs.** 3 floors, ~15–20 min, roguelite rewards.
+1. **Read, then answer.** Every enemy action has a readable tell; each kind of action has a right
+   rune. The core skill is choosing the right rune and releasing it at the right moment.
+2. **주문서 — a pad you can trust.** Draw only inside the 주문서 (bottom of the screen). While drawing
+   you see the live guess; on release a stamp shows exactly what was cast (or why it fizzled).
+3. **Alive, face-to-face combat.** A big enemy fills the screen, winds up, lunges, casts; spells
+   collide with attacks, parries clang, the camera shakes, the enemy staggers.
+4. **Your magic fits you.** The personality test picks an element; the element changes *how* each
+   rune solves a situation (shape = what, element = how).
+5. **Hard enough to matter.** Difficulty comes from judgement and timing, not from tiny windows.
 
-Lessons from the previous prototype (deep-sea fishing): no single-answer control loop, high
-decision density, reward skill, real stakes, and never put two different actions under one thumb.
+## 2. Screen (portrait 9:16, logical 216×384, integer-scaled, letterboxed)
+- y 0–20: top HUD (enemy name, HP bar, phase pips, pause).
+- y 20–232: **arena** — first-person view of the enemy (96–128 px tall sprite) in a floor-themed
+  backdrop; enemy intent effects; incoming projectiles fly toward the camera; the player's hands +
+  staff at the bottom edge of the arena (cast animations); player ward/reflect effects in front of
+  the camera.
+- y 232–248: player bar (HP, ink, element rule gauge, combo).
+- y 248–384: **주문서** — a parchment scroll pad (≈200×128). Strokes only count when they start in it.
+  The pad shows: the ink stroke, a live guess chip (rune icon + spell name, faint while unsure), on
+  release a stamp (rune icon + spell name + 완벽/좋음/흐림) or a fizzle stamp with the reason, and
+  the template ghost of the recognised rune over the stroke for 0.4 s. Known runes are listed in a
+  small strip along the pad's edge (tap one for its drawing guide).
+- One finger is enough; works in either hand. Desktop: mouse draws in the pad; Esc pauses.
+- **Focus**: while a stroke is in progress, world time runs at 0.5× (gauge 2.5 s, regen 0.5 s/s).
 
-## 2. Controls
-- Landscape. Left thumb: floating virtual joystick (left 40% of the screen) → move.
-  Right thumb: draw runes anywhere in the right 60% (over the battlefield). Left-hand mode mirrors.
-- While a stroke is being drawn, time runs at 30% (**Focus**). Focus gauge: 3.0 s max, drains
-  1 s/s while drawing, regenerates 0.6 s/s when not drawing. Empty → drawing continues at 100% speed.
-- Live preview: while drawing, the best-guess rune is shown faintly; on release it casts or fizzles
-  ("불발") with a reason.
-- Desktop: WASD/arrows move, mouse draws, Space = dodge, Esc = pause.
-- **Dodge roll**: double-tap the joystick area (or Space): 0.25 s i-frames, 1.2 s cooldown.
-
-## 3. Rune grammar (8 shapes shared by all elements)
-| Shape | id | Role | Aim |
+## 3. Runes = roles (8 shapes, shared by all elements)
+| Shape | id | Role | Situation it answers |
 |---|---|---|---|
-| △ triangle | `tri` | bolt (single target) | enemy nearest the rune's centre |
-| — straight line | `line` | slash along the drawn segment | the segment itself (world coords) |
-| ○ circle | `circle` | ward: self shield if drawn around the player, else barrier at the spot | centre |
-| Z zigzag | `zig` | chain (jumps between enemies) | first target nearest centre |
-| V vee | `vee` | trap / summon placed on the floor | centre |
-| ↑ arrow (line + head, one stroke) | `arrow` | pierce from the player toward the stroke direction | stroke direction |
-| S spiral | `spiral` | field / zone over time | centre, radius from drawn size |
-| ☆ star (5 points) | `star` | ultimate, uses all ink (needs ≥ 80% ink) | screen |
-Starting shapes: tri, line, circle. zig/vee/arrow/spiral are learned from rewards; star from floor bosses.
-If a shape proves ambiguous in recogniser tests, its *drawing* may change (e.g. arrow → "check
-hook"), but the 8 roles stay.
+| △ | tri | **공격** — bolt to the enemy | enemy is open (idle / recovering) |
+| ○ | circle | **방패** — ward in front of you, active 0.8 s | physical **strike** (lunge, slam, claw) |
+| V | vee | **반사** — reflect window 0.5 s | incoming **missile** (magic projectile) |
+| — | line | **끊기** — interrupt | enemy **channel** (charging a big spell, bar fills) |
+| ↑ | arrow | **관통** — guard break | enemy **guard** stance / shield |
+| Z | zig | **연타** — multi-hit burst | enemy **staggered** (after parry / interrupt / break) |
+| S | spiral | **저주** — DoT + weaken | anytime; long cast, sets up |
+| ☆ | star | **궁극기** — needs ≥ 80% ink, uses all | anytime; huge, element-specific |
+Start: tri, circle, vee, line. Learned in the run: arrow (guaranteed as a floor-1 reward before the
+first guard-heavy enemy), zig, spiral; star from the floor-1 boss.
 
-**Quality**: recogniser score → `perfect` (×1.3, +special effects), `good` (×1.0), `faint` (×0.7),
-`fail` (fizzle, no ink spent). **Size**: bigger runes cost more ink and hit harder/wider
-(power ×0.8–×1.25 by size). Ink: 100 max, regen 14/s; a spell's cost = base × size factor.
+**Timing = skill.** Cast time is the stroke's release.
+- Ward: blocks a strike landing while active (0.8 s). Impact within the first 0.25 s after release
+  = **패리** (no damage, enemy staggered 1.2 s, counter damage). Too early → expired → full hit.
+- Reflect: a missile arriving within 0.5 s after release is reflected; within 0.2 s = **완벽 반사** (×2).
+  A ward also stops a missile but only reduces its damage by 60%.
+- Interrupt: works only while the enemy channels. Late interrupt (last 30% of the bar) = **완벽 끊기**
+  (longer stagger) — risk/reward.
+- Guard break: removes guard and makes the enemy vulnerable (×1.5 damage) for 2.5 s.
+- Wrong answers are punished: a ward vs a missile leaks damage, an attack into a guard does 20%,
+  a missing answer takes full damage. **Feints**: some wind-ups cancel; a wasted ward costs ink.
 
-## 4. Elements (10) and their unique rules
-| id | Name | Playstyle | Rule (engine `rules/<id>.js`) |
-|---|---|---|---|
-| fire | 불 | aggression | **Heat**: each cast +heat; damage +3%/heat (max 10); at 10 → overheat: 10% max HP self-damage, heat resets. Heat decays 1/s after 2 s idle. |
-| ice | 얼음 | precision/control | **Crystal**: `perfect` casts freeze targets 1.2 s; good casts chill (−40% speed). |
-| water | 물 | flexible support | **Wet**: hits apply wet; wet targets take ×1.5 from the next spell; 3 consecutive hits refund 15 ink. |
-| wind | 바람 | speed / rapid fire | **Tailwind**: strokes shorter than 120 px cost −40%; hits push targets along the stroke direction. |
-| earth | 대지 | defence / setup | **Terrain**: spells leave rock walls/spikes (block enemies and shots); bigger rune → longer life. |
-| lightning | 번개 | rhythm / combo | **Beat**: a 0.6 s pulse is shown; casts released within ±0.12 s of a beat add +1 chain/+10% (stacks to 5); off-beat resets. |
-| light | 빛 | survival | **Radiance**: casting without being hit charges radiance (5 casts); full → next ward heals 20% and cleanses. |
-| shadow | 그림자 | high risk | **Price**: if ink is short, the rest is paid with HP (1 HP per 4 ink); kills heal 3% max HP. |
-| nature | 자연 | patient growth | **Growth**: traps/fields grow over time (+50% power after 4 s); hits stack poison. |
-| arcane | 비전 | tricks | **Echo**: after a cast, tapping (not drawing) recasts the last rune at the same spot for ×2 ink within 3 s. |
+**Quality** from the recogniser: 완벽 ×1.3 (and the element's perfect effect), 좋음 ×1.0, 흐림 ×0.7 and
+no status, fizzle = nothing (no ink spent). Ink 100, regen 12/s; each spell has a cost.
 
-Every element has a weak matchup (documented in data), covered by a sub-element (floor 2+ reward).
+## 4. Elements (10) — shape = what, element = how
+Each element has 8 spells (one per role) with its own twist, plus its unique rule:
+fire 열기 (attacks stack heat → damage; overheat burns you), ice 결정 (perfect parry/reflect freezes the
+enemy 1.5 s), water 젖음 (hits wet the enemy: next hit ×1.5; 3 hits refund ink), wind 순풍 (short strokes
+cost less; faster ward/reflect recovery), earth 대지 (wards last longer and block more; slower attacks),
+lightning 박자 (casts on the beat pulse add chain/+10%), light 광휘 (parries/reflects charge radiance → heal),
+shadow 대가 (pay HP when out of ink; lifesteal on hits), nature 성장 (curse DoT grows over time),
+arcane 메아리 (tap the pad to recast the last rune for 2× ink within 3 s).
+Balance target: every element's full-run clear rate within ±10 points of the mean.
 
-## 5. Spells
-10 elements × 8 shapes = 80 spells (`src/data/spells.js`). Names (KR):
-| | tri | line | circle | zig | vee | arrow | spiral | star |
-|---|---|---|---|---|---|---|---|---|
-| fire | 화염구 | 불꽃 파도 | 화염 장막 | 연쇄 폭발 | 불씨 지뢰 | 화염창 | 불바다 | 태양 낙하 |
-| ice | 얼음 가시 | 서리 바람 | 빙벽 | 빙결 연쇄 | 얼음 덫 | 고드름 창 | 눈보라 | 절대영도 |
-| water | 물방울 탄 | 해일 | 물의 막 | 튀는 물줄기 | 소용돌이 웅덩이 | 수압 광선 | 회복의 안개비 | 대홍수 |
-| wind | 바람 칼날 | 돌풍 | 회오리 방벽 | 칼바람 난무 | 소용돌이 함정 | 진공 화살 | 폭풍의 눈 | 대폭풍 |
-| earth | 바위 투척 | 지진 | 돌벽 | 연쇄 낙석 | 가시 돌기 | 지맥 관통 | 늪 | 거신 소환 |
-| lightning | 벼락 | 전류 채찍 | 전기 결계 | 연쇄 번개 | 피뢰침 | 레일건 | 뇌운 | 천둥 심판 |
-| light | 빛의 창 | 섬광 베기 | 성역 | 굴절 광선 | 빛의 수정 | 레이저 | 축복의 빛기둥 | 새벽 |
-| shadow | 그림자 송곳 | 어둠 낫 | 그림자 분신 | 저주 전염 | 그림자 손 | 공허 화살 | 어둠 안개 | 일식 |
-| nature | 가시 씨앗 | 덩굴 채찍 | 나무 방패 | 포자 전염 | 식인꽃 | 가시덩굴 창 | 독 늪 | 세계수 |
-| arcane | 마력탄 | 공간 베기 | 시간 정지 결계 | 메아리 탄 | 차원 지뢰 | 마력포 | 중력장 | 시간 역행 |
+## 5. Enemies (first person)
+Each enemy is an authored move set + an AI that picks sequences with randomness:
+moves = strike, heavy strike (slower, more damage), missile (single / volley of 2–3), channel,
+guard (stance for 2–4 s), feint (fake strike), combo (strike→missile chains), curse (smears ink
+over part of the 주문서 for 3 s). Floor 1 tells ≥ 0.9 s and single moves; floor 2 adds chains and
+feints (≥ 0.75 s); floor 3 adds mixups and faster chains (≥ 0.65 s).
+Readability aid on floor 1 only: an intent icon above the enemy (hidden from floor 2; accessibility
+setting "의도 아이콘 항상 표시").
+Roster: 3 floors × 3 duelists + 1 boss = 12 opponents (crypt / library / tower themes). Bosses have
+2–3 phases and one twist each: 묘지기 거미 (ink smears on the 주문서), 거울 사서 (your runes are mirrored in
+phase 2: the pad shows a mirrored frame), 별을 삼킨 자 (shows a rune order to break its shield).
 
-**Sub-element combos**: casting a main-element rune then a sub-element rune within 1 s (second cast
-centre within 80 px of the first) triggers a combo spell (`src/data/combos.js`, at least 20 pairs).
+## 6. Run
+Tower of 3 floors × 4 duels (3 + boss). After each win: choose 1 of 3 rewards (learn a rune, upgrade a
+spell, +max HP, +max ink, heal 30%, element relic). HP carries over; heal 25% between floors.
+Death → results (time, accuracy, 패리/완벽 반사/완벽 끊기 counts, best combo) and codex unlocks.
+Run length 12–18 min. Save: settings, quiz result, codex, records, checkpoint at each duel start.
 
-**Reactions** (status × incoming element, `src/data/reactions.js`): wet+lightning = 감전 (stun, ×2),
-oil+fire = 폭발, frozen+earth = 분쇄 (×2.5), burn+wind = 화염 확산, poison+fire = 독기 폭발,
-wet+ice = 즉시 빙결, curse+light = 정화 폭발, etc. (≥ 10 reactions).
+## 7. Difficulty targets (bot sims with novice / decent / expert skill profiles)
+decent: floor 1 70–85%, full run 25–45%; novice full run ≤ 15%; expert ≥ 60%; elements ±10 points.
+Bots must model: drawing time per rune (0.35–0.9 s by skill and shape), perception of tells (miss
+rates), timing error, wrong-rune rate, feint bites, and the bosses' 주문서 handicaps.
 
-## 6. Enemies and bosses
-- ≥ 15 regular enemies across 3 floors (chaser, shooter, charger, bomber, summoner, tank, dasher,
-  sniper, healer, splitter…), each with an element (resist ×0.5 same element, ×1.5 weakness).
-- Every attack is telegraphed (red floor zone or wind-up pose) ≥ 0.5 s (≥ 0.7 s on floor 1).
-- 3 floor bosses, each with 2–3 phases and a rule twist:
-  1. 묘지기 거미 (floor 1, 이끼 낀 지하 묘지): **ink fog** covers part of the draw area.
-  2. 거울 사서 (floor 2, 얼어붙은 도서관): **mirror** — your runes are flipped horizontally in phase 2.
-  3. 별을 삼킨 자 (floor 3, 별의 탑): **sequence** — shield only breaks to the shown rune order.
+## 8. Art & audio
+Original pixel art (no imitation of existing games). Enemies 96–128 px, front-facing, with idle,
+tell per move type (clear silhouettes: raised weapon = strike, glowing hands = missile, rune circle =
+channel, shield up = guard), attack, hurt, stagger, die. First-person arena backdrops per floor.
+Player hands + staff per element. Parchment 주문서. Spell VFX travel from the staff to the enemy;
+ward = rune barrier in front of the camera; reflect = mirror flash returning the missile. Reuse
+element palettes, icons, portraits, audio.
 
-## 7. Run structure
-- Floor = 5 combat rooms + 1 rest room (heal or upgrade) + boss room. Room: doors lock, 2–3 waves
-  built from a difficulty budget, clear → chest with 3 choices.
-- Rewards: learn a shape, upgrade a spell (+damage/+effect), gain a sub-element (floor 2+, choose
-  1 of 3), +max HP, +max ink, heal.
-- Death ends the run → results (time, accuracy %, perfect count, rooms cleared, best combo) and
-  unlocks (codex entries). Victory after floor 3 boss.
-- Save: settings, test result, codex, best records, and an in-progress run checkpoint at room start.
-
-## 8. Personality test
-8 situational questions × 5 answers; each answer gives +1 to two elements; every element appears
-exactly 8 times (validated by a test). Tie → one tie-break question between the tied elements.
-Result: element card (pixel wizard in that robe, reason line quoting the deciding answers, rule,
-3 signature spells), runner-up, then a practice dummy. Buttons: 이 속성으로 시작 / 다른 속성 둘러보기 /
-다시 테스트. Result is a recommendation; any element can be chosen.
-
-## 9. Art & audio direction
-- Original top-down pixel art, chunky and colourful, in the style of mobile dungeon action
-  roguelites. **All characters, enemies, tiles are our own designs** (no assets or likenesses from
-  existing games).
-- Logical resolution 384×216, integer-scaled; tiles 16×16; wizard 16×20 with walk/idle/cast/hurt/
-  dodge; enemies 12–32 px; bosses 48–64 px. One robe/staff palette per element.
-- Every spell has a pixel VFX (particles + sprite) in its element palette.
-- WebAudio-synthesised SFX (cast per element, hit, perfect, fizzle, telegraph, dodge, UI) and a
-  simple procedural music loop per floor. Haptics on supported devices.
-
-## 10. Quality bar (release criteria)
-- 60 fps on a mid-range phone with 30 enemies and 200 particles (frame time < 12 ms in headless test).
-- Recogniser: ≥ 95% accuracy on the synthetic noisy test set, ≤ 2% confusions between any pair.
-- Draw-to-cast latency ≤ 1 frame after release.
-- Balance (bot sims): decent bot clears floor 1 ≥ 70%, full run 25–45%; every element's full-run
-  clear rate within ±10 points of the mean.
-- No console errors in e2e runs; works offline after first load (service worker); text never clipped
-  at 640×360, 740×360, 844×390, 932×430, 1280×720.
+## 9. Release criteria
+60 fps on mid phones; recogniser ≥ 95% on the synthetic corpus inside the pad's size range; no
+console errors; offline PWA; no text clipping at 360×640, 375×667, 390×844, 412×915, 768×1024 and a
+desktop window; landscape phones show "세로로 돌려주세요".
