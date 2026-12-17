@@ -1,203 +1,119 @@
-// Art preview page (src/tools/art-preview.html). ?only=<section> &t=<seconds> &scale=<n> freezes time.
+// Art preview (src/tools/art-preview.html) for the first-person duel art (contract v2).
+// Params: ?only=<section,...> &t=<seconds> (freeze) &scale=<n> &foe=<id> &el=<element>
 import { loadArt } from './index.js';
-import { ELEMENTS, ENEMY_IDS, BOSS_IDS, SHAPES, KIND_OF, STATUSES } from '../legacy-contract.js';
+import { ELEMENTS, SHAPES, FOE_IDS, ARENA, PAD } from '../contract.js';
 
 const q = new URLSearchParams(location.search);
 const ONLY = q.get('only');
 const FIXED_T = q.has('t') ? parseFloat(q.get('t')) : null;
-const SCALE = parseInt(q.get('scale') || '3', 10);
-const ANIMS_HERO = ['idle', 'walk', 'cast', 'hurt', 'dodge', 'die'];
-const ANIMS_ENEMY = ['idle', 'walk', 'tell', 'attack', 'hurt', 'die'];
-const ANIMS_BOSS = ['idle', 'tell', 'attack', 'hurt', 'phase', 'die'];
-const ZA = q.get('anim') || 'idle', ZT = parseFloat(q.get('ft') || '0');
-const KINDS = ['bolt', 'slash', 'ward', 'chain', 'trap', 'pierce', 'field', 'ult'];
-
-function frames(Art, id, anim) { const i = Art.animInfo ? Art.animInfo(id, anim) : null; return i ? i : { frames: 1, fps: 1 }; }
-
-/** Draw every frame of each anim side by side (static strip). */
-function strip(Art, g, id, anims, x0, y0, cell, cw) {
-  let x = x0;
-  for (const a of anims) {
-    const info = frames(Art, id, a);
-    g.fillStyle = '#ffffff55'; g.fillRect(x, y0 - cell + 2, 1, cell - 2);
-    for (let f = 0; f < info.frames; f++) {
-      Art.drawSprite(g, id, a, (f + 0.01) / info.fps, x + cw / 2 + 1, y0, {});
-      x += cw;
-    }
-    x += 3;
-  }
-  return x;
-}
-
-function floorBg(g, w, h, theme = 'practice') {
-  g.fillStyle = '#2a2438'; g.fillRect(0, 0, w, h);
-  if (A.drawTile) for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) A.drawTile(g, theme, 'floor' + (((x * 7 + y * 13) >> 4) % 4), x, y);
-}
+const SCALE = parseInt(q.get('scale') || '2', 10);
+const FOE = q.get('foe') || 'grave_knight';
+const EL = q.get('el');
+export const FOE_ANIMS = ['idle', 'tell.strike', 'tell.heavy', 'tell.missile', 'tell.volley', 'tell.channel', 'tell.curse', 'guard', 'attack', 'cast', 'hurt', 'stagger', 'die', 'phase'];
+export const HAND_ANIMS = ['idle', 'draw', 'cast', 'ward', 'reflect', 'hurt', 'ult'];
+export const ROLES = ['attack', 'ward', 'reflect', 'interrupt', 'break', 'burst', 'curse', 'ult'];
+export const MISC = ['clash', 'parry', 'reflect', 'interrupt', 'guardBreak', 'hurt', 'channel', 'smear', 'fizzle', 'stamp'];
+const ANIM_LEN = { attack: 0.8, hurt: 0.6, cast: 0.6, die: 2.6, phase: 1.4 };
 
 let A = null;
 const sections = [];
-function section(name, w, h, draw, animated = true) { sections.push({ name, w, h, draw, animated }); }
+const section = (name, w, h, draw) => sections.push({ name, w, h, draw });
+const label = (g, s, x, y, c = '#ffffffcc') => { g.fillStyle = c; g.font = '7px monospace'; g.textBaseline = 'top'; g.fillText(s, x, y); };
+const elAt = (t) => EL || ELEMENTS[Math.floor(t / 3) % ELEMENTS.length];
 
-section('heroes', 720, 10 * 34 + 8, (g, t) => {
-  floorBg(g, 720, 10 * 34 + 8);
-  ELEMENTS.forEach((el, i) => {
-    const y = 34 + i * 34;
-    Art_text(g, el, 2, y - 20);
-    strip(A, g, 'wizard.' + el, ANIMS_HERO, 34, y, 34, 26);
+// Full mock duel screen: cycles foe tells and the player's answers.
+const SCRIPT = [
+  ['idle', 'idle', null], ['tell.strike', 'draw', null], ['attack', 'ward', 'ward'], ['tell.missile', 'draw', 'missile'],
+  ['tell.channel', 'cast', 'interrupt'], ['stagger', 'cast', 'burst'], ['tell.heavy', 'ward', 'ward'], ['guard', 'cast', 'break'],
+  ['tell.curse', 'idle', 'smear'], ['tell.volley', 'reflect', 'reflect'], ['hurt', 'cast', 'attack'], ['idle', 'ult', 'ult'],
+];
+section('duel', 216, 384, (g, t) => {
+  const el = elAt(t), step = Math.floor(t / 1.6) % SCRIPT.length, lt = t % 1.6, [fa, ha, fxk] = SCRIPT[step];
+  g.fillStyle = '#0c0814'; g.fillRect(0, 0, 216, 384);
+  A.drawArena(g, ['crypt', 'library', 'tower'][Math.floor(t / (1.6 * SCRIPT.length)) % 3], t, ARENA);
+  A.drawFoe(g, FOE, fa, lt, 108, 184, { p: lt / 1.4 });
+  const tip = A.staffTip(el, ha, ARENA), fx = { x: tip.x, y: tip.y, tx: 108, ty: 120, life: 1, age: lt, seed: step + 1 };
+  if (fxk === 'missile') A.vfx('foe.missile.shadow').draw(g, { x: 150, y: 104, tx: 108, ty: 214, z: Math.min(1, lt / 1.2), life: 1.2, age: lt }, lt);
+  else if (fxk === 'smear') A.vfx('smear').draw(g, { x: 80, y: 320, life: 1.6, age: lt, seed: 3 }, lt);
+  else if (fxk === 'ward') A.vfx(el + '.ward').draw(g, { x: 108, y: 176, life: 0.8, age: lt % 0.8 }, lt);
+  else if (fxk === 'reflect') A.vfx(el + '.reflect').draw(g, { x: 108, y: 172, life: 0.6, age: lt % 0.6 }, lt);
+  else if (fxk) A.vfx(el + '.' + fxk).draw(g, { ...fx, life: fxk === 'ult' ? 1.6 : 1 }, lt);
+  A.drawHands(g, el, ha, lt, ARENA);
+  if (fa === 'hurt') A.vfx('hurt').draw(g, { life: 0.6, age: lt }, lt);
+  g.fillStyle = '#1a1226'; g.fillRect(0, 232, 216, 16); label(g, `${el} · ${fa} → ${ha}`, 4, 236);
+  g.drawImage(A.padArt(PAD.w, PAD.h), PAD.x, PAD.y);
+  label(g, '주문서', PAD.x + 86, PAD.y + 58, '#5a463299');
+});
+
+section('foe', 5 * 176, 3 * 196, (g, t) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 5 * 176, 3 * 196);
+  FOE_ANIMS.forEach((a, i) => {
+    const x = (i % 5) * 176, y = Math.floor(i / 5) * 196, len = ANIM_LEN[a] || 1.6;
+    A.drawFoe(g, FOE, a, t % (len + 0.6), x + 88, y + 186, {});
+    label(g, a, x + 4, y + 4);
   });
 });
 
-section('hero-zoom', 300, 36, (g) => {
-  g.fillStyle = '#3a3450'; g.fillRect(0, 0, 300, 36);
-  ELEMENTS.forEach((el, i) => A.drawSprite(g, 'wizard.' + el, ZA, ZT, 15 + i * 29, 33, {}));
+section('foe-opts', 4 * 150, 190, (g, t) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 600, 190);
+  const o = [{ flash: Math.sin(t * 8) > 0 ? 1 : 0 }, { tint: '#40a0ff' }, { alpha: 0.5 + 0.5 * Math.sin(t * 2) }, { scale: 0.75, shake: 2 }];
+  o.forEach((op, i) => { A.drawFoe(g, FOE, 'idle', t, 75 + i * 150, 180, op); label(g, Object.keys(op).join('+'), 4 + i * 150, 4); });
 });
 
-section('heroes-live', 384, 80, (g, t) => {
-  floorBg(g, 384, 80);
-  ELEMENTS.forEach((el, i) => {
-    const a = ANIMS_HERO[Math.floor(t / 2) % 3];
-    A.drawSprite(g, 'wizard.' + el, a === 'cast' ? 'cast' : a, a === 'cast' ? t % 0.6 : t, 20 + i * 36, 40, { flip: (Math.floor(t) % 4) === 3 });
-    A.drawSprite(g, 'wizard.' + el, 'idle', t, 20 + i * 36, 74, { flash: i === 0 ? (Math.sin(t * 10) > 0 ? 1 : 0) : 0, tint: i === 1 ? '#40a0ff' : undefined, alpha: i === 2 ? 0.5 : 1, scale: 1 });
-  });
+section('foes', 6 * 140, 2 * 190, (g, t) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 840, 380);
+  FOE_IDS.forEach((id, i) => { const x = (i % 6) * 140, y = Math.floor(i / 6) * 190; A.drawFoe(g, id, FOE_ANIMS[Math.floor(t / 1.6) % 8], t % 1.6, x + 70, y + 178, {}); label(g, id, x + 4, y + 4); });
 });
 
-section('enemies', 720, ENEMY_IDS.length * 34 + 8, (g) => {
-  floorBg(g, 720, ENEMY_IDS.length * 34 + 8, 'crypt');
-  ENEMY_IDS.forEach((id, i) => {
-    const y = 34 + i * 34;
-    Art_text(g, id, 2, y - 22);
-    strip(A, g, 'enemy.' + id, ANIMS_ENEMY, 70, y, 34, 32);
-  });
+section('arenas', 3 * 220, 212, (g, t) => {
+  ['crypt', 'library', 'tower'].forEach((th, i) => { A.drawArena(g, th, t, { x: i * 220, y: 0, w: 216, h: 212 }); label(g, th, i * 220 + 4, 4); });
 });
 
-section('bosses', 2000, 3 * 80 + 10, (g) => {
-  floorBg(g, 2000, 3 * 80 + 10, 'tower');
-  BOSS_IDS.forEach((id, i) => {
-    const y = 80 + i * 80;
-    strip(A, g, 'boss.' + id, [...ANIMS_BOSS, 'die'], 4, y, 80, 82);
-  });
+section('hands', 4 * 220, 5 * 80, (g, t) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 880, 400);
+  const el = elAt(t), cells = [...HAND_ANIMS.map((a) => [el, a]), ...ELEMENTS.map((e) => [e, 'idle'])];
+  cells.forEach(([e, a], i) => { const x = (i % 4) * 220, y = Math.floor(i / 4) * 80; A.drawHands(g, e, a, t % 1.2, { x, y: y - 136, w: 216, h: 212 }); label(g, `${e}.${a}`, x + 4, y + 2); });
 });
 
-section('props', 420, 60, (g, t) => {
-  floorBg(g, 420, 60, 'crypt');
-  const ids = ['chest', 'chest.open', 'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy', 'door', 'torch', 'golem'];
-  ids.forEach((id, i) => {
-    Art_text(g, id, 4 + i * 37, 4);
-    A.drawSprite(g, id, id === 'plant' ? 'idle' : (id === 'dummy' ? (Math.floor(t) % 2 ? 'hurt' : 'idle') : 'idle'), id === 'plant' ? t * 0.5 : t, 20 + i * 37, 48, {});
-  });
-});
-
-function room(g, theme, ox, oy, t) {
-  const W = 12, H = 7;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const px = ox + x * 16, py = oy + y * 16;
-    if (y === 0) A.drawTile(g, theme, x === 6 ? 'door' : 'wall', px, py);
-    else if (x === 0 || x === W - 1) A.drawTile(g, theme, 'wallTop', px, py);
-    else { const h = (x * 73 + y * 151 + x * y * 7) % 10; A.drawTile(g, theme, 'floor' + (h < 6 ? 0 : h - 6), px, py); }
-  }
-  for (let x = 0; x < W; x++) A.drawTile(g, theme, 'wallTop', ox + x * 16, oy - 16);
-  A.drawTile(g, theme, 'pillar', ox + 3 * 16, oy + 3 * 16);
-  for (let i = 0; i < 6; i++) A.drawTile(g, theme, 'deco' + i, ox + (2 + i * 1.5 | 0) * 16, oy + (i % 2 ? 5 : 2) * 16);
-  if (A.drawTileAnim) A.drawTileAnim(g, theme, 'torch', ox + 2 * 16, oy, t);
-  A.drawSprite(g, 'wizard.fire', 'idle', t, ox + 96, oy + 80, {});
-}
-section('tiles', 4 * 200 + 8, 150, (g, t) => {
-  g.fillStyle = '#0c0814'; g.fillRect(0, 0, 808, 150);
-  ['crypt', 'library', 'tower', 'practice'].forEach((th, i) => { Art_text(g, th, 4 + i * 200, 2); room(g, th, 4 + i * 200, 28, t); });
-});
-
-section('tilesheet', 4 * 200, 4 * 40, (g) => {
-  g.fillStyle = '#0c0814'; g.fillRect(0, 0, 800, 160);
-  const ids = ['floor0', 'floor1', 'floor2', 'floor3', 'wall', 'wallTop', 'door', 'doorOpen', 'pillar', 'deco0', 'deco1', 'deco2', 'deco3', 'deco4', 'deco5'];
-  ['crypt', 'library', 'tower', 'practice'].forEach((th, j) => ids.forEach((id, i) => A.drawTile(g, th, id, 4 + i * 20, 20 + j * 36)));
-});
-
-function scene(g, theme, t, cast) {
-  const W = 24, H = 14;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const px = x * 16, py = y * 16 - 8;
-    if (y === 0) A.drawTile(g, theme, 'wallTop', px, py);
-    else if (y === 1) A.drawTile(g, theme, x === 12 ? 'door' : 'wall', px, py);
-    else if (x === 0 || x === W - 1) A.drawTile(g, theme, 'wallTop', px, py);
-    else { const h = (x * 73 + y * 151 + x * y * 7) % 10; A.drawTile(g, theme, 'floor' + (h < 6 ? 0 : h - 6), px, py); }
-  }
-  [[3, 4, 0], [19, 9, 1], [7, 11, 2], [16, 3, 3], [21, 5, 4], [4, 9, 5]].forEach(([x, y, d]) => A.drawTile(g, theme, 'deco' + d, x * 16, y * 16 - 8));
-  A.drawSprite(g, 'torch', 'idle', t, 6 * 16, 22, { shadow: false }); A.drawSprite(g, 'torch', 'idle', t + 0.3, 18 * 16, 22, { shadow: false });
-  A.drawTile(g, theme, 'pillar', 5 * 16, 6 * 16 - 8); A.drawTile(g, theme, 'pillar', 18 * 16, 6 * 16 - 8);
-  const en = cast.enemies;
-  A.vfx('telegraph').draw(g, { x: 300, y: 150, radius: 18, life: 1, age: (t * 0.8) % 1 }, t);
-  A.vfx(cast.el + '.field').draw(g, { x: 250, y: 90, radius: 26, life: 3, age: 1.2, seed: 3 }, t);
-  en.forEach(([id, x, y, an], i) => { A.drawSprite(g, id, an, an === 'die' ? (t % 1.2) : t + i * 0.3, x, y, { flip: x > 150 }); if (i === 1) A.drawStatus(g, 'burn', x, y, t, 14); if (i === 2) A.drawStatus(g, 'stun', x, y, t, 18); });
-  A.drawSprite(g, 'wizard.' + cast.el, 'cast', (t % 0.8), 120, 120, {});
-  A.drawStatus(g, 'wet', 120, 120, t, 20);
-  const bt = (t % 0.7) / 0.7;
-  A.vfx(cast.el + '.bolt').draw(g, { x: 130 + bt * 120, y: 108 - bt * 30, angle: -0.24, radius: 4, life: 0.7, age: bt * 0.7, seed: 1 }, t);
-  A.vfx(cast.el + '.slash').draw(g, { x: 150, y: 160, x2: 220, y2: 140, life: 0.8, age: (t % 0.8), seed: 2 }, t);
-  A.vfx('hit.' + cast.el).draw(g, { x: 262, y: 76, radius: 10, life: 0.4, age: (t % 0.4), seed: 5 }, t);
-  A.vfx('eproj.shadow').draw(g, { x: 200 - (t * 60) % 60, y: 70, radius: 3, life: 1, age: 0.5 }, t);
-  A.vfx('eproj.fire').draw(g, { x: 230 - (t * 60) % 60, y: 180, radius: 3, life: 1, age: 0.5 }, t);
-}
-section('scene-crypt', 384, 216, (g, t) => scene(g, 'crypt', t, { el: 'fire', enemies: [['enemy.slime', 260, 110, 'walk'], ['enemy.skel_archer', 300, 80, 'tell'], ['enemy.bone_knight', 320, 150, 'idle'], ['enemy.bat', 200, 60, 'walk'], ['enemy.wisp', 80, 170, 'idle'], ['enemy.shroom_shaman', 60, 90, 'attack']] }));
-section('scene-library', 384, 216, (g, t) => scene(g, 'library', t, { el: 'ice', enemies: [['enemy.ice_imp', 260, 110, 'walk'], ['enemy.book_mimic', 300, 80, 'tell'], ['enemy.candle_golem', 320, 160, 'idle'], ['enemy.paper_swarm', 200, 64, 'walk'], ['enemy.ink_blob', 80, 170, 'idle'], ['enemy.frost_mage', 60, 90, 'attack']] }));
-section('scene-tower', 384, 216, (g, t) => scene(g, 'tower', t, { el: 'lightning', enemies: [['enemy.star_eye', 260, 110, 'walk'], ['enemy.storm_knight', 300, 80, 'tell'], ['boss.star_eater', 330, 190, 'idle'], ['enemy.comet_bomber', 200, 64, 'walk'], ['enemy.void_walker', 80, 170, 'idle'], ['enemy.seraph_lantern', 60, 90, 'attack']] }));
-
-section('vfx', 8 * 48 + 8, 10 * 48 + 8, (g, t) => {
-  g.fillStyle = '#1a1626'; g.fillRect(0, 0, 400, 500);
-  ELEMENTS.forEach((el, j) => KINDS.forEach((k, i) => {
-    const cx = 4 + i * 48 + 24, cy = 4 + j * 48 + 24, life = k === 'ult' ? 2 : 1.2, age = (t + j * 0.07) % life;
-    g.save(); g.beginPath(); g.rect(cx - 24, cy - 24, 48, 48); g.clip();
-    const fx = { x: cx, y: cy, angle: -0.4, len: 30, radius: k === 'ult' ? 22 : k === 'bolt' ? 4 : k === 'pierce' ? 3 : 14, life, age, seed: j * 31 + i, x2: cx + 18, y2: cy - 10 };
-    if (k === 'bolt' || k === 'pierce') { fx.x = cx - 16 + (age / life) * 28; fx.y = cy + 6 - (age / life) * 12; }
-    if (k === 'slash' || k === 'chain') { fx.x = cx - 16; fx.y = cy + 10; fx.x2 = cx + 16; fx.y2 = cy - 10; }
-    A.vfx(el + '.' + k).draw(g, fx, t);
+section('vfx', 10 * 96, 8 * 96, (g, t) => {
+  g.fillStyle = '#1a1626'; g.fillRect(0, 0, 960, 768);
+  ROLES.forEach((r, j) => ELEMENTS.forEach((el, i) => {
+    const ox = i * 96, oy = j * 96, life = r === 'ult' ? 1.6 : r === 'ward' ? 0.8 : 1;
+    g.save(); g.beginPath(); g.rect(ox, oy, 95, 95); g.clip(); g.fillStyle = '#2a2436'; g.fillRect(ox, oy, 95, 95);
+    A.vfx(`${el}.${r}`).draw(g, { x: ox + 76, y: oy + 86, tx: ox + 40, ty: oy + 30, life, age: t % (life + 0.3), seed: i + 1, scale: 0.6, rect: { x: ox, y: oy, w: 95, h: 95 } }, t);
     g.restore();
+    if (i === 0) label(g, r, ox + 2, oy + 2);
   }));
 });
 
-section('vfx-misc', 384, 110, (g, t) => {
-  g.fillStyle = '#1a1626'; g.fillRect(0, 0, 384, 110);
-  const keys = ['hit.fire', 'hit.ice', 'hit.lightning', 'hit.shadow', 'death', 'dodge', 'heal', 'shield', 'fizzle', 'telegraph', 'combo.steam', 'reaction.electrocute', 'eproj.fire', 'eproj.ice', 'eproj.shadow', 'eproj.arcane', 'nope.unknown'];
-  keys.forEach((k, i) => {
-    const cx = 22 + (i % 9) * 42, cy = 28 + Math.floor(i / 9) * 52, life = 0.8, age = (t % 1.2);
-    const fx = { x: cx, y: cy, angle: 0.3, len: 20, radius: 12, life, age: Math.min(age, life), seed: i, a: 'fire', b: 'ice', color: '#ff70e0', x2: cx + 14, y2: cy };
-    A.vfx(k).draw(g, fx, t);
+section('vfx-misc', 10 * 96, 3 * 96, (g, t) => {
+  g.fillStyle = '#1a1626'; g.fillRect(0, 0, 960, 288);
+  const cells = [...MISC.map((k) => [k, 0]), ...ELEMENTS.map((e) => ['foe.missile.' + e, 1]), ...ELEMENTS.map((e) => ['hit.' + e, 0])];
+  cells.forEach(([k, miss], i) => {
+    const ox = (i % 10) * 96, oy = Math.floor(i / 10) * 96, age = t % 1.3;
+    g.save(); g.beginPath(); g.rect(ox, oy, 95, 95); g.clip(); g.fillStyle = k === 'smear' || k === 'fizzle' || k === 'stamp' ? '#e8d8b0' : '#2a2436'; g.fillRect(ox, oy, 95, 95);
+    A.vfx(k).draw(g, miss ? { x: ox + 48, y: oy + 20, tx: ox + 48, ty: oy + 80, z: Math.min(1, age), life: 1, age } : { x: ox + 48, y: oy + 50, life: 1, age, seed: i, scale: 0.7, rect: { x: ox, y: oy, w: 95, h: 95 } }, t);
+    g.restore(); label(g, k, ox + 2, oy + 2);
   });
 });
 
-section('status', 384, 50, (g, t) => {
-  floorBg(g, 384, 50, 'practice');
-  STATUSES.forEach((s, i) => {
-    const x = 16 + i * 30;
-    A.drawSprite(g, 'enemy.slime', 'idle', t, x, 40, {});
-    A.drawStatus(g, s, x, 40, t);
-  });
+section('pad', 380, 140, (g) => {
+  g.fillStyle = '#14101c'; g.fillRect(0, 0, 380, 140);
+  g.drawImage(A.padArt(200, 128), 4, 6); g.drawImage(A.padArt(160, 96), 214, 6);
 });
 
-section('icons', 720, 210, (g) => {
-  g.fillStyle = '#231c30'; g.fillRect(0, 0, 720, 210);
-  ELEMENTS.forEach((el, i) => g.drawImage(A.icon('element', el, 16), 4 + i * 20, 4));
-  SHAPES.forEach((s, i) => g.drawImage(A.icon('shape', s, 16), 220 + i * 20, 4));
-  ['shape', 'upgrade', 'sub', 'maxHp', 'maxInk', 'heal'].forEach((r, i) => g.drawImage(A.icon('reward', r, 16), 400 + i * 20, 4));
-  ELEMENTS.forEach((el, j) => SHAPES.forEach((s, i) => g.drawImage(A.icon('spell', el + '.' + s, 16), 4 + i * 20, 26 + j * 18)));
-  ENEMY_IDS.forEach((id, i) => g.drawImage(A.icon('enemy', id, 24), 180 + (i % 11) * 28, 30 + Math.floor(i / 11) * 28));
-  BOSS_IDS.forEach((id, i) => g.drawImage(A.icon('enemy', id, 24), 180 + i * 28, 90));
-  ELEMENTS.forEach((el, i) => g.drawImage(A.portrait(el, 48), 180 + (i % 5) * 52, 120 + Math.floor(i / 5) * 0 - 0 + 0 * i));
-  g.drawImage(A.logo(1), 450, 30);
+section('icons', 700, 100, (g) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 700, 100);
+  ELEMENTS.forEach((el, i) => { g.drawImage(A.icon('element', el, 32), 4 + i * 36, 4); g.drawImage(A.portrait(el, 32), 4 + i * 36, 40); });
+  SHAPES.forEach((s, i) => g.drawImage(A.icon('shape', s, 16), 370 + i * 20, 4));
+  FOE_IDS.forEach((id, i) => g.drawImage(A.icon('enemy', id, 24), 370 + (i % 6) * 26, 28 + Math.floor(i / 6) * 26));
+  g.drawImage(A.logo(1), 540, 20);
 });
-
-section('portraits', 10 * 68 + 8, 76, (g) => {
-  g.fillStyle = '#231c30'; g.fillRect(0, 0, 700, 76);
-  ELEMENTS.forEach((el, i) => g.drawImage(A.portrait(el, 64), 4 + i * 68, 6));
-});
-
-function Art_text(g, s, x, y) { g.fillStyle = '#ffffffaa'; g.font = '6px monospace'; g.textBaseline = 'top'; g.fillText(s, x, y); }
 
 async function main() {
   A = await loadArt();
-  const stats = document.getElementById('stats');
-  stats.textContent = `build ${A.buildMs.toFixed(1)} ms`;
-  const root = document.getElementById('root');
-  const live = [];
+  document.getElementById('stats').textContent = `build ${A.buildMs.toFixed(1)} ms`;
+  const root = document.getElementById('root'), live = [];
   for (const s of sections) {
     if (ONLY && !ONLY.split(',').includes(s.name)) continue;
     const h = document.createElement('h2'); h.textContent = s.name; root.appendChild(h);
@@ -207,15 +123,13 @@ async function main() {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     live.push({ s, g });
   }
+  if (ONLY && ONLY.includes('foe')) A.warmFoe(FOE);
   const t0 = performance.now();
   const frame = () => {
     const t = FIXED_T ?? (performance.now() - t0) / 1000;
-    for (const { s, g } of live) {
-      try { s.draw(g, t); } catch (e) { g.fillStyle = '#f00'; g.fillText(String(e.message || e), 4, 12); console.error(s.name, e); }
-    }
+    for (const { s, g } of live) { try { s.draw(g, t); } catch (e) { g.fillStyle = '#f00'; g.fillText(String(e.message || e), 4, 12); console.error(s.name, e); } }
     if (FIXED_T === null) requestAnimationFrame(frame); else window.__ready = true;
   };
   frame();
 }
 main().catch((e) => { document.getElementById('stats').textContent = 'ERROR ' + e.stack; console.error(e); });
-void KIND_OF;

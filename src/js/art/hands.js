@@ -10,13 +10,13 @@ const SHAFT = { ice: ['#2a3a6a', '#6a8ac0', '#b8d8f0', '#e8f8ff'], lightning: ['
 
 /** pose: L = {w:[x,y] wrist, a: forearm entry x, f:'open'|'point'|'spread'}, R wrist, staff head [x,y]. */
 const POSES = {
-  idle: { L: { w: [54, 50], a: 30, f: 'open' }, R: { w: [166, 56], a: 190 }, head: [150, 20] },
-  draw: { L: { w: [64, 38], a: 34, f: 'point' }, R: { w: [168, 58], a: 192 }, head: [154, 22] },
-  cast: { L: { w: [46, 58], a: 24, f: 'open' }, R: { w: [154, 42], a: 186 }, head: [128, 6] },
-  ward: { L: { w: [88, 34], a: 40, f: 'spread' }, R: { w: [168, 58], a: 192 }, head: [156, 24] },
-  reflect: { L: { w: [44, 30], a: 16, f: 'spread' }, R: { w: [160, 48], a: 188 }, head: [118, 22] },
-  hurt: { L: { w: [40, 62], a: 18, f: 'open' }, R: { w: [176, 64], a: 200 }, head: [172, 30] },
-  ult: { L: { w: [72, 22], a: 36, f: 'spread' }, R: { w: [146, 32], a: 178 }, head: [122, 2] },
+  idle: { L: { w: [54, 55], a: 30, f: 'open' }, R: { w: [166, 56], a: 190 }, head: [150, 32] },
+  draw: { L: { w: [64, 38], a: 34, f: 'point' }, R: { w: [168, 58], a: 192 }, head: [154, 34] },
+  cast: { L: { w: [46, 58], a: 24, f: 'open' }, R: { w: [154, 42], a: 186 }, head: [130, 18] },
+  ward: { L: { w: [88, 34], a: 40, f: 'spread' }, R: { w: [168, 58], a: 192 }, head: [156, 34] },
+  reflect: { L: { w: [44, 30], a: 16, f: 'spread' }, R: { w: [160, 48], a: 188 }, head: [120, 32] },
+  hurt: { L: { w: [40, 62], a: 18, f: 'open' }, R: { w: [176, 64], a: 200 }, head: [172, 40] },
+  ult: { L: { w: [72, 22], a: 36, f: 'spread' }, R: { w: [146, 32], a: 178 }, head: [124, 10] },
 };
 export const HAND_ANIMS = Object.keys(POSES);
 
