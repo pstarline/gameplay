@@ -4,7 +4,7 @@
 // channel bar, bar backdrops, hurt flash.
 import { TOP_HUD, ARENA, PLAYER_BAR, TIMING, MOVE_ANSWER, ROLE_OF } from '../contract.js';
 import { h, btn, clear } from './dom.js';
-import { MOVE_NAME, OUTCOME_TEXT, SHAPE_GLYPH, TWIST_TEXT } from './text.js';
+import { MOVE_NAME, OUTCOME_TEXT, SHAPE_GLYPH, TWIST_TEXT, josa } from './text.js';
 import { drawIntentIcon, ringPixels } from './intent-icons.js';
 
 const lp = (v) => `calc(var(--u) * ${v})`;
@@ -110,7 +110,7 @@ export function createHud(app, game, { element, onPause }) {
     guardBreak: () => { pop(callout, outcomeText('break'), 900, 'c-break'); shake(2, 0.15); },
     feint: () => pop(callout, (S.BANNERS && S.BANNERS.feint) || '속임수!', 800, 'c-feint'),
     combo: (n) => { if (n >= 2) { comboN.textContent = `${n}`; combo.hidden = false; combo.classList.remove('pop'); void combo.offsetWidth; combo.classList.add('pop'); } },
-    duelStart: (foe) => pop(banner, `${(foe && foe.name) || game.state.enemy.name}와(과)의 결투`, 1600, 'b-start'),
+    duelStart: (foe) => pop(banner, `${josa((foe && foe.name) || game.state.enemy.name, '과/와')}의 결투`, 1600, 'b-start'),
     bossPhase: (n, twist) => pop(banner, twist && TWIST_TEXT[twist] ? TWIST_TEXT[twist] : `${n}단계!`, 2000, 'b-phase'),
     learn: (shape) => pop(banner, `새 룬: ${SHAPE_GLYPH[shape] || ''} ${data.spell(element, shape).name}`, 1600, 'b-learn'),
     rule: (el, what) => { if (what === 'overheat') pop(callout, (S.BANNERS && S.BANNERS.overheat) || '과열!', 900, 'c-hot'); },

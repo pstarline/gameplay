@@ -1,6 +1,6 @@
 // Overlays over a duel: pause menu, first-duel hint, and the duel result (승리 / 패배).
 import { h, btn, fmtTime } from '../dom.js';
-import { SHAPE_GLYPH } from '../text.js';
+import { SHAPE_GLYPH, josa } from '../text.js';
 
 /** Pause menu. */
 export function pauseScene(app, { element, game }) {
@@ -16,7 +16,7 @@ export function pauseScene(app, { element, game }) {
       h('h2.pause-title', '일시정지'),
       h('div.pause-info.small',
         e ? app.tint(h('span.tag.el', e.name), element) : null,
-        s.enemy ? h('span', `${s.enemy.name}와(과)의 결투`) : null),
+        s.enemy ? h('span', `${josa(s.enemy.name, '과/와')}의 결투`) : null),
       h('div.pause-btns',
         btn('계속하기', resume, { kind: 'primary', cls: 'b-resume' }),
         btn('결투 요령', () => app.scenes.push('hint', { element }), { cls: 'b-hint' }),
@@ -60,7 +60,7 @@ export function outcomeScene(app, { won, stats = {}, element, foe }) {
   const stat = (label, value, cls) => h(`div.stat.frame.dark.${cls}`, h('span.stat-l.small', label), h('b.stat-v', value));
   const el = app.tint(h(`div.outcome.${won ? 'won' : 'lost'}`,
     h('div.outcome-card.frame',
-      h('div.outcome-kicker.small', foe ? `${foe}와(과)의 결투` : '결투 결과'),
+      h('div.outcome-kicker.small', foe ? `${josa(foe, '과/와')}의 결투` : '결투 결과'),
       h('h2.outcome-title', won ? '승리!' : '패배'),
       h('p.small.outcome-line', won ? `${e ? e.name : ''} 마법으로 이겼어요.` : '적의 자세를 읽고 알맞은 룬으로 답해 보세요.'),
       h('div.stats',
