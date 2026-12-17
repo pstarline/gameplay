@@ -1,21 +1,26 @@
 // 룬 캐스터 service worker: offline play. Bump VERSION on every release (keep in sync with
 // js/ui/text.js VERSION); the new worker precaches into a fresh cache and drops the old ones.
-const VERSION = '1.0.0-1';
+const VERSION = '2.0.0-1';
 const CACHE = `rune-caster-${VERSION}`;
+// The app shell the UI team owns: every file is listed (tests/e2e checks the list against the tree).
+// Other teams' modules (data/, js/art/, js/duel/) are cached from the page's resource list after the
+// first load (see the 'cache-urls' message below), so their file lists can change freely.
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/base.css', 'css/screens.css', 'css/menus.css', 'css/hud.css',
+  'css/base.css', 'css/duel.css', 'css/menus.css', 'css/screens.css',
   'fonts/Galmuri11.woff2', 'fonts/Galmuri11-Bold.woff2', 'fonts/Galmuri9.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png', 'icons/favicon-32.png',
-  'js/main.js', 'js/contract.js', 'js/legacy-contract.js',
-  'js/ui/dom.js', 'js/ui/hud.js', 'js/ui/hud-gauges.js', 'js/ui/modules.js', 'js/ui/platform.js', 'js/ui/runeguide.js',
-  'js/ui/save.js', 'js/ui/scenes.js', 'js/ui/text.js', 'js/ui/tutorial.js', 'js/ui/view.js',
-  'js/ui/screens/backdrop.js', 'js/ui/screens/browser.js', 'js/ui/screens/codex.js', 'js/ui/screens/index.js',
-  'js/ui/screens/overlays.js', 'js/ui/screens/play.js', 'js/ui/screens/quiz.js', 'js/ui/screens/result.js',
-  'js/ui/screens/results.js', 'js/ui/screens/settings.js', 'js/ui/screens/title.js',
+  'icons/favicon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+  'js/main.js', 'js/contract.js',
   'js/audio/index.js', 'js/audio/music.js', 'js/audio/sfx.js',
-  // other teams' entry points; their sub-modules are cached from the page's resource list
-  'data/index.js', 'js/art/index.js', 'js/input/index.js', 'js/input/trail.js', 'js/core/game.js',
+  'js/input/geom.js', 'js/input/gesture.js', 'js/input/index.js', 'js/input/recognizer.js', 'js/input/templates.js',
+  'js/input/trail.js', 'js/input/tuning.js',
+  'js/ui/data.js', 'js/ui/dom.js', 'js/ui/hud.js', 'js/ui/intent-icons.js', 'js/ui/modules.js', 'js/ui/pad.js',
+  'js/ui/platform.js', 'js/ui/save.js', 'js/ui/scenes.js', 'js/ui/text.js', 'js/ui/view.js',
+  'js/ui/screens/backdrop.js', 'js/ui/screens/duel.js', 'js/ui/screens/index.js', 'js/ui/screens/overlays.js',
+  'js/ui/screens/picker.js', 'js/ui/screens/quiz.js', 'js/ui/screens/result.js', 'js/ui/screens/settings.js',
+  'js/ui/screens/title.js',
+  'js/ui/stubs/stub-art-duel.js', 'js/ui/stubs/stub-art.js', 'js/ui/stubs/stub-data.js', 'js/ui/stubs/stub-game.js',
+  'js/ui/stubs/stub-input.js',
 ];
 
 self.addEventListener('install', (e) => {

@@ -2,7 +2,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const SHOTS = process.env.SHOTS || '/tmp/claude-0/s/163883180958/scratchpad/ui';
+const SHOTS = process.env.SHOTS || path.join(__dirname, 'out');
 fs.mkdirSync(SHOTS, { recursive: true });
 
 function loadPlaywright() {
@@ -14,10 +14,26 @@ function check(cond, msg) {
   if (!cond) { failures.push(msg); console.log(`  ✗ ${msg}`); } return !!cond;
 }
 
-/** Collects console errors and page errors for a page. */
+/**
+ * Collects console errors and page errors for a page. While another team's module is not merged yet,
+ * the loader logs "<path> not available … using stub" and the browser logs one 404 for it: that pair
+ * is expected and is not counted (every other 404 is).
+ */
 function watchConsole(page, tag) {
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`[${tag}] console: ${m.text()}`); });
+  let fallbacks = 0;
+  page.on('console', (m) => {
+    const text = m.text();
+    if (m.type() === 'info' && /not available \(Failed to fetch dynamically imported module/.test(text)) {
+      fallbacks++;
+      const i = errors.findIndex((e) => /status of 404/.test(e));
+      if (i >= 0) { errors.splice(i, 1); fallbacks--; }
+    }
+    if (m.type() === 'error') {
+      if (/status of 404/.test(text) && fallbacks > 0) { fallbacks--; return; }
+      errors.push(`[${tag}] console: ${text}`);
+    }
+  });
   page.on('pageerror', (e) => errors.push(`[${tag}] pageerror: ${e.message}`));
   return errors;
 }
