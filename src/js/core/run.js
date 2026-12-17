@@ -1,6 +1,6 @@
 // Run flow: floors → rooms (5 combat, rest, boss), waves from the floor budget, door locks, chests,
 // rewards, floor transitions, victory; practice room; checkpoints at room start.
-import { TILE } from '../contract.js';
+import { TILE } from '../legacy-contract.js';
 import { T, isSolidTile } from './world.js';
 import { generateRoom } from './rooms.js';
 import { snapCamera } from './camera.js';

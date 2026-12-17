@@ -3,7 +3,7 @@
 //   {dmg}            → p.dmg            {summon.hp} → p.summon.hp
 //   {burn}           → status 'burn' power, {burn.dur} → its duration, {burn.chance%} → percent
 //   {slow%}          → p.slow × 100     (append % to any path for a percentage)
-import { KIND_OF } from '../js/contract.js';
+import { KIND_OF } from '../js/legacy-contract.js';
 
 /** Default upgrade curve: damage (or shield/heal for wards) multiplier at upgrade level 1..3. */
 export const UP = Object.freeze([1.25, 1.5, 1.8]);

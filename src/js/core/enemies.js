@@ -6,7 +6,7 @@ import { integrateKnock } from './physics.js';
 import { damageEnemy } from './combat.js';
 import { hashRebuild, hashQuery } from './world.js';
 import { spawnFx } from './juice.js';
-import { TILE } from '../contract.js';
+import { TILE } from '../legacy-contract.js';
 
 export const SPAWN_TIME = 0.8;
 

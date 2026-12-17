@@ -2,7 +2,7 @@
 // Run: node tests/data/validate.mjs   (exit 1 on any failure; prints the balance tables)
 import {
   ELEMENTS, SHAPES, START_SHAPES, KIND_OF, STATUSES, ENEMY_IDS, BOSS_IDS,
-} from '../../src/js/contract.js';
+} from '../../src/js/legacy-contract.js';
 import { DATA } from '../../src/data/index.js';
 import { STRINGS } from '../../src/data/strings.js';
 import { balanceTable, boltsToKill, bossTimes, floorDeathTime } from './model.mjs';

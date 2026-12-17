@@ -1,5 +1,5 @@
 // Codex: spells seen (per element), enemies met, best records.
-import { ELEMENTS } from '../../contract.js';
+import { ELEMENTS } from '../../legacy-contract.js';
 import { h, btn, clear, fmtTime } from '../dom.js';
 import { createBackdrop } from './backdrop.js';
 import { spellRow } from './browser.js';

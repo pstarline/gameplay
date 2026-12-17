@@ -1,5 +1,5 @@
 // Practice room: step-by-step drawing tutorial (move → △ → — → ○ → dodge) and a rune guide panel.
-import { SHAPES, START_SHAPES } from '../contract.js';
+import { SHAPES, START_SHAPES } from '../legacy-contract.js';
 import { h, btn, clear } from './dom.js';
 import { runeDemo } from './runeguide.js';
 import { SHAPE_NAME, SHAPE_HOW, KIND_NAME } from './text.js';

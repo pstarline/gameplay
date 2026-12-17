@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createGame } from '../../src/js/core/game.js';
 import { arenaGame, addEnemy, gest, scripted, cast, run, stubCtx, stubArt, DT } from './helpers.mjs';
 import { DATA as REAL } from '../../src/data/index.js';
-import { SHAPES } from '../../src/js/contract.js';
+import { SHAPES } from '../../src/js/legacy-contract.js';
 import { applyStatus } from '../../src/js/core/statuses.js';
 
 function busyFrame(art) {

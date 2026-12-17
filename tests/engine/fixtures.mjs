@@ -1,5 +1,5 @@
 // Contract-shaped minimal DATA for headless engine tests (independent of the design team's numbers).
-import { ELEMENTS, SHAPES, KIND_OF, ENEMY_IDS, BOSS_IDS } from '../../src/js/contract.js';
+import { ELEMENTS, SHAPES, KIND_OF, ENEMY_IDS, BOSS_IDS } from '../../src/js/legacy-contract.js';
 
 const STRONG = {
   fire: ['nature', 'ice'], ice: ['wind', 'nature'], water: ['fire', 'earth'], wind: ['earth', 'nature'], earth: ['lightning', 'fire'],

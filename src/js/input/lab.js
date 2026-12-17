@@ -1,6 +1,6 @@
 // Rune lab (src/tools/rune-lab.html): draw runes by hand, see the recogniser's verdict, per-shape
 // scores, the fitted ghost and a live confusion matrix against the rune you meant to draw.
-import { SHAPES, VIEW_W, VIEW_H } from '../contract.js';
+import { SHAPES, VIEW_W, VIEW_H } from '../legacy-contract.js';
 import { createInput, STICK_ZONE } from './index.js';
 import { recognize, ghostPath } from './recognizer.js';
 import { drawTrail, drawStick, rasterize } from './trail.js';

@@ -1,6 +1,6 @@
 // World renderer (logical 384×216): tiles, ground effects, telegraphs, y-sorted sprites, VFX, particles,
 // numbers, then screen-space fog and hurt flash. Never throws on missing art (coloured placeholders).
-import { VIEW_W, VIEW_H, TILE } from '../contract.js';
+import { VIEW_W, VIEW_H, TILE } from '../legacy-contract.js';
 import { renderOffsetX, renderOffsetY } from './camera.js';
 import { tileId, decoId } from './rooms.js';
 import { playerAnim } from './player.js';

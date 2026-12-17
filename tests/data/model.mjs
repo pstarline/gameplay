@@ -2,7 +2,7 @@
 // Pure functions over src/data; validate.mjs asserts targets, `node tests/data/model.mjs` prints tables.
 // Every constant is a documented assumption (docs/design/balance-notes.md §2).
 import { DATA } from '../../src/data/index.js';
-import { ELEMENTS, SHAPES, QUALITY_MUL } from '../../src/js/contract.js';
+import { ELEMENTS, SHAPES, QUALITY_MUL } from '../../src/js/legacy-contract.js';
 
 export const REF = {
   hp: 100, ink: 100, regen: 14,

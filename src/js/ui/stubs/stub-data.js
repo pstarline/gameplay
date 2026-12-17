@@ -1,6 +1,6 @@
 // STUB — stands in for src/data (design team) only when the real module fails to import.
 // Shapes follow src/js/contract.js. Numbers and copy are placeholders.
-import { ELEMENTS, SHAPES, KIND_OF, ENEMY_IDS, BOSS_IDS } from '../../contract.js';
+import { ELEMENTS, SHAPES, KIND_OF, ENEMY_IDS, BOSS_IDS } from '../../legacy-contract.js';
 
 const EL = {
   fire: ['불', '열기', '시전할 때마다 열기가 쌓여 피해가 늘어나요. 10칸이 차면 과열돼 체력을 잃어요.', '몰아붙이기', ['nature', 'ice'], '물과 바위 앞에서는 힘이 빠져요.', ['#e8562a', '#ffb066', '#7a1f14', '#ffe08a']],

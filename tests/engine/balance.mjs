@@ -1,6 +1,6 @@
 // Balance CLI (not a test): node tests/engine/balance.mjs [skill=decent] [seeds=5] [fixtures]
 // Full-run bot sims per element with the real data; prints floor-1 and full-run clear rates.
-import { ELEMENTS } from '../../src/js/contract.js';
+import { ELEMENTS } from '../../src/js/legacy-contract.js';
 import { runSim } from './bot.mjs';
 import { DATA as FIX } from './fixtures.mjs';
 

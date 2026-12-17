@@ -11,7 +11,7 @@ export function mirrorPoints(points) {
  * @param {{x,y,t}[]} points stroke in logical px (already mirrored when the twist is on)
  * @param {{shape, score, quality, reason, tip}} res recogniser result
  * @param {boolean} mirrored
- * @returns {import('../contract.js').CastGesture}
+ * @returns {import('../legacy-contract.js').CastGesture}
  */
 export function buildGesture(points, res, mirrored = false) {
   const b = bbox(points);

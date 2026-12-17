@@ -1,6 +1,6 @@
 // Art preview page (src/tools/art-preview.html). ?only=<section> &t=<seconds> &scale=<n> freezes time.
 import { loadArt } from './index.js';
-import { ELEMENTS, ENEMY_IDS, BOSS_IDS, SHAPES, KIND_OF, STATUSES } from '../contract.js';
+import { ELEMENTS, ENEMY_IDS, BOSS_IDS, SHAPES, KIND_OF, STATUSES } from '../legacy-contract.js';
 
 const q = new URLSearchParams(location.search);
 const ONLY = q.get('only');

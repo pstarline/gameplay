@@ -1,204 +1,148 @@
-// 룬 캐스터 — module contract (owned by the lead; change only with the lead's approval).
-// Design: docs/design/gdd.md. Every module codes against the shapes and APIs below.
+// 룬 캐스터 — module contract v2 (1인칭 1:1 결투). Owned by the lead; change only with the lead's approval.
+// Design: docs/design/gdd.md (v2). Every module codes against the shapes and APIs below.
+// v1 (top-down) contract lives in legacy-contract.js only until each team has moved off it; new code imports THIS file.
 //
 // ───────────────────────── Directory ownership ─────────────────────────
-//   src/js/core/**     engine team    simulation: world, entities, physics, combat, spells runtime,
-//                                     element rules, enemy AI, rooms/waves, juice, world renderer
-//                                     (draws using the art API)
-//   src/js/input/**    input team     joystick, stroke capture, recogniser, templates
-//   src/js/art/**      art team       procedural pixel sprites, tiles, VFX, icons, palettes
-//   src/data/**        design team    elements, spells, enemies, bosses, floors, rewards, combos,
-//                                     reactions, quiz, strings
-//   src/js/ui/**, src/js/main.js, src/index.html, src/css/**, src/sw.js, src/manifest.webmanifest,
-//   src/js/audio/**, src/fonts/**     ui team: scenes, menus, quiz, HUD, settings, save, audio, PWA
-//   tests/<team>/**    each team's own tests; tests/e2e/** is the ui team's.
-//
-// Plain ES modules, no build step, no external network at runtime (fonts self-hosted).
-// Files < 500 lines. All user-facing text is Korean.
+//   DUEL team: src/js/duel/**, src/data/**, tests/duel/**, tests/data/**, docs/design/{content,balance-notes}.md
+//              duel engine, enemy AI, spells per role×element, element rules, run/rewards, data, bots, balance tool.
+//              Deletes src/js/core/** once the duel engine runs.
+//   ART team:  src/js/art/**, tests/art/**, src/tools/art-preview.html
+//              first-person foes, arenas, hands+staff, 주문서 parchment, duel VFX, icons.
+//   UI team:   src/index.html, src/css/**, src/js/main.js, src/js/ui/**, src/js/audio/**, src/js/input/**,
+//              src/fonts/**, src/sw.js, src/manifest.webmanifest, src/icons/**, tests/e2e/**, tests/input/**
+//              portrait screens, 주문서 pad + live recognition feedback, HUD, input, audio, PWA.
+//   Lead:      src/js/contract.js, src/js/legacy-contract.js, docs/design/gdd.md.
+// Plain ES modules, no build step, no network at runtime. Files < 500 lines. All player-facing text Korean.
 
-/** Logical render size (integer-scaled to the screen, letterboxed). */
-export const VIEW_W = 384;
-export const VIEW_H = 216;
-export const TILE = 16;
+/** Logical render size: portrait 9:16, integer-scaled and letterboxed (CSS pixelated). */
+export const VIEW_W = 216;
+export const VIEW_H = 384;
+/** Screen regions in logical px. */
+export const TOP_HUD = Object.freeze({ x: 0, y: 0, w: 216, h: 20 });
+export const ARENA = Object.freeze({ x: 0, y: 20, w: 216, h: 212 });
+export const PLAYER_BAR = Object.freeze({ x: 0, y: 232, w: 216, h: 16 });
+/** 주문서 (spell pad). Strokes count only when they START inside this rect. */
+export const PAD = Object.freeze({ x: 8, y: 250, w: 200, h: 128 });
 
 export const ELEMENTS = Object.freeze(['fire', 'ice', 'water', 'wind', 'earth', 'lightning', 'light', 'shadow', 'nature', 'arcane']);
 export const SHAPES = Object.freeze(['tri', 'line', 'circle', 'zig', 'vee', 'arrow', 'spiral', 'star']);
-export const START_SHAPES = Object.freeze(['tri', 'line', 'circle']);
-/** Spell kind by shape (targeting/behaviour family). */
-export const KIND_OF = Object.freeze({ tri: 'bolt', line: 'slash', circle: 'ward', zig: 'chain', vee: 'trap', arrow: 'pierce', spiral: 'field', star: 'ult' });
+export const START_SHAPES = Object.freeze(['tri', 'circle', 'vee', 'line']);
+/** Duel role by shape (shape = what, element = how). */
+export const ROLE_OF = Object.freeze({ tri: 'attack', circle: 'ward', vee: 'reflect', line: 'interrupt', arrow: 'break', zig: 'burst', spiral: 'curse', star: 'ult' });
+export const ROLE_NAME = Object.freeze({ attack: '공격', ward: '방패', reflect: '반사', interrupt: '끊기', break: '관통', burst: '연타', curse: '저주', ult: '궁극기' });
 export const QUALITY_MUL = Object.freeze({ perfect: 1.3, good: 1.0, faint: 0.7 });
-export const STATUSES = Object.freeze(['burn', 'chill', 'freeze', 'wet', 'shock', 'stun', 'poison', 'root', 'blind', 'curse', 'oil', 'push']);
 
-// ───────────────────────── input → game ─────────────────────────
+/** Core duel timings (seconds) — engine defaults; data may override per spell/element. */
+export const TIMING = Object.freeze({
+  wardActive: 0.8, parryWindow: 0.25, parryStagger: 1.2,
+  reflectWindow: 0.5, perfectReflect: 0.2, wardMissileCut: 0.6,
+  lateInterrupt: 0.3, vulnerable: 2.5, vulnerableMul: 1.5,
+  focusScale: 0.5, focusMax: 2.5, inkMax: 100, inkRegen: 12, ultInk: 80,
+  telegraphMin: Object.freeze({ 1: 0.9, 2: 0.75, 3: 0.65 }),
+});
+
+/** Enemy move kinds and the role that answers each (null = no answer; read it and don't panic). */
+export const MOVE_ANSWER = Object.freeze({ strike: 'ward', heavy: 'ward', missile: 'reflect', volley: 'reflect', channel: 'interrupt', guard: 'break', feint: null, curse: null });
+export const MOVE_KINDS = Object.freeze(Object.keys(MOVE_ANSWER));
+
+/** Opponents per floor (last = boss). Ids are shared by data, art and engine. */
+export const FOES = Object.freeze({
+  1: Object.freeze(['grave_knight', 'hex_skeleton', 'moss_witch', 'crypt_spider']),
+  2: Object.freeze(['frost_duelist', 'book_mimic', 'ink_sorcerer', 'mirror_librarian']),
+  3: Object.freeze(['storm_knight', 'void_walker', 'seraph_lantern', 'star_eater']),
+});
+export const FOE_IDS = Object.freeze([...FOES[1], ...FOES[2], ...FOES[3]]);
+export const BOSS_IDS = Object.freeze([FOES[1][3], FOES[2][3], FOES[3][3]]);
+export const THEMES = Object.freeze({ 1: 'crypt', 2: 'library', 3: 'tower' });
+/** M1 slice: this foe only, floor-1 rules. */
+export const M1_FOE = 'grave_knight';
+
+export const STATUSES = Object.freeze(['burn', 'chill', 'freeze', 'wet', 'shock', 'stun', 'poison', 'root', 'blind', 'curse', 'weak', 'vulnerable']);
+
+export const EVENTS = Object.freeze(['cast', 'fizzle', 'hit', 'hurt', 'parry', 'block', 'reflect', 'interrupt', 'guardBreak',
+  'feint', 'telegraph', 'stagger', 'status', 'rule', 'combo', 'duelStart', 'duelWin', 'reward', 'learn', 'bossPhase',
+  'floorClear', 'death', 'victory']);
+/** `cast` outcomes. */
+export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perfectReflect', 'interrupt', 'perfectInterrupt',
+  'break', 'burst', 'curse', 'ult', 'wasted', 'wrong']);
+
+// ───────────────────────── input (src/js/input/index.js) ─────────────────────────
 /**
- * Produced by input/gesture.js. Coordinates are LOGICAL screen pixels (0..VIEW_W, 0..VIEW_H);
- * the engine converts to world coordinates with its camera.
- * @typedef {{x:number,y:number,t:number}} Pt
  * @typedef {Object} CastGesture
- * @property {'tri'|'line'|'circle'|'zig'|'vee'|'arrow'|'spiral'|'star'|null} shape  null = unrecognised
- * @property {'perfect'|'good'|'faint'|'fail'} quality
- * @property {number} score        0..1 recogniser confidence
- * @property {string} [reason]     Korean fizzle reason when quality==='fail' (e.g. '모양이 애매해요')
- * @property {Pt[]} points         raw stroke
- * @property {{x:number,y:number}} center   bbox centre
- * @property {{x:number,y:number}} start
- * @property {{x:number,y:number}} end
- * @property {{x:number,y:number}} dir      unit vector: arrow = where it points; otherwise start→end
- * @property {number} size         bbox diagonal (logical px)
- * @property {number} length       path length (logical px)
- * @property {number} duration     seconds (real time)
- * @property {boolean} mirrored    true if the boss mirror twist flipped it before recognition
- */
-/**
- * input/index.js exports createInput(canvas, opts) → Input:
- *   Input.move        {x,y} joystick vector, length ≤ 1 (keyboard included)
- *   Input.drawing     boolean, a stroke is in progress
- *   Input.stroke      current stroke points (logical px) while drawing, else null (for the trail)
- *   Input.preview     {shape, score} live best guess while drawing (or null)
- *   Input.stick       {active, ox, oy, x, y} joystick base/knob in logical px for drawing
- *   Input.poll()      → events since last poll:
- *        {type:'cast', g:CastGesture} | {type:'tap', x, y} | {type:'dodge'} | {type:'pause'}
- *   Input.setLefty(bool), Input.setMirror(bool) (boss twist), Input.setBlocked(rects) (ink fog:
- *   logical rects where strokes cannot start), Input.setAllowed(shapes[]), Input.setEnabled(bool),
- *   Input.destroy(), Input.screenToLogical(clientX, clientY) → {x,y}
- * Recogniser (input/recognizer.js): recognize(points, allowedShapes) → {shape, score, quality, reason}
+ * @property {string} shape  one of SHAPES, or null on fizzle
+ * @property {'perfect'|'good'|'faint'|null} quality
+ * @property {number} score   0..1
+ * @property {string|null} reason   fizzle reason (Korean, short) e.g. '너무 짧음', '모르는 룬'
+ * @property {{x:number,y:number}[]} points  logical px
+ * @property {{x:number,y:number}} center
+ * @property {number} size  bbox diagonal, logical px
+ * @property {number} duration  seconds
+ * @property {boolean} mirrored
+ *
+ * createInput(canvas, { view, pad = PAD }) → Input
+ *   Input.drawing: boolean           a stroke that began in PAD is in progress
+ *   Input.stroke: points|null        current stroke (logical px) for the pad to render
+ *   Input.preview: {shape, score, ok}|null   live best guess while drawing (≤ every 50 ms), for the 주문서 chip
+ *   Input.last: {g: CastGesture, t}|null      last released gesture, for the stamp + template ghost
+ *   Input.poll() → [{type:'cast', g} | {type:'tap', x, y} | {type:'pause'}]  (drains the queue)
+ *   Input.setAllowed(shapes) setMirror(bool) setBlocked(rects inside PAD) setEnabled(bool) destroy()
+ * A stroke that starts outside PAD is a 'tap' (UI buttons), never a cast. Recogniser API stays as in v1
+ * (recognize(points, {allowed, mirror}) and RUNE_GUIDE from templates.js).
  */
 
-// ───────────────────────── data (src/data) ─────────────────────────
+// ───────────────────────── duel engine (src/js/duel/index.js) ─────────────────────────
 /**
- * @typedef {Object} Element   (data/elements.js: export const ELEMENT_DATA = {fire:{...},...})
- * @property {string} id
- * @property {string} name          '불'
- * @property {string} rule          rule name '열기'
- * @property {string} ruleDesc      one-line Korean description
- * @property {string} style         playstyle '몰아붙이기'
- * @property {string[]} strong      element ids it is strong against
- * @property {string} weakness      Korean: what it struggles with
- * @property {Object} params        rule tuning numbers consumed by core/rules/<id>.js
- * @property {{main:string,light:string,dark:string,glow:string}} colors  hex palette (art & UI)
- */
-/**
- * @typedef {Object} Spell     (data/spells.js: export const SPELLS = [...80])
- * @property {string} id            `${element}.${shape}` e.g. 'fire.tri'
- * @property {string} element
- * @property {string} shape
- * @property {string} name          Korean
- * @property {string} desc          Korean, full sentence(s), with the numbers
- * @property {'bolt'|'slash'|'ward'|'chain'|'trap'|'pierce'|'field'|'ult'} kind   = KIND_OF[shape]
- * @property {number} cost          base ink
- * @property {Object} p             kind params: dmg, speed, radius, width, range, dur, count, jumps,
- *                                  tick, pull, push, heal, shield, reflect, block, summon, pierce...
- * @property {{id:string, power?:number, dur:number, chance?:number}[]} [status]   applied on hit
- * @property {Object} [perfect]     extra/override params when quality==='perfect'
- * @property {string} vfx           art VFX key (art supplies every key; default `${element}.${kind}`)
- * @property {string} sfx           audio key (default `cast.${element}`)
- * @property {number[]} [up]        damage multiplier per upgrade level (max 3 levels)
- */
-/**
- * @typedef {Object} EnemyDef  (data/enemies.js: ENEMIES = {id:{...}}, data/bosses.js: BOSSES)
- * @property {string} id
- * @property {string} name
- * @property {string} element
- * @property {number} hp
- * @property {number} speed         px/s
- * @property {number} r             collision radius px
- * @property {string} ai            'chaser'|'shooter'|'charger'|'bomber'|'summoner'|'tank'|'dasher'|'sniper'|'healer'|'splitter'|'turret'|'boss'
- * @property {{kind:'melee'|'shot'|'spread'|'charge'|'slam'|'beam'|'summon'|'nova', telegraph:number, dmg:number, cd:number, range?:number, count?:number, speed?:number, radius?:number, width?:number, summon?:string}[]} attacks
- * @property {Object<string,number>} [resist]   element → multiplier
- * @property {string} sprite        art sprite id
- * @property {number} floor         first floor it appears on
- * @property {number} cost          wave budget cost
- * Bosses add: phases:[{hpBelow:number, attacks:[...], twist?:'inkfog'|'mirror'|'sequence', params?}]
- */
-/**
- * data/floors.js: FLOORS = [{id, name, theme:'crypt'|'library'|'tower', rooms:5, budget:[per room],
- *   enemies:[ids], boss:id, music:key}]
- * data/rewards.js: REWARDS (pool + weights); data/combos.js: COMBOS [{a, b, id, name, desc, kind, p,
- * status, vfx}]; data/reactions.js: REACTIONS [{status, element, id, name, mul, effect:{...}}];
- * data/quiz.js: QUESTIONS [{q, answers:[{text, el:[e1,e2], reason}]×5}×8], tieBreak(e1,e2) → question;
- * data/strings.js: shared strings (fizzle reasons, banners).
- * data/index.js: export const DATA = {ELEMENT_DATA, SPELLS, ENEMIES, BOSSES, FLOORS, REWARDS, COMBOS, REACTIONS, QUESTIONS}
+ * createGame({ art, data, element, seed?, checkpoint?, mode?: 'run'|'m1'|'practice'|'sim', settings? }) → Game
+ *   Game.update(dt, input)  dt real seconds (clamped ≤ 0.05); consumes input.poll(); `input` may be a bot.
+ *                           While input.drawing, sim time runs at TIMING.focusScale until focus runs out.
+ *   Game.render(ctx)        draws ARENA only: backdrop, foe, enemy projectiles toward camera, player VFX, hands.
+ *                           UI draws TOP_HUD, PLAYER_BAR and the 주문서 around it.
+ *   Game.state = {
+ *     player: { hp, maxHp, ink, maxInk, focus, maxFocus, shield:{t,parry}|null, reflect:{t}|null, combo,
+ *               statuses:[{id,t,stacks}], rule:{name, value, max, label} },
+ *     enemy:  { id, name, hp, maxHp, phase, phases, anim, statuses,
+ *               intent: { kind (MOVE_KINDS), t, dur, icon, answer (role|null), feint:boolean (hidden from UI) } | null,
+ *               guard: boolean, staggered: number (s left), vulnerable: number (s left), channel: 0..1 | null },
+ *     floor, duel, duelsPerFloor, element, shapes (known), timeScale, paused, over: null|'death'|'victory',
+ *     twist: null|'smear'|'mirror'|'sequence', smears: [rects inside PAD], sequence: [shapes]|null, sequenceIndex,
+ *     pendingReward: [{id, kind:'rune'|'relic'|'heal'|'upgrade', name, desc, icon}] | null,
+ *     showIntent: boolean, lastCast: {shape, role, quality, outcome, t} | null }
+ *   Game.on(event, fn) / off;  Game.chooseReward(i);  Game.pause(bool);  Game.checkpoint() → JSON-safe;  Game.stats;  Game._G (tests)
+ * Event payloads: cast(spell, g, outcome)  fizzle(reason)  hit(dmg, crit)  hurt(dmg, moveKind)  parry()  block(leak)
+ *   reflect(perfect)  interrupt(perfect)  guardBreak()  feint()  telegraph(move)  stagger(sec)  status(id, target)
+ *   rule(element, what)  combo(n)  duelStart(foe)  duelWin(foe)  reward(choices)  learn(shape)  bossPhase(n, twist)
+ *   floorClear(floor)  death(stats)  victory(stats)
+ * Wrong answers are punished: an answerable move that lands unanswered deals full damage; a cast whose role does not
+ * fit the current intent is outcome 'wrong' (ink spent, short recovery 0.3 s). Fizzles cost no ink.
+ *
+ * Bots (src/js/duel/bot.js): createBot(profile) → an `input`-compatible object for mode 'sim'.
+ *   profiles: 'novice' | 'decent' | 'expert' with draw time, perception miss, timing error, wrong-rune rate, feint bite.
+ * Balance tool: node src/js/duel/balance.mjs [--runs N] → per-element / per-profile win rates (GDD §난이도 목표).
  */
 
-/** Spell param semantics per kind (engine implements exactly these; design fills numbers).
- *  Common: dmg (per hit), push (px knockback), all distances in logical px, times in seconds.
- *  bolt   {dmg, speed, splash (radius, 0=single), homing 0..1, count (projectiles, default 1)}
- *  slash  {dmg, width, maxLen, linger (s the line stays and re-hits every 0.5 s, 0 = once)}
- *  ward   {shield (HP absorbed) | barrier:true (blocks enemies+shots), dur, radius, reflect 0..1, heal (fraction of maxHp), thorns (dmg to attackers)}
- *  chain  {dmg, jumps, range (jump distance), falloff (dmg mult per jump)}
- *  trap   {dmg, radius, arm (s before active), life (s), triggers (count), summon?:{id, hp, dmg, rate, life}}
- *  pierce {dmg, speed, width, range, pierce (enemies passed through, 99 = all)}
- *  field  {dps, radius (base; ×0.6–1.4 by drawn size), life, pull (px/s toward centre), slow 0..1, hps (heal fraction/s if player inside)}
- *  ult    {dmg, radius (0 = whole room), life (s of effect), plus element extras e.g. freeze, heal, stopTime}
- *  Status semantics: burn {dps,dur} chill {slow,dur} freeze {dur} wet {dur, amp (dmg mult next hit)}
- *  shock {stun} stun {dur} poison {dps per stack, dur, max stacks} root {dur} blind {miss chance, dur}
- *  curse {amp (dmg taken mult), dur} oil {dur} push {px}. */
-
-/** Enemy roster (ids shared by data, art and engine). Sprite id = 'enemy.<id>' / 'boss.<id>'. */
-export const ENEMY_IDS = Object.freeze([
-  // floor 1 · crypt
-  'slime', 'skel_archer', 'bat', 'shroom_shaman', 'bone_knight', 'wisp',
-  // floor 2 · library
-  'ice_imp', 'book_mimic', 'ink_blob', 'frost_mage', 'candle_golem', 'paper_swarm',
-  // floor 3 · tower
-  'star_eye', 'storm_knight', 'void_walker', 'crystal_sentinel', 'comet_bomber', 'seraph_lantern',
-  // summons / splits
-  'spiderling', 'ink_droplet', 'star_shard',
-]);
-export const BOSS_IDS = Object.freeze(['crypt_spider', 'mirror_librarian', 'star_eater']);
-
-// ───────────────────────── art API (src/js/art/index.js) ─────────────────────────
+// ───────────────────────── data (src/data/index.js → DATA) ─────────────────────────
 /**
- * export async function loadArt() → Art   (builds all sprite sheets procedurally; < 400 ms)
- * Art.drawSprite(ctx, id, anim, t, x, y, opts?)   x,y = feet (bottom-centre) in logical px;
- *      anim: 'idle'|'walk'|'cast'|'hurt'|'dodge'|'attack'|'tell'|'die' (unknown → idle);
- *      opts: {flip, flash:0..1 (white), tint:'#hex', alpha, scale}
- * Art.spriteSize(id) → {w,h};  Art.has(id) → boolean
- * Art.drawTile(ctx, theme, tileId, x, y)   tileIds: 'floor0'..'floor3','wall','wallTop','door',
- *      'doorOpen','pillar','deco0'..'deco5'; themes: 'crypt'|'library'|'tower'|'practice'
- * Art.vfx(key) → {draw(ctx, fx, t)}   fx: {x,y,angle,len,radius,life,age,seed,x2,y2}; unknown keys
- *      fall back to a generic effect in the element palette (never throw)
- * Art.drawStatus(ctx, statusId, x, y, t)
- * Art.icon(kind, id, size) → HTMLCanvasElement   kind: 'element'|'spell'|'shape'|'enemy'|'reward'
- * Art.portrait(elementId, size) → canvas          wizard portrait (quiz result / menus)
- * Art.palette(elementId) → {main, light, dark, glow}
- * Art.logo(scale) → canvas   title logo "룬 캐스터"-free pixel emblem (text is rendered by UI fonts)
- * VFX keys art must cover: `${element}.${kind}` (80), 'combo.<id>', 'reaction.<id>', 'eproj.<element>'
- *      (enemy shots), 'hit.<element>', 'death', 'dodge', 'heal', 'shield', 'fizzle', 'telegraph'
- * Sprite ids: 'wizard.<element>', EnemyDef.sprite ids, boss sprites, 'chest', 'chest.open',
- *      'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy'
+ * DATA.elements[el]  { id, name, color, rule:{id,name,desc}, quizBlurb }        (v1 fields kept where still valid)
+ * DATA.spells[el][shape] = SpellDef { id:`${el}.${shape}`, el, shape, role, name, desc, ink, power, status?, params }
+ * DATA.foes[id] = FoeDef { id, name, floor, boss, hp, moves:[MoveDef], pattern, phases?:[{hpBelow, twist, moves}] }
+ * MoveDef { id, kind (MOVE_KINDS), name, tell (s), dmg, chain?:[moveId], feintOf?:moveId, channel?:s, hits?:n }
+ * DATA.rewards, DATA.quiz (scoreQuiz/tieBreak kept), DATA.strings (Korean UI strings).
  */
 
-// ───────────────────────── engine API (src/js/core/game.js) ─────────────────────────
+// ───────────────────────── art (src/js/art/index.js) — v1 API kept + duel additions ─────────────────────────
 /**
- * export function createGame({ art, data, element, sub?, seed?, checkpoint?, mode? }) → Game
- *   mode: 'run' (default) | 'practice' (dummy room, endless) | 'sim' (headless, art may be null)
- *   Game.update(dt, input)   dt real seconds (clamped ≤ 0.05); consumes input.poll() itself.
- *                            input may be a bot object with the same shape (move, drawing, poll()).
- *   Game.render(ctx)         draws the world in logical pixels (ctx already scaled)
- *   Game.state               read-only view for the HUD:
- *        {hp, maxHp, ink, maxInk, focus, maxFocus, floor, room, roomsPerFloor, element, sub,
- *         shapes, rule:{name, value, max, label}, combo, statuses, boss:{name,hp,maxHp,phase}|null,
- *         beat:0..1, timeScale, dodgeCd, pendingReward:choices|null, twist:null|'inkfog'|'mirror'|'sequence',
- *         sequence:[shapes]|null, fog:[rects]|null}
- *   Game.on(event, fn) / Game.off(event, fn)
- *   Game.chooseReward(index)    resolves a pending 'reward'
- *   Game.pause(bool)
- *   Game.checkpoint() → JSON-safe object (taken at room start)
- *   Game.stats → {time, casts, perfect, good, faint, fizzles, accuracy, kills, damageTaken, bestCombo, rooms, floor}
- *   Game.world → for tests/bots: {player, enemies, projectiles, ...} (read-only use)
- */
-export const EVENTS = Object.freeze(['cast', 'fizzle', 'hit', 'kill', 'hurt', 'dodge', 'telegraph', 'status', 'reaction', 'combo', 'rule', 'roomStart', 'roomClear', 'reward', 'bossStart', 'bossPhase', 'floorClear', 'death', 'victory', 'learn']);
-/*  Event payloads: 'cast'(spell, gesture) 'fizzle'(reason) 'hit'(target, dmg, element, crit)
- *  'kill'(enemy) 'hurt'(dmg, source) 'dodge'() 'telegraph'(enemy, attack) 'status'(target, id)
- *  'reaction'(id, x, y) 'combo'(comboId) 'rule'(elementId, what) 'roomStart'(room) 'roomClear'()
- *  'reward'(choices[]) 'bossStart'(boss) 'bossPhase'(n, twist) 'floorClear'(floor)
- *  'death'(stats) 'victory'(stats) 'learn'(shape)
- *  Reward choice: {id, kind:'shape'|'upgrade'|'sub'|'maxHp'|'maxInk'|'heal', target?, title, desc, icon:{kind,id}} */
-
-// ───────────────────────── ui / save ─────────────────────────
-/**
- * localStorage keys: 'rune-caster.save.v1' (settings, quiz result, codex, records),
- *                    'rune-caster.run.v1'  (checkpoint).
- * Settings: {sfx:0..1, music:0..1, haptics:bool, lefty:bool, reduceMotion:bool, showPreview:bool}
+ * loadArt() → Art. Kept: palette(el), icon(kind, id, size), portrait(el, size), logo(scale), vfx(key), has(id).
+ * Added for the duel:
+ *   drawArena(ctx, theme, t, rect = ARENA)                 first-person backdrop, subtle animation (torches, dust)
+ *   drawFoe(ctx, id, anim, t, cx, footY, opts?)            96–128 px tall, front-facing. anim ∈
+ *        idle | tell.strike | tell.heavy | tell.missile | tell.volley | tell.channel | tell.curse | guard |
+ *        attack | cast | hurt | stagger | die | phase      opts { flash, tint, alpha, scale, shake }
+ *        Each tell.* must be readable at a glance and distinct per kind (pose + colour cue).
+ *   foeSize(id) → { w, h }
+ *   drawHands(ctx, element, anim, t, rect = ARENA)         player's hands + staff at the bottom of the arena;
+ *        anim ∈ idle | draw | cast | ward | reflect | hurt | ult
+ *   padArt(w, h) → canvas                                   parchment 주문서 (9-slice-friendly edges, rolled ends)
+ *   vfx keys: `${el}.${role}` for the 8 roles, `foe.missile.${el}`, 'clash', 'parry', 'reflect', 'interrupt',
+ *        'guardBreak', `hit.${el}`, 'hurt', 'channel', 'smear', 'fizzle', 'stamp'
+ *   vfx(key).draw(ctx, fx, t)  fx = { x, y, tx?, ty?, z? (0 far → 1 at camera), scale?, life }
  */

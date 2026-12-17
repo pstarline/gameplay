@@ -5,7 +5,7 @@
 // Data params: inkfog {patches, w, h, moveEvery, warn} (coverage is clamped to 30–45 % and fog moves at
 // least every 4 s); mirror {warn} (twist applies after the warning); sequence {length, window (s to finish
 // once started), vulnerable (s the shield stays down), regen}.
-import { VIEW_W, VIEW_H } from '../contract.js';
+import { VIEW_W, VIEW_H } from '../legacy-contract.js';
 import { spawnNumber, burst, hitStop, shake, edgeFlash } from './juice.js';
 
 export const DRAW_X0 = Math.round(VIEW_W * 0.4);

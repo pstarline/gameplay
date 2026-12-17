@@ -1,5 +1,5 @@
 // Cast pipeline: gesture → spell (element, combo) → ink → power → kind module → rules/juice/events.
-import { QUALITY_MUL, KIND_OF } from '../contract.js';
+import { QUALITY_MUL, KIND_OF } from '../legacy-contract.js';
 import { KINDS } from './spells/index.js';
 import { newCastRecord, resolveCast, makeSrc } from './spells/common.js';
 import { inComboWindow, findCombo, comboSpell } from './combos.js';

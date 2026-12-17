@@ -1,7 +1,7 @@
 // Headless 'sim' runs: a scripted bot completes floor 1 without exceptions for all 10 elements.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ELEMENTS, EVENTS } from '../../src/js/contract.js';
+import { ELEMENTS, EVENTS } from '../../src/js/legacy-contract.js';
 import { runSim } from './bot.mjs';
 import { DATA } from './fixtures.mjs';
 import { DATA as REAL } from '../../src/data/index.js';

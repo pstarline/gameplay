@@ -5,7 +5,7 @@ import { arenaGame, gest, scripted, cast, run, DT, DATA } from './helpers.mjs';
 import { makeEnemy } from '../../src/js/core/enemies.js';
 import { onEnemySpawned } from '../../src/js/core/run.js';
 import { DRAW_X0 } from '../../src/js/core/twists.js';
-import { VIEW_W, VIEW_H, SHAPES } from '../../src/js/contract.js';
+import { VIEW_W, VIEW_H, SHAPES } from '../../src/js/legacy-contract.js';
 import { DATA as REAL } from '../../src/data/index.js';
 
 function bossGame(id, data) {

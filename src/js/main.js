@@ -1,5 +1,5 @@
 // 룬 캐스터 — boot: view, save, audio, module loading (real modules or stubs), scenes, main loop.
-import { SHAPES } from './contract.js';
+import { SHAPES } from './legacy-contract.js';
 import { createView } from './ui/view.js';
 import { createSave } from './ui/save.js';
 import { createScenes } from './ui/scenes.js';

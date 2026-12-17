@@ -1,6 +1,6 @@
 // Primitive-drawn layers: telegraph zones, spawn portals, ground rune glows, particles, pixel damage
 // numbers, ink fog and the hurt edge flash. Coordinates: world layers assume ctx is translated to world.
-import { VIEW_W, VIEW_H } from '../contract.js';
+import { VIEW_W, VIEW_H } from '../legacy-contract.js';
 
 // 3×5 pixel digits, row-major bits (MSB = top-left)
 const DIGITS = [0x7b6f, 0x2c97, 0x73e7, 0x73cf, 0x5bc9, 0x79cf, 0x79ef, 0x7249, 0x7bef, 0x7bcf];

@@ -7,7 +7,7 @@ const CORE = [
   'css/base.css', 'css/screens.css', 'css/menus.css', 'css/hud.css',
   'fonts/Galmuri11.woff2', 'fonts/Galmuri11-Bold.woff2', 'fonts/Galmuri9.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png', 'icons/favicon-32.png',
-  'js/main.js', 'js/contract.js',
+  'js/main.js', 'js/contract.js', 'js/legacy-contract.js',
   'js/ui/dom.js', 'js/ui/hud.js', 'js/ui/hud-gauges.js', 'js/ui/modules.js', 'js/ui/platform.js', 'js/ui/runeguide.js',
   'js/ui/save.js', 'js/ui/scenes.js', 'js/ui/text.js', 'js/ui/tutorial.js', 'js/ui/view.js',
   'js/ui/screens/backdrop.js', 'js/ui/screens/browser.js', 'js/ui/screens/codex.js', 'js/ui/screens/index.js',

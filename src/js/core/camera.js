@@ -1,5 +1,5 @@
 // Camera: smoothed follow, room clamping, screen shake, logical screen ↔ world conversion.
-import { VIEW_W, VIEW_H, TILE } from '../contract.js';
+import { VIEW_W, VIEW_H, TILE } from '../legacy-contract.js';
 
 export function createCamera() {
   return { x: 0, y: 0, ox: 0, oy: 0, shake: 0, shakeT: 0, w: VIEW_W, h: VIEW_H };

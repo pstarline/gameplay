@@ -1,7 +1,7 @@
 // Canvas view. The canvas covers the whole viewport (so thumbs work in the letterbox margins too);
 // the logical 384×216 game is drawn inside it at an integer device-pixel scale, centred.
 // Sets CSS vars on <html>: --u (CSS px per logical px), --gx/--gy/--gw/--gh (game rect), --p.
-import { VIEW_W, VIEW_H } from '../contract.js';
+import { VIEW_W, VIEW_H } from '../legacy-contract.js';
 
 export function createView(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });

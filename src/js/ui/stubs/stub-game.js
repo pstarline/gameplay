@@ -1,7 +1,7 @@
 // STUB — stands in for src/js/core/game.js (engine team) only when the real module fails to import.
 // A tiny arena that honours the Game API from src/js/contract.js so the UI can be built and tested.
 // `game.debug` hooks exist only here (e2e tests use them to reach death/reward/boss screens).
-import { VIEW_W, VIEW_H, START_SHAPES, SHAPES, ENEMY_IDS, BOSS_IDS } from '../../contract.js';
+import { VIEW_W, VIEW_H, START_SHAPES, SHAPES, ENEMY_IDS, BOSS_IDS } from '../../legacy-contract.js';
 
 const RULE_MAX = { fire: 10, ice: 1, water: 3, wind: 1, earth: 1, lightning: 5, light: 5, shadow: 1, nature: 1, arcane: 3 };
 

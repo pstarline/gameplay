@@ -1,5 +1,5 @@
 // World container: tile map, entity lists, spatial hash for enemies.
-import { TILE } from '../contract.js';
+import { TILE } from '../legacy-contract.js';
 import { createCamera } from './camera.js';
 import { createParticles, createNumbers, createGlows, createFxPool } from './juice.js';
 

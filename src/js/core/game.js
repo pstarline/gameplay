@@ -1,6 +1,6 @@
 // Engine entry point: createGame({art, data, element, sub?, seed?, checkpoint?, mode?, reduceMotion?}) → Game.
 // See src/js/contract.js for the API, events and state shape.
-import { ELEMENTS, START_SHAPES, SHAPES, VIEW_W } from '../contract.js';
+import { ELEMENTS, START_SHAPES, SHAPES, VIEW_W } from '../legacy-contract.js';
 import { makeRng, createEmitter } from './util.js';
 import { createWorld } from './world.js';
 import { createPlayer, updatePlayer, updateFocus, startDodge, PLAYER } from './player.js';

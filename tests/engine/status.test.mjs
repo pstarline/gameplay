@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { arenaGame, addEnemy, gest, scripted, cast, run, DT } from './helpers.mjs';
 import { applyStatus, speedMul, canAct, missChance, damageTakenMul } from '../../src/js/core/statuses.js';
 import { damageEnemy } from '../../src/js/core/combat.js';
-import { STATUSES, SHAPES } from '../../src/js/contract.js';
+import { STATUSES, SHAPES } from '../../src/js/legacy-contract.js';
 
 test('every contract status applies, emits and expires', () => {
   const { game, G, p } = arenaGame('light');

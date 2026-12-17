@@ -1,6 +1,6 @@
 // STUB — stands in for src/js/input (input team) only when the real module fails to import.
 // Implements the Input API from src/js/contract.js with a crude heuristic recogniser.
-import { VIEW_W, VIEW_H, SHAPES } from '../../contract.js';
+import { VIEW_W, VIEW_H, SHAPES } from '../../legacy-contract.js';
 
 function classify(pts, allowed) {
   if (pts.length < 4) return { shape: null, score: 0, quality: 'fail', reason: '너무 짧아요' };

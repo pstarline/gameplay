@@ -1,6 +1,6 @@
 // Animated canvas backdrop for menu screens: drifting dungeon floor, floating rune motes,
 // an optional wizard, and a vignette. Pure decoration (cheap: ~350 tiles + 24 motes).
-import { VIEW_W, VIEW_H, ELEMENTS } from '../../contract.js';
+import { VIEW_W, VIEW_H, ELEMENTS } from '../../legacy-contract.js';
 
 const RUNE_PATHS = {
   tri: [[0, -1], [0.87, 0.5], [-0.87, 0.5], [0, -1]],

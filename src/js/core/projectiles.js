@@ -1,5 +1,5 @@
 // Projectile simulation for player spells (bolt/pierce/ally shots) and enemy shots.
-import { TILE } from '../contract.js';
+import { TILE } from '../legacy-contract.js';
 import { isSolidTile, hashQuery } from './world.js';
 import { damageEnemy, areaDamage, hurtPlayer } from './combat.js';
 import { releaseCast } from './spells/common.js';

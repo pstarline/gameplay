@@ -1,5 +1,5 @@
 // Animated rune drawing guides: a small canvas that "draws" a shape in one stroke, on a loop.
-import { SHAPES } from '../contract.js';
+import { SHAPES } from '../legacy-contract.js';
 
 // Single-stroke paths in a -1..1 box, in the order a player draws them.
 export const RUNE_PATH = {

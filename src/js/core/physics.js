@@ -1,5 +1,5 @@
 // Circle vs tile collision, obstacle push-out, knockback integration, line of sight, BFS navigation.
-import { TILE } from '../contract.js';
+import { TILE } from '../legacy-contract.js';
 import { isSolidTile } from './world.js';
 
 function resolveTiles(world, e) {

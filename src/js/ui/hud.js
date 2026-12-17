@@ -1,5 +1,5 @@
 // In-run HUD (DOM overlay positioned over the game rect; pointer-transparent except the pause button).
-import { SHAPES } from '../contract.js';
+import { SHAPES } from '../legacy-contract.js';
 import { h, btn, clear } from './dom.js';
 import { createHp, createBar, createRuleGauge } from './hud-gauges.js';
 import { SHAPE_NAME, TWIST_NAME, TWIST_DESC } from './text.js';

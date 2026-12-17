@@ -1,6 +1,6 @@
 // Element browser: all 10 elements with portrait, rule, matchups and all 8 spells
 // (icon, name, kind, ink cost, full description). Shapes not known at the start show "판 중 습득".
-import { ELEMENTS, START_SHAPES } from '../../contract.js';
+import { ELEMENTS, START_SHAPES } from '../../legacy-contract.js';
 import { h, btn, clear } from '../dom.js';
 import { createBackdrop } from './backdrop.js';
 import { KIND_NAME, SHAPE_NAME } from '../text.js';

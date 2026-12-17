@@ -1,5 +1,5 @@
 // Run and practice scenes: owns the Game, wires input/HUD/audio/codex, and draws trail + fog.
-import { VIEW_W } from '../../contract.js';
+import { VIEW_W } from '../../legacy-contract.js';
 import { h } from '../dom.js';
 import { createHud } from '../hud.js';
 import { createTutorial } from '../tutorial.js';

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arenaGame, addEnemy, gest, scripted, cast, run, DT } from './helpers.mjs';
 import { sizeFactor } from '../../src/js/core/caster.js';
-import { SHAPES } from '../../src/js/contract.js';
+import { SHAPES } from '../../src/js/legacy-contract.js';
 
 const sf = sizeFactor(100);
 const g0 = (el) => { const A = arenaGame(el, { shapes: SHAPES.slice() }); A.inp = scripted(); return A; };

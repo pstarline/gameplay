@@ -22,7 +22,7 @@ page.on('pageerror', (e) => pageErrors.push(String(e)));
 await page.goto('http://art.test/src/tools/art-preview.html?only=none');
 
 const result = await page.evaluate(async () => {
-  const C = await import('/src/js/contract.js');
+  const C = await import('/src/js/legacy-contract.js');
   const { loadArt } = await import('/src/js/art/index.js');
   const out = { fails: [], checks: 0 };
   const ok = (cond, msg) => { out.checks++; if (!cond) out.fails.push(msg); };

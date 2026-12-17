@@ -2,7 +2,7 @@
 // and a plain array/{pool} of {kind, weight?, amount?, title?, desc?}.
 // Choice (contract): {id, kind:'shape'|'upgrade'|'sub'|'maxHp'|'maxInk'|'heal', target?, title, desc, icon:{kind,id}, amount?}
 // A 'sub' choice without target opens a second 'reward' with `rules.subOffer` (3) element choices.
-import { SHAPES, ELEMENTS } from '../contract.js';
+import { SHAPES, ELEMENTS } from '../legacy-contract.js';
 
 const SHAPE_KR = { tri: '삼각형', line: '직선', circle: '원', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
 const DEFAULT_POOL = [

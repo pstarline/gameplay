@@ -8,7 +8,7 @@
 //   opts.now        clock in ms (default performance.now; tests inject a fake)
 // Pointer model: a touch starting in the stick zone (left 40%, right 40% when lefty) drives the
 // joystick, any other touch (and every mouse/pen press) draws. One stick + one draw pointer at a time.
-import { VIEW_W, VIEW_H, SHAPES } from '../contract.js';
+import { VIEW_W, VIEW_H, SHAPES } from '../legacy-contract.js';
 import { recognize, ghostPath, REASONS } from './recognizer.js';
 import { buildGesture, mirrorPoints } from './gesture.js';
 import { pathLength, dist } from './geom.js';
