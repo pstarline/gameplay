@@ -11,10 +11,11 @@ const built = new Map();
 
 function build(id) {
   const spec = ALL[id] || ALL.grave_knight;
-  if (spec.build) return spec.build();
   const names = [], index = {};
   for (const [anim, a] of Object.entries(ANIMS)) index[anim] = a.f.map((n) => { let i = names.indexOf(n); if (i < 0) { i = names.length; names.push(n); } return i; });
-  return makeRig(spec, names.map((n) => () => (n === 'heap' ? buildHeap(spec) : buildFrame(spec, POSES[n]))), index, ANIMS);
+  // custom rigs (spec.frame + spec.poses) share the humanoid anim table and pose names
+  const make = spec.frame ? (n) => () => spec.frame(spec.poses[n] || spec.poses.idle0) : (n) => () => (n === 'heap' ? buildHeap(spec) : buildFrame(spec, POSES[n]));
+  return makeRig(spec, names.map(make), index, ANIMS);
 }
 
 /** A rig whose frames are built on first use. makers[i]() → {pix, masks, anchors}. */

@@ -115,15 +115,10 @@ const crypt = {
       if (Math.abs(x - S.cx) < 18) continue;
       p.rect(x - 3, y, 7, 1, r.bone[3]); p.set(x - 4, y - 1, r.bone[4]); p.set(x + 4, y - 1, r.bone[4]); p.set(x - 4, y + 1, r.bone[2]); p.set(x + 4, y + 1, r.bone[2]);
     }
-    // edge vignette (darken the outer rows so the HUD and hands sit cleanly)
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const e = Math.min(x, w - 1 - x, y * 2, (h - 1 - y)) ; if (e > 3) continue;
-      if ((x + y) % (e + 1) === 0) p.d[y * w + x] = C(r.stone[0]);
-    }
   },
   anim(g, t, S) {
     for (const [i, [x, y]] of S.torches.entries()) flame(g, x, y - 1, 9, t, i * 2.3, FIRE);
-    additive(g, () => { for (const [i, [x, y]] of S.torches.entries()) glow(g, x, y + 10, S.w * 0.16, '#ff8a3a', 0.07 + 0.03 * Math.sin(t * 11 + i * 2) + 0.02 * Math.sin(t * 23 + i)); });
+    additive(g, () => { for (const [i, [x, y]] of S.torches.entries()) { const a = 0.022 + 0.008 * Math.sin(t * 11 + i * 2) + 0.005 * Math.sin(t * 23 + i); for (let k = 1; k <= 6; k++) alpha(g, a, () => disc(g, x, y + 4, S.w * 0.035 * k, '#ff8a3a')); } });
     // drifting mist in the arch
     const A = S.arch;
     for (let i = 0; i < 10; i++) {
