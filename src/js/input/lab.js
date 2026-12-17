@@ -1,9 +1,12 @@
 // Rune lab (src/tools/rune-lab.html): draw runes by hand, see the recogniser's verdict, per-shape
 // scores, the fitted ghost and a live confusion matrix against the rune you meant to draw.
-import { SHAPES, VIEW_W, VIEW_H } from '../legacy-contract.js';
-import { createInput, STICK_ZONE } from './index.js';
+import { SHAPES } from '../contract.js';
+import { createInput } from './index.js';
+
+// The lab canvas is 384×216 and the whole canvas is the pad.
+const VIEW_W = 384, VIEW_H = 216;
 import { recognize, ghostPath } from './recognizer.js';
-import { drawTrail, drawStick, rasterize } from './trail.js';
+import { drawTrail, rasterize } from './trail.js';
 import { RUNE_GUIDE } from './templates.js';
 
 const NAMES = { tri: '삼각형', line: '직선', circle: '원', zig: '지그재그', vee: '브이', arrow: '화살', spiral: '나선', star: '별' };
@@ -14,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
-const input = createInput(canvas);
+const input = createInput(canvas, { pad: { x: 0, y: 0, w: VIEW_W, h: VIEW_H }, view: (r) => ({ scale: r.width / VIEW_W, ox: 0, oy: 0 }) });
 const state = {
   intent: null, mirror: false, lefty: false, fog: false,
   allowed: new Set(SHAPES), conf: {}, last: null, flash: null,
@@ -61,7 +64,6 @@ function toggle(id, key, apply) {
   b.onclick = () => { state[key] = !state[key]; b.className = state[key] ? 'on' : ''; apply(state[key]); };
 }
 toggle('mirror', 'mirror', (v) => input.setMirror(v));
-toggle('lefty', 'lefty', (v) => input.setLefty(v));
 toggle('fog', 'fog', (v) => input.setBlocked(v ? FOG : []));
 $('reset').onclick = () => { state.conf = {}; renderMatrix(); };
 
@@ -121,8 +123,6 @@ function render(t) {
   ctx.fillStyle = '#2a2436';
   for (let x = 0; x < VIEW_W; x += 16) ctx.fillRect(x, 0, 1, VIEW_H);
   for (let y = 0; y < VIEW_H; y += 16) ctx.fillRect(0, y, VIEW_W, 1);
-  const zx = Math.round(state.lefty ? VIEW_W * (1 - STICK_ZONE) : VIEW_W * STICK_ZONE);
-  for (let y = 0; y < VIEW_H; y += 4) ctx.fillRect(zx, y, 1, 2);
   if (state.fog) {
     ctx.fillStyle = '#0b0910'; ctx.globalAlpha = 0.75;
     for (const r of FOG) ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -133,7 +133,6 @@ function render(t) {
     if (state.last.ghost) px(rasterize(state.last.ghost).filter((_, i) => i % 2 === 0), '#ffe066', 0.9);
   }
   drawTrail(ctx, input, PAL, t, { showPreview: true });
-  drawStick(ctx, input, t);
   if (input.drawing && input.preview) {
     $('result').innerHTML = `<small>미리보기: ${NAMES[input.preview.shape]} ${input.preview.score.toFixed(2)}${input.preview.locked ? ' (잠김)' : ''}</small>`;
   }

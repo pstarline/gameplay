@@ -11,9 +11,9 @@ export class FakeTarget {
   count() { return Object.values(this.l).reduce((s, a) => s + a.length, 0); }
 }
 
-/** Canvas of CSS size w×h at (left, top). Logical 384×216 maps per input/index.js defaultView. */
+/** Canvas of CSS size w×h at (left, top). Logical 216×384 maps per input/index.js defaultView. */
 export class FakeCanvas extends FakeTarget {
-  constructor(w = 768, h = 432, left = 0, top = 0) {
+  constructor(w = 432, h = 768, left = 0, top = 0) {
     super();
     this.rect = { left, top, width: w, height: h };
     this.style = {};

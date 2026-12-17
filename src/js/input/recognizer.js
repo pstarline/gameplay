@@ -8,7 +8,7 @@
 //   score   0..1 confidence of the best shape
 //   quality 'perfect'|'good'|'faint'|'fail'
 //   tip     arrow only: logical point of the arrow tip (end of the shaft)
-import { SHAPES } from '../legacy-contract.js';
+import { SHAPES } from '../contract.js';
 import { simplify, resample, smooth, bbox, centroid, pathLength, dist, heading, wrap, clamp, smoothstep } from './geom.js';
 import { shapePath, templateVariants } from './templates.js';
 import { QUALITY_T, PARAMS } from './tuning.js';

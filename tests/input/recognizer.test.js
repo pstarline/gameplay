@@ -1,7 +1,7 @@
 // Recogniser accuracy on the synthetic corpus + unit behaviour + speed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHAPES } from '../../src/js/legacy-contract.js';
+import { SHAPES } from '../../src/js/contract.js';
 import { recognize, ghostPath } from '../../src/js/input/recognizer.js';
 import { buildGesture } from '../../src/js/input/gesture.js';
 import { shapePath } from '../../src/js/input/templates.js';

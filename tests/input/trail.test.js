@@ -1,7 +1,7 @@
-// Trail / stick renderer smoke tests with a recording 2D-context stub.
+// Trail renderer smoke tests with a recording 2D-context stub.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawTrail, drawStick, rasterize, resolvePalette } from '../../src/js/input/trail.js';
+import { drawTrail, drawInk, drawGhost, rasterize, resolvePalette } from '../../src/js/input/trail.js';
 
 function fakeCtx() {
   const c = { rects: [], fills: [], saved: 0, globalAlpha: 1, fillStyle: '' };
@@ -47,11 +47,16 @@ test('palette forms', () => {
   assert.equal(resolvePalette({ palette: { main: '#111111', light: '#222222', glow: '#333333' } }).glow, '#333333');
 });
 
-test('drawStick only while active', () => {
+test('drawInk / drawGhost draw integer pixels; released stroke fades via input.last', () => {
   const ctx = fakeCtx();
-  drawStick(ctx, { stick: { active: false } });
-  assert.equal(ctx.rects.length, 0);
-  drawStick(ctx, { stick: { active: true, ox: 60, oy: 150, x: 75, y: 140 } }, 0.5);
-  assert.ok(ctx.rects.length > 200);
-  assert.equal(ctx.saved, 0);
+  drawInk(ctx, [{ x: 10, y: 10 }, { x: 40, y: 30 }], '#223344', 0, 0.5);
+  drawGhost(ctx, [{ x: 10, y: 10 }, { x: 40, y: 30 }], '#223344', 0.4);
+  assert.ok(ctx.rects.length > 30);
+  assert.ok(ctx.rects.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y)));
+  const ctx2 = fakeCtx();
+  drawTrail(ctx2, { drawing: false, last: { t: performance.now(), g: { quality: 'good' }, points: [{ x: 1, y: 1 }, { x: 30, y: 5 }] } }, '#3388ff', 0);
+  assert.ok(ctx2.rects.length > 10);
+  const ctx3 = fakeCtx();
+  drawTrail(ctx3, { drawing: false, last: { t: performance.now() - 5000, points: [{ x: 1, y: 1 }, { x: 30, y: 5 }] } }, '#3388ff', 0);
+  assert.equal(ctx3.rects.length, 0);
 });

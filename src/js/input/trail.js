@@ -1,7 +1,9 @@
-// Stroke trail, ghost preview and joystick rendering, in logical pixels (ctx already scaled).
+// Stroke trail and ghost rendering in logical pixels (ctx already scaled). Used by the 주문서 pad
+// (src/js/ui/pad.js) and the rune lab.
 //   drawTrail(ctx, input, palette, t, opts?)  palette {main, light, glow} | '#hex'; t seconds;
 //       opts {showPreview = true}. Also accepts drawTrail(ctx, input, {palette|color, t, showPreview}).
-//   drawStick(ctx, input, t?, palette?)
+//   drawInk(ctx, points, palette, t, alpha)   one stroke (thick head, thin tail, sparkles)
+//   drawGhost(ctx, points, palette, alpha)    dotted template ghost
 // Everything is drawn as crisp 1-px squares (batched into one path per colour layer).
 
 const FADE_MS = 220;
@@ -47,7 +49,7 @@ export function rasterize(points) {
   return out;
 }
 
-function fillPixels(ctx, px, color, alpha, sizeOf) {
+export function fillPixels(ctx, px, color, alpha, sizeOf) {
   if (!px.length) return;
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
@@ -67,13 +69,13 @@ function hash(a, b) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function drawGhost(ctx, ghost, pal, t, locked) {
+export function drawGhost(ctx, ghost, pal, alpha = 0.4, color) {
   const px = rasterize(ghost);
-  const pulse = 0.32 + 0.1 * Math.sin(t * 8);
-  fillPixels(ctx, px.filter((_, i) => i % 2 === 0), locked ? '#8a8a99' : pal.light, pulse, () => 1);
+  fillPixels(ctx, px.filter((_, i) => i % 2 === 0), color || resolvePalette(pal).light, alpha, () => 1);
 }
 
-function drawStroke(ctx, pts, pal, t, alpha) {
+export function drawInk(ctx, pts, pal, t = 0, alpha = 1) {
+  pal = resolvePalette(pal);
   const px = rasterize(pts);
   // taper: tail thin, head thick
   fillPixels(ctx, px, pal.glow, 0.35 * alpha, (p) => (p.f > 0.5 ? 5 : p.f > 0.15 ? 3 : 1));
@@ -103,14 +105,14 @@ export function drawTrail(ctx, input, palette, t, opts) {
   ctx.save();
   if (input.drawing && input.stroke && input.stroke.length) {
     const pv = input.preview;
-    if (showPreview && pv && pv.ghost && pv.ghost.length > 1) drawGhost(ctx, pv.ghost, pal, t, pv.locked);
-    drawStroke(ctx, input.stroke, pal, t, 1);
-  } else if (input.released) {
+    if (showPreview && pv && pv.ghost && pv.ghost.length > 1) drawGhost(ctx, pv.ghost, pal, 0.32 + 0.1 * Math.sin(t * 8), pv.locked ? '#8a8a99' : null);
+    drawInk(ctx, input.stroke, pal, t, 1);
+  } else if (input.last && input.last.points) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const age = now - input.released.at;
+    const age = now - input.last.t;
     if (age >= 0 && age < FADE_MS) {
-      const fail = input.released.quality === 'fail';
-      drawStroke(ctx, input.released.points, fail ? { main: '#77727f', light: '#b8b3c2', glow: '#3d3a44' } : pal, t, 1 - age / FADE_MS);
+      const fail = input.last.g && input.last.g.quality === 'fail';
+      drawInk(ctx, input.last.points, fail ? { main: '#77727f', light: '#b8b3c2', glow: '#3d3a44' } : pal, t, 1 - age / FADE_MS);
     }
   }
   ctx.restore();
@@ -126,29 +128,4 @@ export function circlePixels(cx, cy, r) {
     if (err < 0) err += 2 * y + 1; else { x--; err += 2 * (y - x) + 1; }
   }
   return out;
-}
-
-function discPixels(cx, cy, r) {
-  const out = [];
-  for (let y = -r; y <= r; y++) {
-    const w = Math.floor(Math.sqrt(r * r - y * y + r * 0.8));
-    for (let x = -w; x <= w; x++) out.push({ x: cx + x, y: cy + y });
-  }
-  return out;
-}
-
-export function drawStick(ctx, input, t = 0, palette) {
-  const s = input.stick;
-  if (!s || !s.active) return;
-  const pal = resolvePalette(palette || { main: '#ffffff', light: '#ffffff', glow: '#ffffff' });
-  const ox = Math.round(s.ox), oy = Math.round(s.oy), kx = Math.round(s.x), ky = Math.round(s.y);
-  ctx.save();
-  fillPixels(ctx, discPixels(ox, oy, 21), '#000000', 0.18, () => 1);
-  fillPixels(ctx, circlePixels(ox, oy, 22), pal.light, 0.45, () => 1);
-  fillPixels(ctx, circlePixels(ox, oy, 4), pal.light, 0.25, () => 1);
-  fillPixels(ctx, discPixels(kx, ky + 1, 7), '#000000', 0.35, () => 1);
-  fillPixels(ctx, discPixels(kx, ky, 7), pal.main, 0.75 + 0.05 * Math.sin(t * 6), () => 1);
-  fillPixels(ctx, circlePixels(kx, ky, 7), pal.glow, 0.9, () => 1);
-  fillPixels(ctx, [{ x: kx - 3, y: ky - 3 }, { x: kx - 2, y: ky - 3 }, { x: kx - 3, y: ky - 2 }], '#ffffff', 0.9, () => 1);
-  ctx.restore();
 }
