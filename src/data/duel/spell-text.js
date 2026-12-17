@@ -14,7 +14,7 @@ export const NAMES = {
 };
 
 /** When the status lands, by role: ward → on parry, reflect → on the returned missile, else on hit. */
-const when = (role) => (role === 'ward' ? '패리하면 ' : role === 'reflect' ? '되돌린 탄에 맞은 적은 ' : '맞은 적은 ');
+const when = (role) => (role === 'ward' ? '패링하면 ' : role === 'reflect' ? '되돌린 탄에 맞은 적은 ' : '맞은 적은 ');
 const pct = (v) => Math.round(v * 100);
 
 /** Korean text per status id: (status, role) → sentence. */

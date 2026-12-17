@@ -32,7 +32,7 @@ export function duelScene(app, params) {
   const settings = app.settings;
   const game = app.mods.createGame({
     art: app.art, data: app.data.raw, element, mode: 'm1',
-    settings: { showIntent: true, alwaysIntent: !!settings.alwaysIntent, reduceMotion: !!settings.reduceMotion },
+    settings: { uiHud: true, showIntent: true, alwaysIntent: !!settings.alwaysIntent, reduceMotion: !!settings.reduceMotion },
   });
   app.game = game;
   let paused = false, ended = false, t = 0, endT = 0;

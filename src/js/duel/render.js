@@ -4,7 +4,7 @@
 import { ARENA, THEMES } from '../contract.js';
 
 const CX = ARENA.x + ARENA.w / 2;
-const FOOT_Y = ARENA.y + 158;
+const FOOT_Y = ARENA.y + 164; // keeps a 125 px foe clear of the UI intent icon (y 23–57)
 const CAM_Y = ARENA.y + ARENA.h - 14;
 const STAFF = { x: CX + 46, y: ARENA.y + ARENA.h - 30 };
 const FOE_HANDS_Y = FOOT_Y - 70;
@@ -83,6 +83,7 @@ function placeholderFoe(G, ctx, e, t) {
 function telegraph(G, ctx, e, t) {
   const it = e.intent;
   if (!it) return;
+  if (G.settings && G.settings.uiHud) return; // the UI HUD draws intent, countdown and channel bar
   const col = KIND_COLOR[it.kind] || '#fff';
   // wind-up bar under the foe (time to impact)
   const tellFrac = Math.min(1, it.t / Math.max(0.01, it.tell));
@@ -176,6 +177,6 @@ export function renderArena(G, ctx) {
   missiles(G, ctx, t);
   playerFx(G, ctx, t);
   if (!tryArt(G, 'drawHands', [ctx, st.element, G.hands.anim, t, ARENA])) placeholderHands(G, ctx, t);
-  texts(G, ctx);
+  if (!(G.settings && G.settings.uiHud)) texts(G, ctx);
   ctx.restore();
 }

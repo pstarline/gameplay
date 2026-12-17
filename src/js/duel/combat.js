@@ -112,7 +112,7 @@ export function incomingMelee(G, move) {
       setOutcome(sh.ref, 'parry');
       G.stats.parries++;
       G.emit('parry');
-      pushFx(G, 'label', '패리!', '#ffe14a', 0, 30);
+      pushFx(G, 'label', '패링!', '#ffe14a', 0, 30);
       stagger(G, TIMING.parryStagger);
       damageEnemy(G, sh.spell.power, { spell: sh.spell, quality: sh.quality });
       if (sh.spell.params.heal) healPlayer(G, sh.spell.params.heal);

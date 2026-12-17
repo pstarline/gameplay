@@ -12,7 +12,7 @@ export const DUEL_FIZZLE = {
 
 /** Outcome labels for the cast stamp / floating text. */
 export const OUTCOME_TEXT = {
-  hit: '적중', parry: '패리!', block: '막음', reflect: '반사!', perfectReflect: '완벽 반사!',
+  hit: '적중', parry: '패링!', block: '막음', reflect: '반사!', perfectReflect: '완벽 반사!',
   interrupt: '끊기!', perfectInterrupt: '완벽 끊기!', break: '관통!', burst: '연타!', curse: '저주',
   ult: '궁극기!', wasted: '헛방', wrong: '틀린 룬',
 };

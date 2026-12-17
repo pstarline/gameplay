@@ -57,7 +57,7 @@ function describe(s) {
   const p = s.params;
   const base = {
     attack: `적에게 날아가 ${s.power} 피해를 줘요. 적이 빈틈을 보일 때 쓰세요.`,
-    ward: `${p.active}초 동안 앞을 막아 근접 공격 피해를 ${pct(p.cut)}% 줄여요. 시전 직후 ${p.parry}초 안에 맞으면 패리! 적이 휘청이고 ${s.power} 반격 피해.`,
+    ward: `${p.active}초 동안 앞을 막아 근접 공격 피해를 ${pct(p.cut)}% 줄여요. 시전 직후 ${p.parry}초 안에 맞으면 패링! 적이 휘청이고 ${s.power} 반격 피해.`,
     reflect: `${p.window}초 동안 날아오는 마법탄을 ${s.power}배로 되돌려요. ${p.perfect}초 안이면 완벽 반사(2배).`,
     interrupt: `주문을 외우는 적을 끊어 ${s.power} 피해와 ${p.stagger}초 휘청. 막바지(마지막 30%)에 끊으면 완벽 끊기로 ${p.perfectStagger}초.`,
     break: `방어 자세를 부수고 ${s.power} 피해. ${p.vulnerable}초간 적이 받는 피해 1.5배.`,
