@@ -13,8 +13,12 @@ import { createVfx } from './vfx.js';
 import { drawStatus } from './status.js';
 import { createIcons } from './icons.js';
 import { createFoes } from './foes.js';
+import { drawArena, arenaPlate } from './arena.js';
+import { drawHands, warmHands, staffTip } from './hands.js';
+import { padArt } from './pad.js';
 
 const ENEMY_DEFS = { ...CRYPT_ENEMIES, ...LIB, ...TOWER };
+const PROP_IDS = ['chest', 'chest.open', 'dummy', 'rock', 'wall.earth', 'crystal', 'plant', 'decoy', 'door', 'door.open', 'torch'];
 
 export async function loadArt() {
   const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -26,7 +30,9 @@ export async function loadArt() {
   // v1 top-down sprites are kept for the legacy screens but built lazily (the duel does not use them).
   for (const el of ELEMENT_LIST) bank.addLazy('wizard.' + el, () => buildWizard(el));
   lap('wizards');
-  buildProps(bank);
+  let propDefs = null;
+  const prop = (id) => () => { if (!propDefs) { propDefs = {}; buildProps({ add: (k, d) => { propDefs[k] = d; }, addLazy: (k, fn) => { propDefs[k] = fn; } }); } const d = propDefs[id]; return typeof d === 'function' ? d() : d; };
+  for (const id of PROP_IDS) bank.addLazy(id, prop(id));
   lap('props');
   // floor-1 enemies are built now; later floors, bosses and the golem build lazily
   // (on first use, or in the background via warm()).
@@ -37,7 +43,7 @@ export async function loadArt() {
   for (const [id, def] of Object.entries({ crypt_spider, mirror_librarian, star_eater })) bank.addLazy('boss.' + id, () => buildEnemy(def));
   bank.addLazy('golem', () => buildEnemy(golem));
   lap('bosses');
-  const tiles = buildTiles();
+  let tiles = null; // v1 tiles: built on first drawTile
   lap('tiles');
   const errors = { count: 0, last: null };
   const vfx = createVfx(errors);
@@ -58,7 +64,12 @@ export async function loadArt() {
     // ── duel API (contract v2) ──
     drawFoe(ctx, id, anim, t, cx, footY, opts) { foes.draw(ctx, id, anim, t, cx, footY, opts); },
     foeSize: (id) => foes.size(id),
+    drawArena(ctx, theme, t, rect) { if (ctx) drawArena(ctx, theme, t, rect); },
     foeIds: () => foes.ids.slice(),
+    drawHands(ctx, element, anim, t, rect) { if (ctx) try { drawHands(ctx, element, anim, +t || 0, rect); } catch (e) { errors.count++; errors.last = e; } },
+    staffTip: (element, anim, rect) => staffTip(element, anim, rect),
+    warmHands: (element) => warmHands(element),
+    padArt: (w, h) => padArt(w, h),
     animInfo: (id, anim) => bank.info(id, anim),
     /** Build every lazily-registered sprite now (tests, loading screens). */
     warmAll() { bank.warm(Infinity); },
@@ -68,10 +79,10 @@ export async function loadArt() {
     icon(kind, id, size) { try { return icons.icon(kind, id, size); } catch (e) { return icons.icon('reward', 'upgrade', size); } },
     portrait: (el, size) => icons.portrait(el, size),
     logo: (scale) => icons.logo(scale),
-    drawTile(ctx, theme, id, x, y) { try { drawTile(tiles, ctx, theme, id, x, y); } catch (e) { /* ignore */ } },
+    drawTile(ctx, theme, id, x, y) { try { tiles = tiles || buildTiles(); drawTile(tiles, ctx, theme, id, x, y); } catch (e) { /* ignore */ } },
   };
   // Background warm-up: build the remaining sheets one per task so the first boss frame never hitches.
-  const warmStep = () => { if (bank.warm(1) > 0) setTimeout(warmStep, 16); };
-  if (typeof setTimeout !== 'undefined') setTimeout(warmStep, 250);
+  // The first arena plate bakes in the background shortly after load (or on first drawArena).
+  if (typeof setTimeout !== 'undefined') setTimeout(() => arenaPlate('crypt', 216, 212), 120);
   return Art;
 }
