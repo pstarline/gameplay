@@ -14,7 +14,7 @@
   --font-s: 'Galmuri9', var(--font);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
-  font-size: clamp(12px, calc(var(--u) * 5.6), 22px);
+  font-size: clamp(12px, calc(var(--u) * 6.4), 20px);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
@@ -27,11 +27,13 @@ button { font: inherit; color: inherit; }
 canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 [hidden] { display: none !important; }
 
-#app { position: fixed; inset: 0; overflow: hidden; }
-#game { position: absolute; display: block; background: #000; }
-#screens { position: absolute; inset: 0; pointer-events: none; }
-.screen { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column;
-  padding: max(0.6rem, var(--safe-t)) max(0.9rem, var(--safe-r)) max(0.6rem, var(--safe-b)) max(0.9rem, var(--safe-l)); }
+#app { position: fixed; inset: 0; overflow: hidden; background: #07040b; }
+#game { position: absolute; display: block; background: #000; touch-action: none; }
+/* The portrait game frame (216×384 logical, integer-scaled): every DOM layer lives inside it, so
+   positions in logical px are calc(var(--u) * N). The safe area is already applied by view.js. */
+#frame { position: absolute; left: var(--gx); top: var(--gy); width: var(--gw); height: var(--gh); pointer-events: none; overflow: hidden; }
+#hud, #screens { position: absolute; inset: 0; pointer-events: none; }
+.screen { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; padding: 0.7rem 0.75rem; }
 .screen.under { visibility: hidden; }
 .screen.overlay { background: rgba(11, 6, 18, 0.72); }
 .screen.pass { pointer-events: none; }
@@ -88,18 +90,18 @@ p { margin: 0; }
 .kbd-hint { display: none; } @media (pointer: fine) { .kbd-hint { display: inline; } }
 
 /* toasts */
-#toasts { position: fixed; left: 50%; top: max(0.6rem, var(--safe-t)); transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; pointer-events: none; }
-.toast { padding: 0.35rem 0.8rem; max-width: 80vw; animation: toast 2.4s steps(12) forwards; }
+#toasts { position: fixed; left: 50%; top: calc(var(--gy) + 2.6rem); transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; pointer-events: none; }
+.toast { padding: 0.35rem 0.8rem; max-width: calc(var(--gw) - 1.5rem); animation: toast 2.4s steps(12) forwards; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-6px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* rotate prompt + fatal error card */
 #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: var(--bg); text-align: center; padding: 2rem; }
-body.portrait-block #rotate { display: flex; }
+body.landscape-block #rotate { display: flex; }
 #rotate .phone { width: 48px; height: 80px; border: 4px solid var(--text); position: relative; animation: rot 2.4s steps(8) infinite; image-rendering: pixelated; }
 #rotate .phone::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 4px; margin-left: -4px; background: var(--text); }
-@keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@keyframes rot { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
 #rotate b { font-size: 20px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 0 var(--edge); }
-#rotate span { font-size: 14px; color: var(--muted); }
+#rotate span { font-size: 14px; color: var(--muted); max-width: 22rem; }
 #fatal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(11, 6, 18, 0.92); padding: 1rem; }
 #fatal .card { max-width: 30rem; width: 100%; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.7rem; text-align: center; }
 #fatal h3 { margin: 0; color: var(--gold); font-size: 1.3rem; }

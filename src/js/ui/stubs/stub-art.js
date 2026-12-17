@@ -1,5 +1,7 @@
-// STUB — stands in for src/js/art (art team) only when the real module fails to import.
+// STUB — stands in for src/js/art (art team) when the real module fails to import (or ?stub=art);
+// its duel functions also fill in any the real art lacks (ui/modules.js patchArt).
 // Implements the Art API from src/js/contract.js with simple procedural pixels.
+import { drawArena, drawFoe, foeSize, drawHands, padArt } from './stub-art-duel.js';
 
 const PAL = {
   fire: ['#e8562a', '#ffb066', '#7a1f14', '#ffe08a'], ice: ['#5cc8f0', '#c8f4ff', '#1f4f8a', '#e8fcff'],
@@ -67,42 +69,21 @@ function icon(kind, id, size = 16) {
 
 export async function loadArt() {
   return {
-    drawSprite(ctx, id, anim, t, x, y, opts = {}) {
-      const s = String(id);
-      ctx.save(); if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
-      if (s.startsWith('wizard.')) {
-        const el = s.slice(7); const k = el + (opts.flip ? 'f' : '');
-        if (!wizCache.has(k)) wizCache.set(k, wizard(el, opts.flip));
-        const bob = anim === 'walk' ? Math.round(Math.sin(t * 14)) : 0;
-        ctx.drawImage(wizCache.get(k), Math.round(x - 8), Math.round(y - 20 + bob));
-      } else {
-        const { w, h } = this.spriteSize(id);
-        const col = s.startsWith('boss.') ? '#a04ad0' : s === 'dummy' ? '#c89858' : '#d05050';
-        ctx.fillStyle = '#140c1c'; ctx.fillRect(Math.round(x - w / 2) - 1, Math.round(y - h) - 1, w + 2, h + 2);
-        ctx.fillStyle = opts.flash ? '#ffffff' : col; ctx.fillRect(Math.round(x - w / 2), Math.round(y - h), w, h);
-        ctx.fillStyle = '#140c1c'; ctx.fillRect(Math.round(x - 3), Math.round(y - h + 3), 2, 2); ctx.fillRect(Math.round(x + 1), Math.round(y - h + 3), 2, 2);
-      }
-      ctx.restore();
-    },
-    spriteSize(id) { const s = String(id); return s.startsWith('boss.') ? { w: 48, h: 48 } : s.startsWith('wizard.') ? { w: 16, h: 20 } : { w: 14, h: 14 }; },
+    drawArena,
+    drawFoe,
+    foeSize,
+    drawHands(ctx, element, anim, t, rect) { drawHands(ctx, element, anim, t, rect, palette(element)); },
+    padArt,
     has() { return true; },
-    drawTile(ctx, theme, tileId, x, y) {
-      const base = { crypt: ['#2a2a3a', '#33334a'], library: ['#2a3448', '#30405a'], tower: ['#2a2040', '#352a52'], practice: ['#3a2c22', '#463628'] }[theme] || ['#2a2a3a', '#33334a'];
-      const wall = tileId.startsWith('wall');
-      ctx.fillStyle = wall ? '#140c1c' : base[(x / 16 + y / 16) & 1]; ctx.fillRect(x, y, 16, 16);
-      if (!wall) { ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fillRect(x, y, 16, 1); ctx.fillRect(x, y, 1, 16); }
-      else { ctx.fillStyle = '#3d2c5a'; ctx.fillRect(x, y + 12, 16, 4); }
-    },
     vfx(key) {
       const el = String(key).split('.')[0]; const p = palette(el);
       return { draw(ctx, fx, t) {
-        const a = Math.max(0, 1 - (fx.age || 0) / (fx.life || 0.4));
+        const a = Math.max(0, Math.min(1, fx.life == null ? 1 : fx.life));
         ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = p.light;
-        const r = Math.max(2, fx.radius || 4); ctx.fillRect(Math.round(fx.x - r / 2), Math.round(fx.y - r / 2), r, r);
+        const r = Math.max(2, (fx.radius || 4) * (fx.scale || 1)); ctx.fillRect(Math.round(fx.x - r / 2), Math.round(fx.y - r / 2), r, r);
         ctx.restore();
       } };
     },
-    drawStatus(ctx, statusId, x, y) { ctx.fillStyle = '#f6c84c'; ctx.fillRect(x - 1, y - 1, 3, 3); },
     icon,
     portrait(el, size = 48) {
       const c = cv(size, size); const g = c.getContext('2d'); const p = palette(el);

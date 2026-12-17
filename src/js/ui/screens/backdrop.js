@@ -1,6 +1,8 @@
-// Animated canvas backdrop for menu screens: drifting dungeon floor, floating rune motes,
-// an optional wizard, and a vignette. Pure decoration (cheap: ~350 tiles + 24 motes).
-import { VIEW_W, VIEW_H, ELEMENTS } from '../../legacy-contract.js';
+// Animated canvas backdrop for menu screens: the first-person arena of a floor theme, dimmed,
+// with floating rune motes and a vignette. Pure decoration.
+import { VIEW_W, VIEW_H, ELEMENTS } from '../../contract.js';
+
+const FULL = Object.freeze({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
 
 const RUNE_PATHS = {
   tri: [[0, -1], [0.87, 0.5], [-0.87, 0.5], [0, -1]],
@@ -11,7 +13,7 @@ const RUNE_PATHS = {
 };
 const KEYS = Object.keys(RUNE_PATHS);
 
-export function createBackdrop(app, { theme = 'crypt', element = null, wizard = false, dim = 0.45 } = {}) {
+export function createBackdrop(app, { theme = 'crypt', element = null, dim = 0.45 } = {}) {
   let seed = 9;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const motes = Array.from({ length: 18 }, () => ({
@@ -19,22 +21,11 @@ export function createBackdrop(app, { theme = 'crypt', element = null, wizard = 
     k: KEYS[Math.floor(rnd() * KEYS.length)], el: ELEMENTS[Math.floor(rnd() * 10)],
   }));
   const bd = {
-    element, theme, wizard, dim,
+    element, theme, dim,
     render(ctx, t) {
       const art = app.art;
-      const e = app.view.ext || { x0: 0, y0: 0, x1: VIEW_W, y1: VIEW_H };
-      const X0 = Math.floor(e.x0 / 16) * 16 - 16, Y0 = Math.floor(e.y0 / 16) * 16 - 16;
-      const ox = Math.floor((t * 6) % 16), oy = Math.floor((t * 3) % 16);
-      if (art) {
-        for (let y = Y0; y < e.y1 + 16; y += 16) {
-          for (let x = X0; x < e.x1 + 16; x += 16) {
-            const tx = Math.floor((x + ox) / 16), ty = Math.floor((y + oy) / 16);
-            const h = (tx * 73856093 ^ ty * 19349663) >>> 0;
-            const id = h % 23 === 0 ? `deco${h % 6}` : `floor${h % 4}`;
-            try { art.drawTile(ctx, bd.theme, id, x - ox + 16, y - oy + 16); } catch { /* tile missing */ }
-          }
-        }
-      }
+      const e = { x0: 0, y0: 0, x1: VIEW_W, y1: VIEW_H };
+      if (art && art.drawArena) { try { art.drawArena(ctx, bd.theme, t, FULL); } catch { /* art missing */ } }
       ctx.fillStyle = `rgba(20,12,28,${bd.dim})`; ctx.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
       // rune motes
       ctx.lineWidth = 1;
@@ -54,10 +45,6 @@ export function createBackdrop(app, { theme = 'crypt', element = null, wizard = 
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (bd.wizard && art && bd.element) {
-        const bob = Math.round(Math.sin(t * 2) * 1);
-        try { art.drawSprite(ctx, `wizard.${bd.element}`, 'idle', t, VIEW_W * 0.2, VIEW_H * 0.72 + bob, { scale: 2 }); } catch { /* sprite missing */ }
-      }
       // vignette: stepped dark bands at the screen edges (pixel look)
       ctx.fillStyle = 'rgba(11,6,18,0.35)';
       const w = e.x1 - e.x0, hh = e.y1 - e.y0;

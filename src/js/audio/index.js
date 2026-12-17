@@ -2,9 +2,9 @@
 import { SFX } from './sfx.js';
 import { createMusic } from './music.js';
 
-const HAPTICS = { hurt: [40], perfect: [12], bossStart: [60, 40, 90], death: [120, 60, 180], reward: [10], learn: [15, 30, 15], reaction: [18] };
+const HAPTICS = { hurt: [40], parry: [15, 25, 15], perfect: [12], bossPhase: [60, 40, 90], death: [120, 60, 180], learn: [15, 30, 15] };
 // Rate limits (s) so swarms of hits don't turn into noise.
-const MIN_GAP = { hit: 0.04, kill: 0.05, telegraph: 0.12, fizzle: 0.1, beat: 0.1 };
+const MIN_GAP = { hit: 0.04, telegraph: 0.12, fizzle: 0.1, stamp: 0.05, beat: 0.1 };
 
 export function createAudio(settings) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -70,22 +70,24 @@ export function createAudio(settings) {
     /** Wires a Game's events to sounds and haptics. Returns an unbind function. */
     bindGame(game, element) {
       const on = {
-        cast: (spell, g) => { api.play('cast', { element: (spell && spell.element) || element, quality: g && g.quality }); if (g && g.quality === 'perfect') { api.play('perfect'); api.haptic('perfect'); } },
+        cast: (spell, g, outcome) => {
+          api.play('cast', { element: (spell && (spell.el || spell.element)) || element, quality: g && g.quality });
+          if (outcome === 'wrong') api.play('wrong');
+        },
         fizzle: () => api.play('fizzle'),
-        hit: (t, d, el, crit) => api.play('hit', { crit }),
-        kill: () => api.play('kill'),
+        hit: (dmg, crit) => api.play('hit', { crit }),
         hurt: () => { api.play('hurt'); api.haptic('hurt'); },
-        dodge: () => api.play('dodge'),
-        telegraph: () => api.play('telegraph'),
-        reaction: () => { api.play('reaction'); api.haptic('reaction'); },
-        combo: () => api.play('combo'),
-        roomClear: () => api.play('roomClear'),
-        reward: () => api.play('reward'),
+        parry: () => { api.play('parry'); api.haptic('parry'); },
+        block: () => api.play('block'),
+        reflect: (perfect) => { api.play('reflect', { perfect }); api.haptic('parry'); },
+        interrupt: (perfect) => api.play('interrupt', { perfect }),
+        guardBreak: () => api.play('guardBreak'),
+        telegraph: (move) => api.play('telegraph', { kind: move && (move.kind || move) }),
+        combo: (n) => { if (n && n % 5 === 0) api.play('combo'); },
         learn: () => { api.play('learn'); api.haptic('learn'); },
-        bossStart: () => { api.play('bossStart'); api.haptic('bossStart'); api.music('boss'); },
-        bossPhase: () => api.play('bossPhase'),
+        bossPhase: () => { api.play('bossPhase'); api.haptic('bossPhase'); },
         floorClear: () => api.play('floorClear'),
-        rule: (el, what) => { if (what === 'beat') api.play('beat'); else if (what === 'overheat') api.play('hurt'); else if (what === 'radiance') api.play('learn'); else if (what === 'break') api.play('reaction'); else if (what === 'reset') api.play('fizzle'); },
+        rule: (el, what) => { if (what === 'beat') api.play('beat'); else if (what === 'overheat') api.play('hurt'); else if (what === 'radiance') api.play('learn'); },
         victory: () => { api.play('victory'); api.music(null); },
         death: () => { api.play('death'); api.haptic('death'); api.music(null); },
       };

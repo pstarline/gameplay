@@ -1,15 +1,15 @@
 // Personality test: intro → 8 questions (one per screen, 5 big answers, progress dots, back)
-// → tie-break question if scoreQuiz reports a tie → result scene.
+// → tie-break question if scoreQuiz reports a tie → element reveal.
 import { h, btn, clear } from '../dom.js';
 import { createBackdrop } from './backdrop.js';
 
 export function quizScene(app) {
-  const Q = app.DATA.QUESTIONS || [];
+  const Q = app.data.questions || [];
   const picks = [];
   let idx = -1; // -1 = intro
   let tb = null; // {question, tied}
   let lock = false;
-  const bd = createBackdrop(app, { theme: 'library', dim: 0.55 });
+  const bd = createBackdrop(app, { theme: 'library', dim: 0.7 });
   const body = h('div.quiz-body');
   const el = h('div.quiz', body);
 
@@ -69,17 +69,17 @@ export function quizScene(app) {
   }
   function finish(tbEl) {
     let r;
-    try { r = tbEl ? app.mods.scoreQuiz(picks, tbEl) : app.mods.scoreQuiz(picks); } catch (e) { console.error(e); r = null; }
+    try { r = tbEl ? app.data.scoreQuiz(picks, tbEl) : app.data.scoreQuiz(picks); } catch (e) { console.error(e); r = null; }
     if (!r) { app.toast('결과를 계산하지 못했어요. 다시 시도해 주세요.'); return; }
     const tied = r.tied || (Array.isArray(r.tie) ? r.tie : null);
-    if (!tbEl && (r.tie === true || Array.isArray(r.tie)) && tied && tied.length >= 2 && app.mods.tieBreak) {
-      tb = { tied, question: app.mods.tieBreak(tied[0], tied[1]) };
+    if (!tbEl && (r.tie === true || Array.isArray(r.tie)) && tied && tied.length >= 2 && app.data.tieBreak) {
+      tb = { tied, question: app.data.tieBreak(tied[0], tied[1]) };
       show();
       return;
     }
     const result = { top: r.top, runnerUp: r.runnerUp || (r.ranked && r.ranked[1]), reasons: r.reasons || [], scores: r.scores || {}, at: Date.now() };
     app.save.data.quiz = result; app.save.flush();
-    app.scenes.replace('result', { result });
+    app.scenes.replace('reveal', { result });
   }
   function pickTie(i, b) {
     if (lock) return; lock = true;

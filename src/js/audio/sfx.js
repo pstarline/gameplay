@@ -53,15 +53,26 @@ export const SFX = {
   hit: (ac, o, t, { crit } = {}) => { hiss(ac, o, t, { dur: 0.06, g: 0.25, f: 3000 }); tone(ac, o, t, { f: crit ? 320 : 220, to: 80, dur: 0.08, type: 'square', g: 0.12 }); },
   perfect: (ac, o, t) => arp(ac, o, t, [1568, 2093, 3136], 0.05, { dur: 0.3, type: 'triangle', g: 0.12 }),
   fizzle: (ac, o, t) => { tone(ac, o, t, { f: 420, to: 90, dur: 0.3, type: 'sawtooth', g: 0.08 }); hiss(ac, o, t + 0.05, { dur: 0.25, g: 0.1, f: 900, to: 200 }); },
-  telegraph: (ac, o, t) => { tone(ac, o, t, { f: 988, dur: 0.07, type: 'square', g: 0.06 }); tone(ac, o, t + 0.1, { f: 988, dur: 0.07, type: 'square', g: 0.06 }); },
+  // telegraph: a two-note warning whose pitch tells the move family (strike low, missile high, channel hum)
+  telegraph: (ac, o, t, { kind } = {}) => {
+    if (kind === 'channel') { tone(ac, o, t, { f: 196, to: 392, dur: 0.5, type: 'sawtooth', g: 0.06, a: 0.08, vib: 8, vibF: 9 }); return; }
+    if (kind === 'guard') { tone(ac, o, t, { f: 330, dur: 0.12, type: 'square', g: 0.06 }); hiss(ac, o, t, { dur: 0.1, g: 0.08, f: 1200 }); return; }
+    const f = kind === 'missile' || kind === 'volley' ? 1318 : kind === 'heavy' ? 523 : 784;
+    tone(ac, o, t, { f, dur: 0.07, type: 'square', g: 0.06 }); tone(ac, o, t + 0.1, { f: f * 1.25, dur: 0.09, type: 'square', g: 0.06 });
+  },
+  parry: (ac, o, t) => { tone(ac, o, t, { f: 1760, to: 1200, dur: 0.18, type: 'square', g: 0.12 }); tone(ac, o, t, { f: 2637, dur: 0.35, type: 'triangle', g: 0.1 }); hiss(ac, o, t, { dur: 0.08, g: 0.25, type: 'highpass', f: 4000 }); },
+  block: (ac, o, t) => { tone(ac, o, t, { f: 260, to: 180, dur: 0.12, type: 'square', g: 0.12 }); hiss(ac, o, t, { dur: 0.1, g: 0.18, f: 1800, to: 500 }); },
+  reflect: (ac, o, t, { perfect } = {}) => { tone(ac, o, t, { f: 600, to: 2400, dur: 0.18, type: 'triangle', g: 0.14 }); if (perfect) arp(ac, o, t + 0.1, [1568, 2093, 2637], 0.04, { dur: 0.2, type: 'square', g: 0.06 }); },
+  interrupt: (ac, o, t, { perfect } = {}) => { hiss(ac, o, t, { dur: 0.16, g: 0.3, type: 'bandpass', f: 3000, to: 600, q: 2 }); tone(ac, o, t, { f: 880, to: 220, dur: 0.2, type: 'sawtooth', g: 0.1 }); if (perfect) tone(ac, o, t + 0.12, { f: 1976, dur: 0.25, type: 'triangle', g: 0.1 }); },
+  guardBreak: (ac, o, t) => { hiss(ac, o, t, { dur: 0.25, g: 0.3, f: 2500, to: 200 }); tone(ac, o, t, { f: 140, to: 60, dur: 0.25, type: 'square', g: 0.16 }); },
+  stamp: (ac, o, t, { quality } = {}) => { tone(ac, o, t, { f: 140, to: 90, dur: 0.06, type: 'square', g: 0.14 }); hiss(ac, o, t, { dur: 0.05, g: 0.12, f: 900 }); if (quality === 'perfect') tone(ac, o, t + 0.04, { f: 2093, dur: 0.12, type: 'triangle', g: 0.07 }); },
+  wrong: (ac, o, t) => { tone(ac, o, t, { f: 233, dur: 0.12, type: 'square', g: 0.08 }); tone(ac, o, t + 0.12, { f: 220, dur: 0.18, type: 'square', g: 0.08 }); },
   hurt: (ac, o, t) => { tone(ac, o, t, { f: 320, to: 70, dur: 0.22, type: 'square', g: 0.2 }); hiss(ac, o, t, { dur: 0.15, g: 0.2, f: 1500, to: 300 }); },
-  dodge: (ac, o, t) => hiss(ac, o, t, { dur: 0.22, g: 0.22, type: 'bandpass', f: 2600, to: 500, q: 2, a: 0.02 }),
   kill: (ac, o, t) => { tone(ac, o, t, { f: 500, to: 1400, dur: 0.08, type: 'square', g: 0.12 }); hiss(ac, o, t + 0.04, { dur: 0.15, g: 0.15, f: 2500, to: 400 }); },
   reaction: (ac, o, t) => { arp(ac, o, t, [523, 784, 1047, 1568], 0.045, { dur: 0.16, type: 'square', g: 0.08 }); hiss(ac, o, t, { dur: 0.3, g: 0.12, f: 3000, to: 600 }); },
   combo: (ac, o, t) => arp(ac, o, t, [392, 523, 659, 784, 1047], 0.04, { dur: 0.14, type: 'square', g: 0.08 }),
   reward: (ac, o, t) => arp(ac, o, t, [523, 659, 784, 1047], 0.07, { dur: 0.25, type: 'triangle', g: 0.15 }),
   learn: (ac, o, t) => { arp(ac, o, t, [784, 988, 1175, 1568, 1976], 0.06, { dur: 0.35, type: 'triangle', g: 0.12 }); hiss(ac, o, t, { dur: 0.6, g: 0.04, type: 'highpass', f: 7000, a: 0.2 }); },
-  roomClear: (ac, o, t) => arp(ac, o, t, [659, 784, 1047], 0.08, { dur: 0.22, type: 'square', g: 0.08 }),
   bossStart: (ac, o, t) => { tone(ac, o, t, { f: 65, dur: 1.4, type: 'sawtooth', g: 0.18, a: 0.2 }); tone(ac, o, t, { f: 98, dur: 1.4, type: 'sawtooth', g: 0.1, a: 0.2 }); [0, 0.35, 0.7].forEach((d) => { tone(ac, o, t + d, { f: 120, to: 40, dur: 0.25, type: 'sine', g: 0.4 }); hiss(ac, o, t + d, { dur: 0.1, g: 0.15, f: 800 }); }); },
   bossPhase: (ac, o, t) => { tone(ac, o, t, { f: 220, to: 110, dur: 0.5, type: 'sawtooth', g: 0.12 }); hiss(ac, o, t, { dur: 0.5, g: 0.12, f: 400, to: 4000 }); },
   victory: (ac, o, t) => { arp(ac, o, t, [523, 659, 784, 1047], 0.12, { dur: 0.3, type: 'square', g: 0.1 }); [523, 659, 784, 1047].forEach((f) => tone(ac, o, t + 0.55, { f, dur: 1.2, type: 'triangle', g: 0.08, a: 0.02 })); },

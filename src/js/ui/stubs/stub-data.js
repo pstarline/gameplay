@@ -1,88 +1,69 @@
-// STUB — stands in for src/data (design team) only when the real module fails to import.
-// Shapes follow src/js/contract.js. Numbers and copy are placeholders.
-import { ELEMENTS, SHAPES, KIND_OF, ENEMY_IDS, BOSS_IDS } from '../../legacy-contract.js';
+// STUB — stands in for src/data (duel team) only when the real module fails to import (or ?stub=data).
+// v2 shape from src/js/contract.js: elements, spells[el][shape], foes, quiz, strings. Copy is placeholder.
+import { ELEMENTS, SHAPES, ROLE_OF, START_SHAPES } from '../../contract.js';
 
 const EL = {
-  fire: ['불', '열기', '시전할 때마다 열기가 쌓여 피해가 늘어나요. 10칸이 차면 과열돼 체력을 잃어요.', '몰아붙이기', ['nature', 'ice'], '물과 바위 앞에서는 힘이 빠져요.', ['#e8562a', '#ffb066', '#7a1f14', '#ffe08a']],
-  ice: ['얼음', '결정', '완벽하게 그린 룬은 적을 1.2초 얼리고, 보통 룬은 느리게 만들어요.', '정밀 제어', ['water', 'wind'], '불 속성 적에게 약해요.', ['#5cc8f0', '#c8f4ff', '#1f4f8a', '#e8fcff']],
-  water: ['물', '젖음', '맞은 적이 젖어서 다음 주문에 1.5배 피해를 받아요. 3연속 명중 시 잉크를 15 돌려받아요.', '유연한 지원', ['fire', 'earth'], '번개와 자연 속성 적에게 약해요.', ['#3a7ee8', '#8cc4ff', '#183a7a', '#c8e8ff']],
-  wind: ['바람', '순풍', '짧은 획(120px 미만)은 잉크가 40% 덜 들고, 맞은 적을 획 방향으로 밀어내요.', '속도와 연사', ['nature', 'lightning'], '무거운 대지 속성 적을 잘 못 밀어요.', ['#7ee0b0', '#d0ffe8', '#2a7a5a', '#f0fff8']],
-  earth: ['대지', '지형', '주문이 바위벽과 가시를 남겨 적과 탄환을 막아요. 룬이 클수록 오래 남아요.', '수비와 설치', ['lightning', 'fire'], '바람과 자연 속성 적에게 약해요.', ['#b08850', '#e8c890', '#5a3a1a', '#f8e0b0']],
-  lightning: ['번개', '박자', '0.6초마다 박자가 울려요. 박자에 맞춰 시전하면 연쇄와 피해가 늘어나고(최대 5중첩), 엇박이면 초기화돼요.', '리듬과 연계', ['water', 'wind'], '대지 속성 적에게는 전기가 흘러가 버려요.', ['#f0d830', '#fff8a0', '#8a6a10', '#ffffe0']],
-  light: ['빛', '광휘', '맞지 않고 5번 시전하면 광휘가 가득 차요. 그다음 결계가 체력 20%를 회복하고 상태 이상을 없애요.', '생존', ['shadow', 'arcane'], '빛 속성끼리는 서로 잘 통하지 않아요.', ['#fff0a0', '#ffffff', '#c0a040', '#fffff0']],
-  shadow: ['그림자', '대가', '잉크가 모자라면 체력으로 대신 내요(잉크 4당 체력 1). 적을 처치하면 최대 체력의 3%를 회복해요.', '고위험 고보상', ['light', 'arcane'], '빛 속성 적에게 약해요.', ['#7a4ab0', '#b890e8', '#2a1440', '#d8c0ff']],
-  nature: ['자연', '성장', '덫과 장판이 시간이 지날수록 자라서 4초 뒤 힘이 50% 늘어나요. 명중하면 독이 쌓여요.', '느긋한 성장', ['water', 'earth'], '불 속성 적에게 약해요.', ['#5ab040', '#a8e870', '#24501a', '#e0ffc0']],
-  arcane: ['비전', '메아리', '시전 후 3초 안에 화면을 톡 치면 마지막 룬을 같은 자리에 다시 시전해요(잉크 2배).', '변칙과 기교', ['shadow', 'light'], '그림자 속성 적에게 약해요.', ['#e060d0', '#ffa8f0', '#6a1a70', '#ffd8fa']],
+  fire: ['불', '#e5532d', '열기', '공격할수록 열기가 쌓여 피해가 커져요. 너무 쌓이면 과열돼요.', '몰아붙이기'],
+  ice: ['얼음', '#8ed9f5', '결정', '완벽한 패리와 반사가 적을 1.5초 얼려요.', '정밀 제어'],
+  water: ['물', '#2e6fe0', '젖음', '맞은 적이 젖어 다음 공격이 1.5배. 3연속 적중하면 잉크를 돌려받아요.', '유연한 흐름'],
+  wind: ['바람', '#7fe0a8', '순풍', '짧은 획일수록 잉크가 덜 들고, 방패와 반사가 빨리 회복돼요.', '속도와 자유'],
+  earth: ['대지', '#a07a44', '대지', '방패가 더 오래 버티고 더 많이 막아요. 공격은 조금 느려요.', '단단한 수비'],
+  lightning: ['번개', '#f4e04a', '박자', '박자에 맞춰 시전하면 연쇄 피해가 붙어요.', '박자와 순발력'],
+  light: ['빛', '#fff2b0', '광휘', '패리와 반사가 광휘를 모아 체력을 회복해요.', '보호와 생존'],
+  shadow: ['그림자', '#7a4fb8', '대가', '잉크가 없으면 체력으로 치르고, 적중하면 체력을 훔쳐요.', '위험 감수'],
+  nature: ['자연', '#5fb83a', '성장', '저주 피해가 시간이 지날수록 커져요.', '인내와 성장'],
+  arcane: ['비전', '#c46cf0', '메아리', '주문서를 톡 치면 방금 룬을 잉크 2배로 다시 써요.', '꾀와 변칙'],
 };
+const SPELL_NAMES = {
+  fire: '화염탄,불꽃 베기,화염 방패,연속 화염,불꽃 거울,불화살,불씨 저주,태양 폭발',
+  ice: '얼음 창,서리 베기,얼음 방패,우박,얼음 거울,빙결 화살,서리 저주,절대 영도',
+  water: '물대포,물살 베기,물의 장막,물보라,물 거울,물줄기 창,늪의 저주,해일',
+  wind: '바람 칼날,돌풍 베기,바람 방패,회오리,바람 거울,질풍 화살,바람의 저주,폭풍',
+  earth: '바위 탄,대지 가르기,바위 방패,낙석,수정 거울,바위 창,흙의 저주,대지진',
+  lightning: '번개탄,번개 베기,전기 장막,연쇄 번개,번개 거울,뇌격 창,감전 저주,천둥',
+  light: '빛의 화살,빛 베기,빛의 방패,빛줄기,빛의 거울,섬광 창,빛의 낙인,심판',
+  shadow: '그림자탄,그림자 베기,어둠의 장막,그림자 난무,어둠 거울,그림자 창,어둠의 저주,일식',
+  nature: '가시탄,덩굴 베기,나무 방패,가시 소나기,잎사귀 거울,가시 창,독초 저주,세계수',
+  arcane: '마력탄,마력 베기,마력 방패,마력 난사,마력 거울,마력 창,비전 저주,별의 폭발',
+};
+const ROLE_DESC = {
+  attack: '적에게 마법탄을 날려요. 적이 빈틈을 보일 때 쓰세요.',
+  interrupt: '주문을 준비하는 적을 끊어요. 늦게 끊을수록 더 오래 멈춰요.',
+  ward: '0.8초 동안 눈앞에 방패를 세워요. 맞기 직전에 세우면 패리!',
+  burst: '경직된 적에게 연속 공격을 퍼부어요.',
+  reflect: '0.5초 동안 날아오는 마법탄을 되돌려 보내요.',
+  break: '방어 자세를 꿰뚫어 적을 취약하게 만들어요.',
+  curse: '오래 그리는 대신 지속 피해와 약화를 걸어요.',
+  ult: '잉크를 모두 써서 큰 피해를 줘요 (잉크 80 이상).',
+};
+const INK = { attack: 12, interrupt: 10, ward: 14, burst: 18, reflect: 14, break: 16, curse: 20, ult: 80 };
 
-export const ELEMENT_DATA = Object.fromEntries(ELEMENTS.map((id) => {
-  const [name, rule, ruleDesc, style, strong, weakness, c] = EL[id];
-  return [id, { id, name, rule, ruleDesc, style, strong, weakness, params: {},
-    colors: { main: c[0], light: c[1], dark: c[2], glow: c[3] } }];
+const mix = (h, k) => { const n = parseInt(h.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); };
+
+export const elements = Object.fromEntries(ELEMENTS.map((id) => {
+  const [name, color, rule, desc, style] = EL[id];
+  return [id, { id, name, color, colors: { main: color, light: mix(color, 0.5), dark: mix(color, -0.55), glow: mix(color, 0.75) },
+    rule: { id, name: rule, desc }, style, quizBlurb: `${style}을(를) 즐기는 당신에게 어울려요.` }];
 }));
 
-const NAMES = {
-  fire: '화염구,불꽃 파도,화염 장막,연쇄 폭발,불씨 지뢰,화염창,불바다,태양 낙하',
-  ice: '얼음 가시,서리 바람,빙벽,빙결 연쇄,얼음 덫,고드름 창,눈보라,절대영도',
-  water: '물방울 탄,해일,물의 막,튀는 물줄기,소용돌이 웅덩이,수압 광선,회복의 안개비,대홍수',
-  wind: '바람 칼날,돌풍,회오리 방벽,칼바람 난무,소용돌이 함정,진공 화살,폭풍의 눈,대폭풍',
-  earth: '바위 투척,지진,돌벽,연쇄 낙석,가시 돌기,지맥 관통,늪,거신 소환',
-  lightning: '벼락,전류 채찍,전기 결계,연쇄 번개,피뢰침,레일건,뇌운,천둥 심판',
-  light: '빛의 창,섬광 베기,성역,굴절 광선,빛의 수정,레이저,축복의 빛기둥,새벽',
-  shadow: '그림자 송곳,어둠 낫,그림자 분신,저주 전염,그림자 손,공허 화살,어둠 안개,일식',
-  nature: '가시 씨앗,덩굴 채찍,나무 방패,포자 전염,식인꽃,가시덩굴 창,독 늪,세계수',
-  arcane: '마력탄,공간 베기,시간 정지 결계,메아리 탄,차원 지뢰,마력포,중력장,시간 역행',
-};
-const DESC = {
-  tri: (n) => `가장 가까운 적에게 ${n}을(를) 날려 12의 피해를 줘요. 완벽하게 그리면 작은 폭발이 더해져요.`,
-  line: (n) => `그은 선을 따라 ${n}이(가) 지나가며 닿은 모든 적에게 10의 피해를 줘요.`,
-  circle: (n) => `플레이어를 감싸 그리면 4초 동안 피해 20을 막는 보호막이 되고, 다른 곳에 그리면 적과 탄환을 막는 벽이 생겨요.`,
-  zig: (n) => `첫 적에게 9의 피해를 주고 가까운 적에게 최대 3번 튀어요. 튈 때마다 피해가 15% 줄어요.`,
-  vee: (n) => `그린 자리에 0.5초 뒤 작동하는 덫을 깔아요. 밟은 적에게 18의 피해를 줘요. 8초 동안 남아요.`,
-  arrow: (n) => `화살표 방향으로 관통하는 ${n}을(를) 쏴서 지나간 모든 적에게 14의 피해를 줘요.`,
-  spiral: (n) => `그린 크기만큼 장판을 5초 동안 펼쳐 안의 적에게 초당 6의 피해를 줘요.`,
-  star: (n) => `잉크를 모두 써서 방 전체에 60의 피해를 줘요. 잉크가 80% 이상일 때만 쓸 수 있어요.`,
+export const spells = Object.fromEntries(ELEMENTS.map((el) => {
+  const names = SPELL_NAMES[el].split(',');
+  return [el, Object.fromEntries(SHAPES.map((shape, i) => {
+    const role = ROLE_OF[shape];
+    return [shape, { id: `${el}.${shape}`, el, shape, role, name: names[i], desc: ROLE_DESC[role], ink: INK[role], power: 10, params: {} }];
+  }))];
+}));
+
+export const foes = {
+  grave_knight: { id: 'grave_knight', name: '묘지 기사', floor: 1, boss: false, hp: 160, moves: [
+    { id: 'slash', kind: 'strike', name: '내려베기', tell: 1.1, dmg: 12 },
+    { id: 'bolt', kind: 'missile', name: '영혼탄', tell: 1.0, dmg: 10 },
+    { id: 'rite', kind: 'channel', name: '어둠의 의식', tell: 0.9, channel: 2.4, dmg: 24 },
+    { id: 'shield', kind: 'guard', name: '방패 세우기', tell: 0.9, dmg: 0 },
+  ], pattern: {} },
 };
 
-export const SPELLS = [];
-for (const el of ELEMENTS) {
-  const names = NAMES[el].split(',');
-  SHAPES.forEach((shape, i) => {
-    const kind = KIND_OF[shape];
-    SPELLS.push({ id: `${el}.${shape}`, element: el, shape, name: names[i], desc: DESC[shape](names[i]),
-      kind, cost: [12, 14, 20, 18, 16, 20, 26, 80][i], p: { dmg: 12 }, vfx: `${el}.${kind}`, sfx: `cast.${el}`, up: [1.2, 1.4, 1.6] });
-  });
-}
-
-const ENEMY_NAMES = ['슬라임', '해골 궁수', '박쥐', '버섯 주술사', '뼈 기사', '도깨비불', '얼음 꼬마', '책 미믹', '잉크 덩어리',
-  '서리 마법사', '촛불 골렘', '종이 떼', '별의 눈', '폭풍 기사', '공허 보행자', '수정 파수꾼', '혜성 폭격수', '등불 천사',
-  '새끼 거미', '잉크 방울', '별 조각'];
-export const ENEMIES = Object.fromEntries(ENEMY_IDS.map((id, i) => [id, {
-  id, name: ENEMY_NAMES[i], element: ELEMENTS[i % 10], hp: 20 + i * 3, speed: 30, r: 6, ai: 'chaser',
-  attacks: [{ kind: 'melee', telegraph: 0.7, dmg: 1, cd: 1.5 }], sprite: `enemy.${id}`, floor: 1 + Math.floor(i / 6) % 3, cost: 1,
-}]));
-const BOSS_NAMES = ['묘지기 거미', '거울 사서', '별을 삼킨 자'];
-const TWISTS = ['inkfog', 'mirror', 'sequence'];
-export const BOSSES = Object.fromEntries(BOSS_IDS.map((id, i) => [id, {
-  id, name: BOSS_NAMES[i], element: ['nature', 'ice', 'arcane'][i], hp: 400 + i * 200, speed: 20, r: 20, ai: 'boss',
-  attacks: [], sprite: `boss.${id}`, floor: i + 1, cost: 0,
-  phases: [{ hpBelow: 1, attacks: [] }, { hpBelow: 0.5, attacks: [], twist: TWISTS[i] }],
-}]));
-export const FLOORS = [
-  { id: 1, name: '이끼 낀 지하 묘지', theme: 'crypt', rooms: 5, budget: [4, 5, 6, 7, 8], enemies: ENEMY_IDS.slice(0, 6), boss: 'crypt_spider', music: 'floor1' },
-  { id: 2, name: '얼어붙은 도서관', theme: 'library', rooms: 5, budget: [6, 7, 8, 9, 10], enemies: ENEMY_IDS.slice(6, 12), boss: 'mirror_librarian', music: 'floor2' },
-  { id: 3, name: '별의 탑', theme: 'tower', rooms: 5, budget: [8, 9, 10, 11, 12], enemies: ENEMY_IDS.slice(12, 18), boss: 'star_eater', music: 'floor3' },
-];
-export const REWARDS = { pool: [], weights: {} };
-export const COMBOS = [{ a: 'fire', b: 'wind', id: 'firestorm', name: '화염 폭풍', desc: '불과 바람이 만나 불길이 휘몰아쳐요.', kind: 'field', p: {}, vfx: 'combo.firestorm' }];
-export const REACTIONS = [
-  { status: 'wet', element: 'lightning', id: 'electrocute', name: '감전', mul: 2, effect: {} },
-  { status: 'oil', element: 'fire', id: 'explode', name: '폭발', mul: 2, effect: {} },
-  { status: 'freeze', element: 'earth', id: 'shatter', name: '분쇄', mul: 2.5, effect: {} },
-];
-
-// Personality test: 8 questions × 5 answers. Each question's answers cover all 10 elements once,
-// built from a round-robin pairing so no pair repeats (every element reachable as the top result).
+// Personality test: 8 questions × 5 answers; each question's answers cover all 10 elements once.
 const QTEXT = [
   ['던전 입구에서 낯선 문을 발견했어요. 당신은?', ['일단 힘껏 걷어차 본다', '문틈으로 조용히 살펴본다', '동료들이 올 때까지 기다린다', '문에 새겨진 무늬를 해독한다', '돌아서 다른 길을 찾는다']],
   ['친구가 내 계획에 반대할 때 나는?', ['내 생각을 열정적으로 설득한다', '근거를 차근차근 정리해 보여준다', '친구 의견도 섞어 새 계획을 만든다', '일단 믿고 따라가 본다', '각자 해 보고 결과로 말하자고 한다']],
@@ -94,15 +75,11 @@ const QTEXT = [
   ['여행 가방에 꼭 챙기는 것은?', ['간식 잔뜩', '꼼꼼한 일정표', '구급상자', '씨앗이나 기념품을 담을 주머니', '정체 모를 낡은 지도']],
 ];
 function roundRobin(round) {
-  // circle method on 10 players: element 0 fixed, others rotate
   const ids = ELEMENTS.slice(1);
-  const rot = ids.slice(round).concat(ids.slice(0, round));
-  const arr = [ELEMENTS[0], ...rot];
-  const pairs = [];
-  for (let i = 0; i < 5; i++) pairs.push([arr[i], arr[9 - i]]);
-  return pairs;
+  const arr = [ELEMENTS[0], ...ids.slice(round), ...ids.slice(0, round)];
+  return [0, 1, 2, 3, 4].map((i) => [arr[i], arr[9 - i]]);
 }
-export const QUESTIONS = QTEXT.map(([q, texts], qi) => {
+export const questions = QTEXT.map(([q, texts], qi) => {
   const pairs = roundRobin(qi);
   return { id: `q${qi + 1}`, q, answers: texts.map((text, ai) => ({ text, el: pairs[ai], reason: text })) };
 });
@@ -111,24 +88,23 @@ export function scoreQuiz(picks, tbEl) {
   const scores = Object.fromEntries(ELEMENTS.map((e) => [e, 0]));
   const byEl = Object.fromEntries(ELEMENTS.map((e) => [e, []]));
   picks.forEach((p, qi) => {
-    if (p && typeof p === 'object' && p.tb) { tbEl = p.tb; return; }
-    const a = QUESTIONS[qi] && QUESTIONS[qi].answers[p];
+    const a = questions[qi] && questions[qi].answers[p];
     if (!a) return;
     for (const e of a.el) { scores[e] += 1; byEl[e].push(a.reason); }
   });
   const ranking = ELEMENTS.map((el) => ({ el, score: scores[el] + (el === tbEl ? 0.5 : 0) }))
     .sort((a, b) => b.score - a.score || ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el));
   const tie = ranking[0].score === ranking[1].score;
-  const top = ranking[0].el;
-  return { scores, ranking, ranked: ranking.map((r) => r.el), top, runnerUp: ranking[1].el, tie,
-    tied: tie ? [ranking[0].el, ranking[1].el] : null, reasons: byEl[top] };
+  return { scores, ranked: ranking.map((r) => r.el), top: ranking[0].el, runnerUp: ranking[1].el, tie,
+    tied: tie ? [ranking[0].el, ranking[1].el] : null, reasons: byEl[ranking[0].el] };
 }
 
 export function tieBreak(e1, e2) {
-  return { q: '마지막 질문! 둘 중 더 끌리는 쪽은?', answers: [
-    { text: `${ELEMENT_DATA[e1].style}: ${ELEMENT_DATA[e1].ruleDesc.split('.')[0]}`, el: [e1], reason: ELEMENT_DATA[e1].style },
-    { text: `${ELEMENT_DATA[e2].style}: ${ELEMENT_DATA[e2].ruleDesc.split('.')[0]}`, el: [e2], reason: ELEMENT_DATA[e2].style },
-  ] };
+  return { q: '마지막 질문! 둘 중 더 끌리는 쪽은?', answers: [e1, e2].map((e) => ({ text: `${elements[e].style}: ${elements[e].rule.desc}`, el: [e], reason: elements[e].style })) };
 }
 
-export const DATA = { ELEMENT_DATA, SPELLS, ENEMIES, BOSSES, FLOORS, REWARDS, COMBOS, REACTIONS, QUESTIONS, scoreQuiz, tieBreak };
+export const DATA = {
+  elements, spells, foes, startShapes: START_SHAPES,
+  quiz: { questions, scoreQuiz, tieBreak },
+  strings: {},
+};

@@ -1,4 +1,4 @@
-// Settings: volumes, haptics, left-hand mode, reduce motion, rune preview, data reset, version.
+// Settings: volumes, haptics, always-show intent, left-handed pad, reduce motion, data reset, version.
 import { h, btn } from '../dom.js';
 import { createBackdrop } from './backdrop.js';
 
@@ -26,22 +26,22 @@ function toggle(label, desc, value, onChange, cls) {
 export function settingsScene(app, { inRun = false } = {}) {
   const s = app.settings;
   const save = app.save;
-  const bd = inRun ? null : createBackdrop(app, { theme: 'crypt', dim: 0.6 });
+  const bd = inRun ? null : createBackdrop(app, { theme: 'crypt', dim: 0.75 });
   const set = (k, v, persist = true) => { s[k] = v; app.applySettings(); if (persist) save.setSetting(k, v); };
 
   const sound = h('section.set-group.frame',
     h('h3', '소리와 진동'),
     slider('효과음', s.sfx, (v, done) => { set('sfx', v, done); if (done) app.audio.play('perfect'); }, 's-sfx'),
     slider('배경음', s.music, (v, done) => set('music', v, done), 's-music'),
-    toggle('진동', '피격·보스 등장·완벽 판정 때 휴대폰이 떨려요.', s.haptics, (v) => { set('haptics', v); if (v) app.audio.haptic('perfect'); }, 's-haptics'));
+    toggle('진동', '맞았을 때와 패링할 때 휴대폰이 떨려요.', s.haptics, (v) => { set('haptics', v); if (v) app.audio.haptic('parry'); }, 's-haptics'));
   const play = h('section.set-group.frame',
     h('h3', '조작과 화면'),
-    toggle('왼손 모드', '조이스틱을 오른쪽, 룬 그리기를 왼쪽으로 바꿔요.', s.lefty, (v) => set('lefty', v), 's-lefty'),
-    toggle('룬 미리보기', '그리는 중에 어떤 룬으로 보이는지 흐리게 알려 줘요.', s.showPreview, (v) => set('showPreview', v), 's-preview'),
+    toggle('항상 의도 표시', '적이 무엇을 할지 알려 주는 아이콘을 모든 층에서 보여 줘요.', s.alwaysIntent, (v) => set('alwaysIntent', v), 's-intent'),
+    toggle('왼손 모드', '주문서의 룬 목록을 왼쪽으로 옮겨요.', s.lefty, (v) => set('lefty', v), 's-lefty'),
     toggle('움직임 줄이기', '화면 흔들림과 번쩍임을 줄여요.', s.reduceMotion, (v) => set('reduceMotion', v), 's-motion'));
   const data = h('section.set-group.frame',
     h('h3', '데이터'),
-    h('p.small.muted', '성향 테스트 결과, 도감, 최고 기록, 이어하기 기록을 모두 지워요. 설정은 그대로 남아요.'),
+    h('p.small.muted', '성향 테스트 결과와 결투 기록을 모두 지워요. 설정은 그대로 남아요.'),
     btn('기록 초기화', () => app.scenes.push('confirm', {
       title: '정말 모든 기록을 지울까요?', text: '지운 기록은 되돌릴 수 없어요.', ok: '모두 지우기', danger: true,
       onOk: () => { save.reset(); app.toast('기록을 모두 지웠어요.'); app.scenes.go('title'); },
@@ -55,7 +55,7 @@ export function settingsScene(app, { inRun = false } = {}) {
     h('div.title-bar',
       btn('뒤로', () => app.scenes.back(), { kind: 'ghost', cls: 'back-btn b-back', sound: '' }),
       h('h2', '설정')),
-    h('div.scroll.set-body', h('div.set-cols', h('div.set-col', sound, data), h('div.set-col', play))));
+    h('div.scroll.set-body', sound, play, data));
 
   return {
     el, overlay: inRun,

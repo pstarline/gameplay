@@ -1,5 +1,5 @@
 // Scene stack. A scene factory gets the shared app object and returns:
-//   { el?, music?, input?:bool (enable game input), overlay?:bool, enter?(params), exit?(),
+//   { el?, music?, input?:bool (enable game input), overlay?:bool (scene below stays visible), enter?(params), exit?(),
 //     update?(dt), render?(ctx, t), back?() → true if it handled back itself, resume?() }
 // Only the top scene updates; every scene in the stack renders (bottom first) so overlays show
 // the paused world underneath.
@@ -47,8 +47,8 @@ export function createScenes(app, layer) {
     const f = factories[id];
     if (!f) throw new Error(`unknown scene ${id}`);
     const prev = api.top;
-    if (prev && prev.el) prev.el.classList.add('under');
     const s = f(app, params || {});
+    if (prev && prev.el && !s.overlay) prev.el.classList.add('under');
     s.id = id;
     stack.push(s);
     if (s.el) {

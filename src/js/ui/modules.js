@@ -1,7 +1,7 @@
-// Loads the other teams' modules with a dynamic import, and falls back to the local stubs
+// Loads the other teams' modules with a dynamic import and falls back to the local stubs
 // (src/js/ui/stubs/*) only when a real module is missing or fails to import.
-// After the lead's merge the real modules import fine and the stubs are never loaded.
 // `?stub=all` or `?stub=game,input,art,data` forces stubs (deterministic e2e runs).
+// Art is feature-detected: any duel function the real art module lacks is borrowed from the stub art.
 
 const forced = (() => {
   try {
@@ -26,48 +26,66 @@ async function tryImport(key, realPath, stubPath, pick) {
   return { mod: pick(m), stub: true };
 }
 
+/** Duel art functions the UI and engine rely on; missing ones come from the stub art. */
+export const ART_DUEL_FNS = ['drawArena', 'drawFoe', 'foeSize', 'drawHands', 'padArt'];
+const ART_BASE_FNS = ['palette', 'icon', 'portrait', 'logo', 'has', 'vfx'];
+
+/** Returns art with every duel function present; records which ones were borrowed. */
+export function patchArt(art, fallback) {
+  const borrowed = [];
+  const out = art || {};
+  for (const k of [...ART_BASE_FNS, ...ART_DUEL_FNS]) {
+    if (typeof out[k] !== 'function' && fallback && typeof fallback[k] === 'function') {
+      out[k] = fallback[k];
+      borrowed.push(k);
+    }
+  }
+  out.uiBorrowed = borrowed;
+  return out;
+}
+
 /**
  * @param {(p:number, label:string)=>void} progress
- * @returns {Promise<{DATA, scoreQuiz, tieBreak, loadArt, createInput, drawTrail, drawStick, createGame, stubs:string[]}>}
+ * @returns {Promise<{DATA, loadArt, createInput, createGame, stubs:string[]}>}
  */
 export async function loadModules(progress = () => {}) {
   const stubs = [];
   progress(0.05, '데이터를 읽는 중');
   const data = await tryImport('data', '../../data/index.js', './stubs/stub-data.js', (m) => {
-    if (!m.DATA || !m.DATA.ELEMENT_DATA || !m.DATA.SPELLS) return null;
-    return m;
+    const D = m.DATA;
+    if (!D) return null;
+    if ((D.elements && D.spells) || (D.ELEMENT_DATA && D.SPELLS)) return m;
+    return null;
   });
   if (data.stub) stubs.push('data');
-  let { scoreQuiz, tieBreak } = data.mod.DATA;
-  if (!scoreQuiz || !tieBreak) {
-    const q = await tryImport('data', '../../data/quiz.js', './stubs/stub-data.js',
-      (m) => (m.scoreQuiz && m.tieBreak ? m : null));
-    scoreQuiz = scoreQuiz || q.mod.scoreQuiz;
-    tieBreak = tieBreak || q.mod.tieBreak;
-  }
 
   progress(0.2, '그림 도구를 준비하는 중');
   const art = await tryImport('art', '../art/index.js', './stubs/stub-art.js', (m) => (m.loadArt ? m : null));
   if (art.stub) stubs.push('art');
 
-  progress(0.3, '입력 장치를 준비하는 중');
+  progress(0.3, '주문서를 펼치는 중');
   const input = await tryImport('input', '../input/index.js', './stubs/stub-input.js', (m) => (m.createInput ? m : null));
   if (input.stub) stubs.push('input');
-  const trail = await tryImport('input', '../input/trail.js', './stubs/stub-trail.js',
-    (m) => (m.drawTrail ? m : null));
 
-  progress(0.4, '세계를 준비하는 중');
-  const game = await tryImport('game', '../core/game.js', './stubs/stub-game.js', (m) => (m.createGame ? m : null));
+  progress(0.4, '결투장을 준비하는 중');
+  const game = await tryImport('game', '../duel/index.js', './stubs/stub-game.js', (m) => (m.createGame ? m : null));
   if (game.stub) stubs.push('game');
+
+  const loadArt = async () => {
+    const stubArt = await import('./stubs/stub-art.js');
+    let a = null;
+    try { a = await art.mod.loadArt(); } catch (e) { console.warn('[rune-caster] art failed, using stub', e); stubs.push('art'); }
+    const fallback = await stubArt.loadArt();
+    if (!a) return patchArt(fallback, null);
+    const patched = patchArt(a, fallback);
+    if (patched.uiBorrowed.length) console.info(`[rune-caster] art fallbacks: ${patched.uiBorrowed.join(', ')}`);
+    return patched;
+  };
 
   return {
     DATA: data.mod.DATA,
-    scoreQuiz,
-    tieBreak,
-    loadArt: art.mod.loadArt,
+    loadArt,
     createInput: input.mod.createInput,
-    drawTrail: trail.mod.drawTrail,
-    drawStick: trail.mod.drawStick || (() => {}),
     createGame: game.mod.createGame,
     stubs,
   };

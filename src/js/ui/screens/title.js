@@ -17,7 +17,7 @@ export function loadingScene(app) {
     render(ctx, t) {
       // tiny spinning rune while the art isn't ready
       ctx.strokeStyle = '#f6c84c'; ctx.lineWidth = 1; ctx.beginPath();
-      for (let i = 0; i <= 5; i++) { const a = t * 2 - Math.PI / 2 + i * Math.PI * 4 / 5; const x = 192 + Math.cos(a) * 10, y = 70 + Math.sin(a) * 10; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      for (let i = 0; i <= 5; i++) { const a = t * 2 - Math.PI / 2 + i * Math.PI * 4 / 5; const x = 108 + Math.cos(a) * 10, y = 120 + Math.sin(a) * 10; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
       ctx.stroke();
     },
   };
@@ -25,48 +25,36 @@ export function loadingScene(app) {
 
 export function titleScene(app) {
   const save = app.save;
-  const run = save.getRun();
   const quiz = save.data.quiz;
-  const bd = createBackdrop(app, { theme: 'crypt', element: quiz ? quiz.top : null, dim: 0.35 });
+  const el = save.data.lastElement || (quiz && quiz.top) || null;
+  const bd = createBackdrop(app, { theme: 'crypt', element: el, dim: 0.5 });
 
   let logo = null;
   try { logo = iconEl(app.art.logo(2), 'icon title-logo'); } catch { /* optional */ }
 
   const buttons = [];
-  if (run) {
-    const e = app.element(run.element);
-    const where = run.checkpoint && run.checkpoint.floor ? `${run.checkpoint.floor}층 ${run.checkpoint.room || 1}번째 방` : '저장된 방';
-    buttons.push(btn(h('span', '이어하기', h('span.sub', `${e ? e.name : ''} · ${where}`)), () => app.startRun({ element: run.element, sub: run.sub, checkpoint: run.checkpoint, seed: run.seed, upgrades: run.upgrades }),
-      { kind: 'primary', cls: 'b-continue' }));
+  const e = el ? app.element(el) : null;
+  if (e) {
+    buttons.push(btn(h('span', '결투 시작', h('span.sub', `${e.name} 속성 · 묘지 기사`)), () => app.startDuel(el), { kind: 'primary', cls: 'b-duel' }));
+    buttons.push(btn('성향 테스트 다시 하기', () => app.scenes.push('quiz'), { cls: 'b-quiz' }));
+  } else {
+    buttons.push(btn(h('span', '시작하기', h('span.sub', '성향 테스트로 내 속성 찾기')), () => app.scenes.push('quiz'), { kind: 'primary', cls: 'b-quiz b-start' }));
   }
-  const startNew = () => {
-    const go = () => (quiz ? app.scenes.push('browser', { pick: true, select: quiz.top }) : app.scenes.push('quiz'));
-    if (run) {
-      app.scenes.push('confirm', { title: '새 모험을 시작할까요?', text: '이어하던 모험 기록은 사라져요.', ok: '새로 시작', danger: true,
-        onOk: () => { save.clearRun(); go(); } });
-    } else go();
-  };
-  buttons.push(btn(quiz ? '새 모험' : '모험 시작', startNew, { kind: run ? '' : 'primary', cls: 'b-start' }));
-  buttons.push(btn(quiz ? '성향 테스트 다시 하기' : '성향 테스트', () => app.scenes.push('quiz'), { cls: 'b-quiz' }));
   buttons.push(h('div.row.title-row',
-    btn('속성 둘러보기', () => app.scenes.push('browser', { select: quiz ? quiz.top : 'fire' }), { cls: 'b-browse grow' }),
-    btn('연습방', () => app.scenes.push('practice', { element: (quiz && quiz.top) || save.data.lastElement || 'fire' }), { cls: 'b-practice grow' })));
-  buttons.push(h('div.row.title-row',
-    btn('도감', () => app.scenes.push('codex'), { cls: 'b-codex grow' }),
+    btn('속성 고르기', () => app.scenes.push('picker', { select: el || 'fire' }), { cls: 'b-pick grow' }),
     btn('설정', () => app.scenes.push('settings'), { cls: 'b-settings grow' })));
 
-  const rec = quiz ? app.element(quiz.top) : null;
-  const el = h('div.title',
-    h('div.title-left',
+  const view = h('div.title',
+    h('div.title-hero',
       logo,
       h('h1.title-name', '룬 캐스터'),
-      h('p.title-tag', '그려서 싸우는 마법사의 탑 오르기'),
-      rec ? app.tint(h('p.title-rec.tag.el', `추천 속성: ${rec.name}`), quiz.top) : null),
+      h('p.title-tag', '주문서에 룬을 그려 맞서는 1:1 마법 결투'),
+      e ? app.tint(h('p.title-rec.tag.el', `내 속성: ${e.name}`), el) : null),
     h('nav.title-menu', buttons),
     h('div.title-ver.small', `v${app.version}`));
 
   return {
-    el, music: 'title',
+    el: view, music: 'title',
     render(ctx, t) { bd.render(ctx, t); },
     back() { return false; },
   };

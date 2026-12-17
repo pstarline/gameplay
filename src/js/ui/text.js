@@ -1,25 +1,22 @@
 // Shared Korean UI strings and helpers.
-export const VERSION = '1.0.0';
+export const VERSION = '2.0.0';
 
-export const SHAPE_NAME = { tri: '삼각형', line: '직선', circle: '원', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
-export const SHAPE_HOW = {
-  tri: '세 꼭짓점을 이어 한 붓으로 닫아요',
-  line: '곧게 한 번 그어요',
-  circle: '한 바퀴 둥글게 닫아요',
-  zig: 'Z처럼 꺾어서 그어요',
-  vee: '아래로 내렸다가 위로 올려요',
-  arrow: '선을 긋고 끝에서 화살촉을 그려요',
-  spiral: '바깥에서 안쪽으로 돌돌 말아요',
-  star: '다섯 꼭짓점 별을 한 붓으로 그려요',
-};
-export const KIND_NAME = { bolt: '탄', slash: '베기', ward: '보호', chain: '연쇄', trap: '덫', pierce: '관통', field: '장판', ult: '궁극기' };
-export const TWIST_NAME = { inkfog: '먹물 안개', mirror: '거울 반전', sequence: '봉인 순서' };
-export const TWIST_DESC = {
-  inkfog: '먹물로 가려진 곳에서는 룬을 시작할 수 없어요',
-  mirror: '그린 룬이 좌우로 뒤집혀요',
-  sequence: '보이는 순서대로 룬을 그려야 보호막이 깨져요',
-};
+export const SHAPE_NAME = { tri: '세모', line: '가로선', circle: '동그라미', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
+/** One-character glyphs for chips and hints (the art icon is preferred where a canvas fits). */
+export const SHAPE_GLYPH = { tri: '△', line: '—', circle: '○', zig: 'Z', vee: 'V', arrow: '↑', spiral: '@', star: '☆' };
 export const QUALITY_NAME = { perfect: '완벽', good: '좋음', faint: '흐림', fail: '불발' };
+export const MOVE_NAME = { strike: '근접 공격', heavy: '강공격', missile: '마법탄', volley: '연속 마법탄', channel: '주문 준비', guard: '방어 자세', feint: '근접 공격', curse: '먹물 뿌리기' };
+/** Fallback outcome texts (DATA.strings.DUEL.OUTCOME wins when present). */
+export const OUTCOME_TEXT = {
+  hit: '적중', parry: '패링!', block: '막음', reflect: '반사!', perfectReflect: '완벽 반사!',
+  interrupt: '끊기!', perfectInterrupt: '완벽 끊기!', break: '관통!', burst: '연타!', curse: '저주',
+  ult: '궁극기!', wasted: '헛방', wrong: '틀린 룬',
+};
+export const TWIST_TEXT = {
+  smear: '먹물이 주문서를 가려요!',
+  mirror: '거울 세계! 룬이 좌우로 뒤집혀요',
+  sequence: '보이는 순서대로 룬을 그리세요',
+};
 
 /** Korean particle choice by final consonant: josa('불', '이/가') → '불이'. */
 export function josa(word, pair) {

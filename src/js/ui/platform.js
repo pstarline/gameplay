@@ -1,34 +1,35 @@
-// Platform glue: portrait block screen, fullscreen + orientation lock on first tap,
+// Platform glue: landscape block on phones, fullscreen + portrait lock on first tap,
 // Android back button / Esc → scene back, pause on visibilitychange.
+
+/** True when a touch phone is held sideways (desktop windows just show the portrait frame). */
+export function isPhoneLandscape(W, H, touch) {
+  return touch && W > H * 1.1 && H < 600;
+}
 
 export function installPlatform(app) {
   const body = document.body;
+  const touch = () => matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
 
-  // ── portrait on a phone → "가로로 돌려주세요" ──
+  // ── landscape on a phone → "세로로 돌려주세요" ──
   const checkOrientation = () => {
-    const vv = window.visualViewport;
-    const W = vv ? vv.width : innerWidth, H = vv ? vv.height : innerHeight;
-    const block = H > W && Math.min(W, H) < 700;
-    if (block !== body.classList.contains('portrait-block')) {
-      body.classList.toggle('portrait-block', block);
+    const block = isPhoneLandscape(innerWidth, innerHeight, touch());
+    if (block !== body.classList.contains('landscape-block')) {
+      body.classList.toggle('landscape-block', block);
       if (block) autoPause(app);
     }
   };
   app.view.onResize(checkOrientation);
   checkOrientation();
 
-  // ── first tap: fullscreen + landscape lock on touch devices ──
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  // ── first tap: fullscreen + portrait lock on touch devices ──
   const firstTap = () => {
     window.removeEventListener('pointerup', firstTap, true);
-    if (!coarse || /[?&]nofs\b/.test(location.search)) return;
+    if (!touch() || /[?&]nofs\b/.test(location.search)) return;
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (req && !document.fullscreenElement) {
-      Promise.resolve(req.call(el, { navigationUI: 'hide' }))
-        .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
-        .catch(() => {});
-    } else if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    const lock = () => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {});
+    if (req && !document.fullscreenElement) Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(lock).catch(() => {});
+    else lock();
   };
   window.addEventListener('pointerup', firstTap, true);
 
@@ -48,7 +49,7 @@ export function installPlatform(app) {
     }
   });
 
-  // ── tab hidden → stop the loop, mute, pause a run ──
+  // ── tab hidden → stop the loop, mute, pause a duel ──
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       autoPause(app);
@@ -62,7 +63,7 @@ export function installPlatform(app) {
   window.addEventListener('pagehide', () => app.save.flush());
 }
 
-/** Opens the pause menu if a run/practice is in progress. */
+/** Opens the pause menu if a duel is in progress. */
 export function autoPause(app) {
   const t = app.scenes.top;
   if (t && t.autoPause) t.autoPause();

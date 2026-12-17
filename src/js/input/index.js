@@ -130,12 +130,18 @@ export function createInput(canvas, opts = {}) {
     const pts = draw.pts;
     if (pts.length < 4 || pathLength(pts) < 12) { input.preview = null; return; }
     const P = mirror ? mirrorPoints(pts) : pts;
-    const res = recognize(P, SHAPES, { detail: true });
+    let res = recognize(P, SHAPES, { detail: true });
+    let ok = res.quality !== 'fail';
+    if (!res.shape) {
+      // unfinished closed rune (¾ circle, two sides of a triangle): guess as if the stroke were closed
+      const closed = recognize([...P, P[0]], SHAPES, { detail: true });
+      if (closed.shape && closed.score >= 0.15) { res = closed; ok = false; }
+    }
     input.previews++;
     const shape = res.shape || res.guess || null;
     if (!shape || res.score < 0.15) { input.preview = null; return; }
     input.preview = {
-      shape, score: res.score, ok: res.quality !== 'fail', quality: res.quality,
+      shape, score: res.score, ok, quality: res.quality,
       locked: !allowed.includes(shape), ghost: unmirror(ghostPath(P, res), P),
     };
   }
