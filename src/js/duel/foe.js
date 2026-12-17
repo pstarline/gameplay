@@ -122,6 +122,7 @@ function updateMissiles(G, dt) {
   const ms = G.state.missiles;
   for (let i = ms.length - 1; i >= 0; i--) {
     const m = ms[i];
+    if (!m) continue; // a kill clears the list mid-loop
     m.t += dt;
     m.z = m.t <= 0 ? 0 : Math.min(1, m.t / m.flight);
     if (m.t >= m.flight) {

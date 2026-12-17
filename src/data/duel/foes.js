@@ -23,15 +23,15 @@ const F = (id, name, floor, el, hp, moves, pattern, phases) => ({
 
 export const FOES_V2 = {
   // ── floor 1 · crypt (tell ≥ 0.9 s, single moves, intent icon shown) ──
-  grave_knight: F('grave_knight', '묘지 기사', 1, 'shadow', 230, [
-    strike('slash', '내려베기', 1.0, 12),
-    heavy('cleave', '대검 가르기', 1.4, 20),
-    missile('soulbolt', '영혼탄', 1.0, 10),
-    volley('soulrain', '영혼 세례', 1.1, 7, 2),
+  grave_knight: F('grave_knight', '묘지 기사', 1, 'shadow', 680, [
+    strike('slash', '내려베기', 1.0, 17),
+    heavy('cleave', '대검 가르기', 1.4, 28),
+    missile('soulbolt', '영혼탄', 1.0, 14),
+    volley('soulrain', '영혼 세례', 1.1, 10, 2),
     guard('shield', '방패 세우기', 0.9, 3),
-    channel('rite', '어둠의 의식', 0.9, 2.4, 26),
+    channel('rite', '어둠의 의식', 0.9, 2.4, 36),
     feint('fake', 'slash', '내려베기', 1.0),
-  ], { gap: [0.9, 1.6], recover: 0.7, weights: { slash: 3, cleave: 1.5, soulbolt: 2, soulrain: 1, shield: 1.2, rite: 1, fake: 0 } }),
+  ], { gap: [0.5, 1.1], recover: 0.5, weights: { slash: 3, cleave: 1.5, soulbolt: 2, soulrain: 1, shield: 1.2, rite: 1, fake: 0 } }),
   hex_skeleton: F('hex_skeleton', '저주 해골', 1, 'earth', 200, [
     strike('poke', '뼈 찌르기', 0.9, 10),
     missile('hex', '저주탄', 1.0, 10),

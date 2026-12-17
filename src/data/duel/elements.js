@@ -8,8 +8,8 @@ const R = (id, name, desc, params) => ({ id, name, desc, params });
 
 const RULES = {
   fire: R('heat', '열기',
-    '공격할 때마다 열기 +1, 열기 1당 피해 +6%. 열기가 6이 되면 과열해 체력 6을 잃고 0으로 돌아가요. 2초 쉬면 식어요.',
-    { perCast: 1, dmgPer: 0.06, max: 6, selfDmg: 6, decayDelay: 2, decayPerSec: 1.5 }),
+    '공격할 때마다 열기 +1, 열기 1당 피해 +5%. 열기가 8이 되면 과열해 체력 3을 잃고 0으로 돌아가요. 2초 쉬면 식어요.',
+    { perCast: 1, dmgPer: 0.05, max: 8, selfDmg: 3, decayDelay: 2, decayPerSec: 1.5 }),
   ice: R('crystal', '결정',
     '완벽 패리나 완벽 반사를 하면 적이 1.5초 얼어붙어요. 얼음 주문에 맞은 적은 느려져요.',
     { freeze: 1.5 }),
@@ -29,8 +29,8 @@ const RULES = {
     '패리와 반사로 광휘가 차올라요(최대 3). 가득 차면 다음 방패가 체력 15를 회복해요.',
     { max: 3, heal: 15 }),
   shadow: R('price', '대가',
-    '잉크가 모자라면 나머지를 체력으로 치러요(잉크 4당 체력 1). 공격이 맞으면 피해의 15%를 흡수해요.',
-    { inkPerHp: 4, lifesteal: 0.15 }),
+    '잉크가 모자라면 나머지를 체력으로 치러요(잉크 4당 체력 1). 공격이 맞으면 피해의 8%를 흡수해요.',
+    { inkPerHp: 4, lifesteal: 0.08 }),
   nature: R('growth', '성장',
     '공격이 맞으면 독이 쌓여요(최대 5중첩). 저주 피해는 시간이 지날수록 커져요.',
     { poisonDps: 0.8, poisonDur: 5, maxStacks: 5, curseGrow: 0.25 }),

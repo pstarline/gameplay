@@ -1,0 +1,179 @@
+// Duel bots (GDD §7): an `input`-compatible object for mode 'sim'. The engine calls bot.tick(dt, game)
+// before poll(), so the bot sees state, "draws" for a realistic time (focus slows the world while it
+// draws) and releases gestures. Models: draw time per shape, perception miss, reaction time, timing
+// error, wrong-rune rate, feint bite, quality spread, ink reserve, late-interrupt greed, beat timing.
+import { TIMING, ROLE_OF } from '../contract.js';
+import { makeRng } from './util.js';
+
+export const PROFILES = {
+  novice: { draw: 0.72, react: 0.45, miss: 0.25, timing: 0.16, wrong: 0.14, feintBite: 0.85,
+    quality: [0.15, 0.5, 0.25, 0.1], late: 0, reserve: 0, beat: 0.1, greed: 0.6, small: 0.2, echo: 0.1, advanced: 0.35 },
+  decent: { draw: 0.55, react: 0.3, miss: 0.1, timing: 0.085, wrong: 0.06, feintBite: 0.5,
+    quality: [0.3, 0.55, 0.12, 0.03], late: 0.3, reserve: 10, beat: 0.4, greed: 0.2, small: 0.5, echo: 0.6, advanced: 0.8 },
+  expert: { draw: 0.42, react: 0.2, miss: 0.03, timing: 0.05, wrong: 0.02, feintBite: 0.2,
+    quality: [0.55, 0.4, 0.04, 0.01], late: 0.7, reserve: 14, beat: 0.7, greed: 0.05, small: 0.8, echo: 0.7, advanced: 1 },
+};
+
+/** Relative drawing effort per shape. */
+const EFFORT = { line: 0.6, vee: 0.75, circle: 0.85, tri: 0.9, arrow: 0.95, zig: 1.0, spiral: 1.2, star: 1.3 };
+const AIM = 0.1;          // aimed ward/reflect age at impact (inside parry 0.25 / perfect 0.2)
+const SHAPE_OF = Object.fromEntries(Object.entries(ROLE_OF).map(([s, r]) => [r, s]));
+
+export function createBot(profile = 'decent', opts = {}) {
+  const P = typeof profile === 'object' ? profile : PROFILES[profile];
+  if (!P) throw new TypeError('createBot: unknown profile ' + profile);
+  const rng = makeRng(opts.seed ?? 7);
+  const queue = [];
+  let now = 0, plan = null, lead = null, greedy = false, roll = 0.5, lateRoll = 0.5, threatD = 0.5, seenIntent = null, seen = { ok: false, at: 0, feint: false }, lastGame = null;
+
+  const bot = {
+    drawing: false, stroke: null, preview: null, last: null, profile: P,
+    poll() { const q = queue.slice(); queue.length = 0; return q; },
+    setAllowed() {}, setMirror() {}, setBlocked() {}, setEnabled() {}, destroy() {},
+    tick(dt, game) {
+      now += dt; lastGame = game;
+      const st = game.state;
+      if (st.over) { bot.drawing = false; plan = null; return; }
+      if (st.pendingReward) { game.chooseReward(pickReward(st.pendingReward)); return; }
+      if (plan) { advancePlan(game, dt); return; }
+      decide(game);
+    },
+  };
+
+  function pickReward(list) {
+    const i = list.findIndex((c) => c.kind === 'rune');
+    return i >= 0 ? i : Math.floor(rng.next() * list.length);
+  }
+
+  function drawTime(shape) {
+    return Math.min(1.2, Math.max(0.3, P.draw * EFFORT[shape] * (1 + 0.15 * rng.gauss())));
+  }
+
+  /** Sim seconds that pass while drawing for d real seconds. */
+  function simDuring(st, d) {
+    const f = st.player.focus;
+    return f >= d ? d * TIMING.focusScale : f * TIMING.focusScale + (d - f);
+  }
+
+  function gesture(shape) {
+    const r = rng.next(), q = P.quality;
+    const small = rng.chance(P.small);
+    const size = small ? 50 + rng.next() * 18 : 80 + rng.next() * 50;
+    const base = { points: [], center: { x: 108, y: 314 }, size, duration: 0, mirrored: false };
+    if (r < q[0]) return { ...base, shape, quality: 'perfect', score: 0.95, reason: null };
+    if (r < q[0] + q[1]) return { ...base, shape, quality: 'good', score: 0.8, reason: null };
+    if (r < q[0] + q[1] + q[2]) return { ...base, shape, quality: 'faint', score: 0.6, reason: null };
+    return { ...base, shape: null, quality: null, score: 0.3, reason: '모양이 애매해요' };
+  }
+
+  function start(game, shape, opts2 = {}) {
+    const known = game.state.shapes;
+    let s = shape;
+    if (opts2.answer && rng.chance(P.wrong)) {
+      const others = known.filter((k) => k !== shape && k !== 'star');
+      s = others[Math.floor(rng.next() * others.length)] || shape;
+    }
+    const d = opts2.d && s === shape ? opts2.d : drawTime(s);
+    lead = null;
+    plan = { shape: s, d, t: 0, releaseLeft: opts2.releaseLeft ?? null, beat: !!opts2.beat };
+    bot.drawing = true;
+  }
+
+  function release(game) {
+    const g = gesture(plan.shape);
+    g.duration = plan.t;
+    queue.push({ type: 'cast', g });
+    bot.last = { g, t: now };
+    bot.drawing = false;
+    const wasAttack = plan.shape === 'tri';
+    roll = rng.next();
+    plan = null;
+    const R = game._G.rule;
+    if (wasAttack && R.echo !== undefined && rng.chance(P.echo)) {
+      const st = game.state, p = st.player;
+      if (!st.enemy.intent && !st.missiles.length && p.ink > 3 * game._G.spell('tri').ink + 5) queue.push({ type: 'tap', x: 108, y: 120 });
+    }
+  }
+
+  function advancePlan(game, dt) {
+    plan.t += dt;
+    if (plan.t < plan.d) return;
+    const st = game.state, R = game._G.rule;
+    if (plan.beat && R.onBeat && !R.onBeat() && !st.enemy.intent && plan.t < plan.d + 0.6) return; // hold for the beat
+    release(game);
+  }
+
+  function perceive(st) {
+    const it = st.enemy.intent;
+    if (it === seenIntent) return;
+    seenIntent = it;
+    if (!it) { seen = { ok: false, at: 0, feint: false }; return; }
+    roll = rng.next(); lateRoll = rng.next();
+    seen = { ok: !rng.chance(P.miss), at: now + P.react * (0.8 + 0.4 * rng.next()), feint: it.feint && !rng.chance(P.feintBite) };
+  }
+
+  function decide(game) {
+    const st = game.state, G = game._G, e = st.enemy, p = st.player, known = st.shapes;
+    if (!e || e.hp <= 0) return;
+    perceive(st);
+    const it = e.intent;
+    const canAct = now >= seen.at;
+    const spell = (s) => G.spell(s);
+    const afford = (s, reserve = 0) => known.includes(s) && p.ink >= spell(s).ink + reserve;
+
+    // ── threats needing a timed answer ──
+    const missileT = st.missiles.length ? Math.min(...st.missiles.map((m) => m.flight - m.t)) : Infinity;
+    let threat = null;
+    if (st.missiles.length) threat = { shape: 'vee', at: missileT };
+    if (it && seen.ok && canAct && !threat) {
+      const left = (it.dur - it.t) / Math.max(0.05, spd(e));
+      if ((it.kind === 'strike' || it.kind === 'heavy') && !seen.feint) threat = { shape: 'circle', at: left };
+      else if (it.kind === 'missile' || it.kind === 'volley') threat = { shape: 'vee', at: left + (G.ai.move && G.ai.move.flight || 0.7) };
+      else if (it.kind === 'channel' && e.channel != null && known.includes('line')) {
+        const remain = left; // until blast
+        const chDur = G.ai.move.channel || 2;
+        const wantLate = lateRoll < P.late ? 0.82 : 0.15;
+        const d = drawTime('line') * 1.05;
+        if (e.channel >= wantLate - simDuring(st, d) / chDur || remain < simDuring(st, d) + 0.25) { start(game, 'line', { answer: true }); return; }
+      } else if (it.kind === 'guard' && it.t >= it.tell * 0.6 && known.includes('arrow') && roll < P.advanced && afford('arrow')) {
+        start(game, 'arrow', { answer: true }); return;
+      }
+    }
+    if (threat && threat.shape === 'circle' && p.shield && p.shield.t > threat.at) threat = null;
+    if (threat && threat.shape === 'vee' && ((p.reflect && p.reflect.t > threat.at) || (p.shield && p.shield.t > threat.at))) threat = null;
+    if (threat) {
+      if (lead == null) { lead = AIM + P.timing * rng.gauss(); greedy = rng.chance(P.greed); threatD = drawTime(threat.shape); }
+      const d = threatD;
+      if (threat.at - lead <= simDuring(st, d) + 0.02) {
+        if (threat.shape === 'vee' && roll >= P.advanced && known.includes('circle')) threat.shape = 'circle';
+        start(game, threat.shape, { answer: true, d });
+        return;
+      }
+      // not yet: only attack if it fits before the answer is needed
+      if (!greedy && threat.at < simDuring(st, drawTime('tri') + drawTime(threat.shape)) + 0.35) return;
+    }
+
+    // ── openings ──
+    if (e.guard) return;
+    const reserve = threat ? 0 : P.reserve;
+    if (known.includes('star') && p.ink >= p.maxInk * 0.8 && (e.staggered > 0.6 || !it) && roll < P.advanced) { start(game, 'star'); return; }
+    if (e.staggered > 0.5 && afford('zig', reserve * 0.5) && roll < P.advanced) { start(game, 'zig'); return; }
+    const cursed = e.statuses.some((s) => s.id === 'curse' && s.t > 2);
+    if (!cursed && !it && afford('spiral', reserve + 20) && rng.chance(0.02 * P.advanced)) { start(game, 'spiral'); return; }
+    if (afford('tri', reserve)) start(game, 'tri', { beat: st.element === 'lightning' && !it && rng.chance(P.beat) });
+  }
+
+  function spd(e) {
+    let m = 1;
+    for (const s of e.statuses) {
+      if (s.id === 'freeze' || s.id === 'stun') return 0.05;
+      if (s.id === 'chill' || s.id === 'root') m *= 1 - s.power;
+    }
+    return m;
+  }
+
+  bot._debug = () => ({ plan, seen, now, lastGame: !!lastGame });
+  return bot;
+}
+
+export { SHAPE_OF };

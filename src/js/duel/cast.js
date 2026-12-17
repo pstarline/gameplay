@@ -97,7 +97,7 @@ export function handleCast(G, g, echoed = false) {
   const st = G.state, p = st.player;
   if (!g || !g.shape) return fizzle(G, g && g.reason);
   if (!st.shapes.includes(g.shape)) return fizzle(G, FIZ.notLearned);
-  if (p.recover > 0) return fizzle(G, FIZ.recover);
+  if (p.recover > 0 && !echoed) return fizzle(G, FIZ.recover);
   const spell = G.spell(g.shape);
   if (!spell) return fizzle(G, FIZ.generic);
   const q = g.quality || 'good';
@@ -144,6 +144,7 @@ export function updatePlayer(G, dt) {
   const bs = G.bolts;
   for (let i = bs.length - 1; i >= 0; i--) {
     const b = bs[i];
+    if (!b) continue; // a kill clears the list mid-loop
     b.t -= dt;
     if (b.t > 0) continue;
     bs.splice(i, 1);

@@ -17,7 +17,7 @@ const BASE = {
   break: { ink: 14, power: 10, params: { stagger: 1.0, vulnerable: 2.5, recover: 0.15 } },
   burst: { ink: 16, power: 6, params: { hits: 4, offMul: 0.5, recover: 0.2 } },
   curse: { ink: 16, power: 3, params: { dur: 6, weak: 0.2, delay: 0.4, recover: 0.2 } },
-  ult: { ink: 80, power: 55, params: { recover: 0.4 } },
+  ult: { ink: 80, power: 40, params: { recover: 0.4 } },
 };
 
 /** Element "how": status applied by damaging roles + per-role tweaks {pm: power×, ink: +n, params, status}. */
@@ -35,15 +35,16 @@ export const HOW = {
     attack: { pm: 1.3, ink: 2, params: { travel: 0.45 } }, ward: { pm: 1.5, params: { active: 1.08, cut: 0.95 } },
     break: { pm: 1.2 }, burst: { params: { hits: 3 }, pm: 1.3 } },
   lightning: { status: { id: 'shock', power: 0.3, dur: 3 },
-    interrupt: { params: { stagger: 1.7, perfectStagger: 2.7 } }, burst: { params: { hits: 5 }, pm: 0.85 } },
+    attack: { ink: -1 }, ward: { params: { cut: 0.8 } }, interrupt: { params: { stagger: 1.7, perfectStagger: 2.7 } }, burst: { params: { hits: 5 }, pm: 0.85 } },
   light: { status: { id: 'blind', power: 0.25, dur: 3 },
     reflect: { params: { perfect: 0.25 } }, ward: { params: { heal: 4 } }, attack: { pm: 0.95 } },
-  shadow: { status: { id: 'weak', power: 0.2, dur: 3 },
+  shadow: { status: { id: 'weak', power: 0.1, dur: 3 },
     attack: { ink: -2 }, curse: { pm: 1.3 }, ward: { params: { cut: 0.7 } } },
   nature: { status: { id: 'poison', power: 0.8, dur: 5 },
     curse: { pm: 1.15, params: { dur: 8 } }, interrupt: { status: { id: 'root', power: 0.3, dur: 2.5 } } },
   arcane: { status: { id: 'curse', power: 1.5, dur: 3 },
-    attack: { pm: 1.1, ink: 2 }, interrupt: { params: { perfectStagger: 2.8 } }, reflect: { pm: 1.1 } },
+    attack: { pm: 1.2, ink: -1 }, interrupt: { params: { perfectStagger: 2.8 } }, reflect: { pm: 1.1 },
+    ward: { params: { parry: 0.3, cut: 0.8 } } },
 };
 
 /** Roles that carry the element status (ward on parry, reflect on the returned missile). Curse has its own DoT. */
