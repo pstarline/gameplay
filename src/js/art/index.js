@@ -12,6 +12,7 @@ import { crypt_spider, mirror_librarian, star_eater, golem } from './bosses.js';
 import { createVfx } from './vfx.js';
 import { drawStatus } from './status.js';
 import { createIcons } from './icons.js';
+import { createFoes } from './foes.js';
 
 const ENEMY_DEFS = { ...CRYPT_ENEMIES, ...LIB, ...TOWER };
 
@@ -22,15 +23,15 @@ export async function loadArt() {
   const timings = {};
   let tm = now();
   const lap = (k) => { const n = now(); timings[k] = +(n - tm).toFixed(1); tm = n; };
-  const wiz = {};
-  for (const el of ELEMENT_LIST) { wiz[el] = buildWizard(el); bank.add('wizard.' + el, wiz[el]); }
+  // v1 top-down sprites are kept for the legacy screens but built lazily (the duel does not use them).
+  for (const el of ELEMENT_LIST) bank.addLazy('wizard.' + el, () => buildWizard(el));
   lap('wizards');
-  buildProps(bank, wiz.shadow);
+  buildProps(bank);
   lap('props');
   // floor-1 enemies are built now; later floors, bosses and the golem build lazily
   // (on first use, or in the background via warm()).
   for (const [id, def] of Object.entries(ENEMY_DEFS)) {
-    if (CRYPT_ENEMIES[id]) bank.add('enemy.' + id, buildEnemy(def)); else bank.addLazy('enemy.' + id, () => buildEnemy(def));
+    bank.addLazy('enemy.' + id, () => buildEnemy(def));
   }
   lap('enemies');
   for (const [id, def] of Object.entries({ crypt_spider, mirror_librarian, star_eater })) bank.addLazy('boss.' + id, () => buildEnemy(def));
@@ -42,16 +43,22 @@ export async function loadArt() {
   const vfx = createVfx(errors);
   const icons = createIcons(bank);
   lap('vfx+icons');
+  const foes = createFoes();
+  lap('foes');
   const buildMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
 
   const Art = {
     buildMs,
-    debug: { errors, timings },
+    debug: { errors, timings, foeErrors: foes.errors },
     drawSprite(ctx, id, anim, t, x, y, opts) {
       try { if (!bank.draw(ctx, id, anim, t, x, y, opts)) bank.draw(ctx, 'wizard.arcane', 'idle', t, x, y, opts); } catch (e) { errors.count++; errors.last = e; }
     },
     spriteSize: (id) => bank.size(id),
-    has: (id) => bank.has(id),
+    has: (id) => bank.has(id) || foes.has(id) || (String(id).startsWith('foe.') && foes.has(String(id).slice(4))),
+    // ── duel API (contract v2) ──
+    drawFoe(ctx, id, anim, t, cx, footY, opts) { foes.draw(ctx, id, anim, t, cx, footY, opts); },
+    foeSize: (id) => foes.size(id),
+    foeIds: () => foes.ids.slice(),
     animInfo: (id, anim) => bank.info(id, anim),
     /** Build every lazily-registered sprite now (tests, loading screens). */
     warmAll() { bank.warm(Infinity); },

@@ -179,8 +179,7 @@ export function buildProps(bank, shadowWizard) {
     idle: { frames: [plant(0, 0), plant(1, 0), plant(2, 0), plant(3, 0)], fps: 0.8, loop: false },
     attack: { frames: [plant(3, 0), plant(3, 1)], fps: 8 },
   } });
-  const dw = shadowWizard || buildWizard('shadow');
-  bank.add('decoy', { ax: dw.ax, ay: dw.ay, shadow: 6, w: 16, h: 22, anims: { idle: { frames: decoyFrames(dw, 'idle'), fps: 4 }, walk: { frames: decoyFrames(dw, 'walk'), fps: 12 }, die: { frames: decoyFrames(dw, 'hurt'), fps: 6, loop: false } } });
+  bank.addLazy('decoy', () => { const dw = shadowWizard || buildWizard('shadow'); return { ax: dw.ax, ay: dw.ay, shadow: 6, w: 16, h: 22, anims: { idle: { frames: decoyFrames(dw, 'idle'), fps: 4 }, walk: { frames: decoyFrames(dw, 'walk'), fps: 12 }, die: { frames: decoyFrames(dw, 'hurt'), fps: 6, loop: false } } }; });
   bank.add('door', { ax: 16, ay: 34, shadow: 0, w: 32, h: 34, anims: { idle: { frames: [door(false)] }, die: { frames: [door(true)] } } });
   bank.add('door.open', { ax: 16, ay: 34, shadow: 0, w: 32, h: 34, anims: { idle: { frames: [door(true)] } } });
   bank.add('torch', { ax: 5, ay: 20, shadow: 0, w: 10, h: 20, anims: { idle: { frames: four(torch), fps: 8 } } });
