@@ -148,6 +148,7 @@ export function duelScene(app, params) {
         ok: '모험 시작', cancel: '홈으로', lock: true, onCancel: () => app.go('title'),
         onOk: () => { // through the run setup, so the first run is offered 견습 모드 like from home
           app.go('title');
+          if (app.save.data.run) return; // a replayed tutorial must not overwrite the adventure in progress: home offers 이어하기 / 새 모험
           app.scenes.push('runSetup', { element, onStart: (asc, ez) => app.go('duel', { mode: 'run', element, ascension: asc, easy: ez }) });
         } });
     }, 1200);
