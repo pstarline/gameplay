@@ -98,7 +98,7 @@ test('ascension: levels stack and each modifier reaches the engine', () => {
   const g0 = createGame({ data: DATA, element: 'fire', mode: 'run', seed: 1 });
   const g5 = createGame({ data: DATA, element: 'fire', mode: 'run', seed: 1, ascension: 5 });
   assert.equal(g5.state.ascension, 5);
-  assert.ok(Math.abs(g5.state.enemy.maxHp - Math.round(g0.state.enemy.maxHp * 1.15)) <= 1, 'asc 1: foe HP +15%');
+  assert.ok(Math.abs(g5.state.enemy.maxHp - Math.round(g0.state.enemy.maxHp * (1 + DATA.ascension[1].mods.foeHp))) <= 1, 'asc 1: foe HP up');
   g0._G.startMove('slash'); g5._G.startMove('slash');
   assert.ok(Math.abs(g5.state.enemy.intent.tell - g0.state.enemy.intent.tell * 0.9) < 1e-9, 'asc 2: tells 10% faster');
   assert.ok(g5._G.mod('floorHeal') < 0 && g5._G.mod('healMul') < 0, 'asc 3: less healing');

@@ -8,9 +8,9 @@
  */
 export const ASCENSION = [
   { name: '기본', desc: '기본 난이도.', mods: {} },
-  { name: '승천 1 · 단단한 적', desc: '모든 적의 체력 +15%.', mods: { foeHp: 0.15 } },
+  { name: '승천 1 · 단단한 적', desc: '모든 적의 체력 +10%.', mods: { foeHp: 0.1 } },
   { name: '승천 2 · 빠른 예고', desc: '적의 예고 동작이 10% 빨라져요.', mods: { tell: 0.1 } },
-  { name: '승천 3 · 메마른 휴식', desc: '층 사이 회복 25% → 10%, 회복 보상 절반.', mods: { floorHeal: -0.15, healMul: -0.5 } },
+  { name: '승천 3 · 메마른 휴식', desc: '층 사이 회복 25% → 15%, 회복량 −30%.', mods: { floorHeal: -0.1, healMul: -0.3 } },
   { name: '승천 4 · 1층의 속임수', desc: '1층 적도 가짜 공격(속임수)을 써요.', mods: { feints: 1 } },
   { name: '승천 5 · 마른 잉크', desc: '잉크 회복 속도 −15%.', mods: { regen: -0.15 } },
 ];

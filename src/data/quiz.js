@@ -3,7 +3,7 @@
 // exactly 8 times in total (asserted by tests/data/validate.mjs). Playstyle cues per element:
 //   fire 몰아붙임 · ice 정밀/침착 · water 유연/지원 · wind 속도/자유 · earth 수비/준비 · lightning 박자/순발력
 //   light 보호/생존 · shadow 위험 감수 · nature 인내/성장 · arcane 꾀/변칙
-import { ELEMENTS } from '../js/legacy-contract.js';
+import { ELEMENTS } from '../js/contract.js';
 
 const a = (text, e1, e2, reason) => ({ text, el: [e1, e2], reason });
 
