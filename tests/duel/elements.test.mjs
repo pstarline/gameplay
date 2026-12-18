@@ -54,9 +54,9 @@ test('fire: attacks build heat that boosts damage; overheat burns the caster', (
 test('ice: a parry freezes the foe', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
-  stepIntentTo(game, inp, 0.85);
+  stepIntentTo(game, inp, 0.95); // slash tell 1.1 s → 0.15 s before impact
   cast(game, inp, 'circle');
-  step(game, inp, 0.2);
+  step(game, inp, 0.25);
   assert.ok(st.enemy.statuses.some((s) => s.id === 'freeze'));
 });
 

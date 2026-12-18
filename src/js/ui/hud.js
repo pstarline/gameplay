@@ -14,12 +14,12 @@ export const INTENT_Y = ARENA.y + 20; // intent icon centre (logical)
 /** What the player must answer now: the foe's intent, or (once launched) the nearest missile still in flight. */
 export function incoming(s) {
   const E = (s && s.enemy) || {};
-  if (E.intent) return E.intent;
+  if (E.intent) { const it = E.intent; return it.impact > it.dur ? { ...it, dur: it.impact } : it; }
   let best = null;
   for (const m of (s && s.missiles) || []) {
     if (!m || m.done || !m.flight) continue;
-    const left = m.flight - Math.max(0, m.t || 0);
-    if (!best || left < best.left) best = { kind: m.kind === 'volley' ? 'volley' : 'missile', dur: m.flight, t: m.flight - left, left };
+    const left = m.flight - (m.t || 0), dur = m.total || m.flight;
+    if (!best || left < best.left) best = { kind: m.kind === 'volley' ? 'volley' : 'missile', dur, t: dur - left, left };
   }
   return best;
 }
@@ -181,7 +181,7 @@ export function createHud(app, game, { element, onPause }) {
         const ring = ringPixels(cx, cy, 17);
         const n = Math.round(ring.length * frac);
         ctx.fillStyle = '#3a2d52'; for (const p of ring) ctx.fillRect(p.x, p.y, 1, 1);
-        ctx.fillStyle = left < 0.35 ? (Math.floor(t * 16) % 2 ? '#ff4a3a' : '#ffffff') : left < 0.7 ? '#ffb02a' : '#f4eee0';
+        ctx.fillStyle = left < TIMING.parryWindow ? (Math.floor(t * 16) % 2 ? '#ff4a3a' : '#ffffff') : left < 0.7 ? '#ffb02a' : '#f4eee0';
         for (let i = 0; i < n; i++) { const p = ring[i]; ctx.fillRect(p.x, p.y, 2, 2); }
         drawIntentIcon(ctx, it.kind, cx, cy, t, 2);
       }

@@ -6,17 +6,17 @@ import { TIMING, ROLE_OF } from '../contract.js';
 import { makeRng } from './util.js';
 
 export const PROFILES = {
-  novice: { draw: 0.72, react: 0.45, miss: 0.25, timing: 0.16, wrong: 0.14, feintBite: 0.85,
+  novice: { draw: 1.0, react: 0.6, miss: 0.25, timing: 0.16, wrong: 0.14, feintBite: 0.85,
     quality: [0.15, 0.5, 0.25, 0.1], late: 0, reserve: 0, beat: 0.1, greed: 0.6, small: 0.2, echo: 0.1, advanced: 0.35 },
-  decent: { draw: 0.55, react: 0.3, miss: 0.1, timing: 0.085, wrong: 0.06, feintBite: 0.5,
+  decent: { draw: 0.78, react: 0.42, miss: 0.1, timing: 0.085, wrong: 0.06, feintBite: 0.5,
     quality: [0.3, 0.55, 0.12, 0.03], late: 0.3, reserve: 10, beat: 0.4, greed: 0.2, small: 0.5, echo: 0.6, advanced: 0.8 },
-  expert: { draw: 0.42, react: 0.2, miss: 0.03, timing: 0.05, wrong: 0.02, feintBite: 0.2,
+  expert: { draw: 0.58, react: 0.28, miss: 0.03, timing: 0.05, wrong: 0.02, feintBite: 0.2,
     quality: [0.55, 0.4, 0.04, 0.01], late: 0.7, reserve: 14, beat: 0.7, greed: 0.05, small: 0.8, echo: 0.7, advanced: 1 },
 };
 
 /** Relative drawing effort per shape. */
 const EFFORT = { line: 0.6, vee: 0.75, circle: 0.85, tri: 0.9, arrow: 0.95, zig: 1.0, spiral: 1.2, star: 1.3 };
-const AIM = 0.1;          // aimed ward/reflect age at impact (inside parry 0.25 / perfect 0.2)
+const AIM = 0.15;         // aimed ward/reflect age at impact (inside parry 0.4 / perfect 0.35)
 const SHAPE_OF = Object.fromEntries(Object.entries(ROLE_OF).map(([s, r]) => [r, s]));
 
 export function createBot(profile = 'decent', opts = {}) {
@@ -46,7 +46,7 @@ export function createBot(profile = 'decent', opts = {}) {
   }
 
   function drawTime(shape) {
-    return Math.min(1.2, Math.max(0.3, P.draw * EFFORT[shape] * (1 + 0.15 * rng.gauss())));
+    return Math.min(1.6, Math.max(0.35, P.draw * EFFORT[shape] * (1 + 0.15 * rng.gauss())));
   }
 
   /** Sim seconds that pass while drawing for d real seconds. */

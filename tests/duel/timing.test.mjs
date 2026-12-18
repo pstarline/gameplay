@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import { TIMING } from '../../src/js/contract.js';
 import { duel, step, cast, record, stepIntentTo, resetCombo, DT } from './helpers.mjs';
 
-const SLASH_DMG = 17, BOLT_DMG = 14;
+const SLASH_DMG = 13, BOLT_DMG = 11, TELL = 1.1, FLIGHT = 0.7; // grave_knight slash / soulbolt (floor-1 tell ≥ 1.1 s)
 
 test('ward released 0.2 s before impact parries: no damage, stagger, counter damage', () => {
   const { game, G, inp, st } = duel('ice');
   const log = record(game, ['parry', 'hurt', 'stagger']);
   G.startMove('slash');
-  stepIntentTo(game, inp, 0.8);
+  stepIntentTo(game, inp, TELL - 0.2);
   const hp0 = st.enemy.hp;
   assert.equal(cast(game, inp, 'circle'), 'block');
   step(game, inp, 0.3);
@@ -24,13 +24,13 @@ test('ward released 0.2 s before impact parries: no damage, stagger, counter dam
   assert.equal(game.stats.parries, 1);
 });
 
-test('ward released 0.35 s before impact blocks (outside the 0.25 s parry window): damage cut, no stagger', () => {
+test('ward released 0.6 s before impact blocks (outside the parry window): damage cut, no stagger', () => {
   const { game, G, inp, st } = duel('ice');
   const log = record(game, ['parry', 'block', 'hurt']);
   G.startMove('slash');
-  stepIntentTo(game, inp, 0.65);
+  stepIntentTo(game, inp, TELL - 0.6);
   cast(game, inp, 'circle');
-  step(game, inp, 0.4);
+  step(game, inp, 0.7);
   assert.ok(!log.some((l) => l.ev === 'parry'));
   assert.ok(log.some((l) => l.ev === 'block'));
   const cut = G.spell('circle').params.cut;
@@ -39,61 +39,67 @@ test('ward released 0.35 s before impact blocks (outside the 0.25 s parry window
   assert.equal(st.lastCast.outcome, 'block');
 });
 
-test('parry window edge: 0.24 s parries, 0.27 s does not', () => {
-  for (const [lead, parry] of [[0.24, true], [0.27, false]]) {
-    const { game, G, inp } = duel('fire'); // fire ward: default 0.25 s parry window
+test('parry window edge: 0.38 s parries, 0.43 s does not (default 0.4 s window)', () => {
+  for (const [lead, parry] of [[0.38, true], [0.43, false]]) {
+    const { game, G, inp } = duel('fire');
     const log = record(game, ['parry']);
     G.startMove('slash');
-    stepIntentTo(game, inp, 1.0 - lead);
+    stepIntentTo(game, inp, TELL - lead);
     cast(game, inp, 'circle');
-    step(game, inp, 0.4);
+    step(game, inp, 0.6);
     assert.equal(log.length > 0, parry, `lead ${lead}`);
   }
 });
 
-test('ward released too early expires before the strike: full hit, outcome wasted', () => {
+test('a ward drawn early in the tell holds until the strike: blocked, then drops soon after', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
   stepIntentTo(game, inp, 0.05);
   cast(game, inp, 'circle');
   step(game, inp, 1.1);
-  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG) < 0.01);
-  assert.equal(st.lastCast.outcome, 'wasted');
+  const cut = G.spell('circle').params.cut;
+  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG * (1 - cut)) < 0.01);
+  assert.equal(st.lastCast.outcome, 'block');
+  step(game, inp, TIMING.holdAfterHit + 0.05);
+  assert.equal(st.player.shield, null, 'ward drops after the hit');
 });
 
 test('unanswered strike deals full damage', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
-  step(game, inp, 1.1);
+  step(game, inp, TELL + 0.1);
   assert.equal(st.player.maxHp - st.player.hp, SLASH_DMG);
 });
 
-/** Missile launches at tell end (1.0 s) and flies 0.7 s → arrives at 1.7 s. */
+/** Missile launches at tell end (1.1 s) and flies 0.7 s → arrives at 1.8 s; the intent reports impact = 1.8. */
 function missileAt(element, castAt, shape) {
   const ctx = duel(element);
   const { game, G, inp } = ctx;
   const log = record(game, ['reflect', 'block', 'hurt']);
   G.startMove('soulbolt');
+  assert.ok(Math.abs(ctx.st.enemy.intent.impact - (TELL + FLIGHT)) < 1e-9);
   let t = 0;
   while (t < castAt - 1e-9) { game.update(DT, inp); t += DT; }
   cast(game, inp, shape);
-  step(game, inp, 1.0);
+  step(game, inp, 2.0);
   return { ...ctx, log };
 }
 
-test('reflect within 0.2 s of release is perfect (×2), within 0.5 s normal, later misses', () => {
-  const perfect = missileAt('ice', 1.55, 'vee');
+test('reflect: ≤ 0.35 s before impact is perfect (×2); drawn early in the tell it still holds and reflects; > 1.6 s misses', () => {
+  const impact = TELL + FLIGHT;
+  const perfect = missileAt('ice', impact - 0.2, 'vee');
   assert.deepEqual(perfect.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [true]);
   assert.equal(perfect.st.player.hp, perfect.st.player.maxHp);
   assert.equal(perfect.game.stats.perfectReflects, 1);
-  const normal = missileAt('ice', 1.32, 'vee');
+  const normal = missileAt('ice', impact - 0.6, 'vee');
   assert.deepEqual(normal.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [false]);
-  // reflected damage: perfect is double the normal (same quality, no combo/status difference on first hit)
   const dPerfect = perfect.st.enemy.maxHp - perfect.st.enemy.hp, dNormal = normal.st.enemy.maxHp - normal.st.enemy.hp;
   assert.ok(Math.abs(dPerfect / dNormal - 2) < 0.05, `${dPerfect} vs ${dNormal}`);
-  const late = missileAt('ice', 1.1, 'vee');
-  assert.equal(late.log.filter((l) => l.ev === 'reflect').length, 0);
-  assert.equal(late.st.player.maxHp - late.st.player.hp, BOLT_DMG);
+  const early = missileAt('ice', impact - 1.4, 'vee'); // drawn during the orb charge
+  assert.deepEqual(early.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [false]);
+  const tooEarly = missileAt('ice', impact - 1.7, 'vee');
+  assert.equal(tooEarly.log.filter((l) => l.ev === 'reflect').length, 0);
+  assert.equal(tooEarly.st.player.maxHp - tooEarly.st.player.hp, BOLT_DMG);
 });
 
 test('a ward stops a missile but only cuts 60% of its damage', () => {
@@ -128,7 +134,7 @@ test('attack into a guard does 20%; guard break makes the foe vulnerable ×1.5 f
   const { game, G, inp, st } = duel('ice');
   const power = G.spell('tri').power;
   G.startMove('shield');
-  step(game, inp, 1.0);
+  step(game, inp, 1.2);
   assert.equal(st.enemy.guard, true);
   let hp = st.enemy.hp;
   assert.equal(cast(game, inp, 'tri'), 'wrong');

@@ -34,11 +34,11 @@ export const QUALITY_MUL = Object.freeze({ perfect: 1.3, good: 1.0, faint: 0.7 }
 
 /** Core duel timings (seconds) — engine defaults; data may override per spell/element. */
 export const TIMING = Object.freeze({
-  wardActive: 0.8, parryWindow: 0.25, parryStagger: 1.2,
-  reflectWindow: 0.5, perfectReflect: 0.2, wardMissileCut: 0.6,
+  wardActive: 1.6, parryWindow: 0.4, parryStagger: 1.2,   // ward/reflect hold until the next hit (max *Active/*Window)
+  reflectWindow: 1.6, perfectReflect: 0.35, wardMissileCut: 0.6, holdAfterHit: 0.45,
   lateInterrupt: 0.3, vulnerable: 2.5, vulnerableMul: 1.5,
   focusScale: 0.5, focusMax: 2.5, inkMax: 100, inkRegen: 12, ultInk: 80,
-  telegraphMin: Object.freeze({ 1: 0.9, 2: 0.75, 3: 0.65 }),
+  telegraphMin: Object.freeze({ 1: 1.1, 2: 0.85, 3: 0.7 }),
 });
 
 /** Enemy move kinds and the role that answers each (null = no answer; read it and don't panic). */
@@ -102,7 +102,7 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  *     player: { hp, maxHp, ink, maxInk, focus, maxFocus, shield:{t,parry}|null, reflect:{t}|null, combo,
  *               statuses:[{id,t,stacks}], rule:{name, value, max, label} },
  *     enemy:  { id, name, hp, maxHp, phase, phases, anim, statuses,
- *               intent: { kind (MOVE_KINDS), t, dur, icon, answer (role|null), feint:boolean (hidden from UI) } | null,
+ *               intent: { kind (MOVE_KINDS), t, dur, impact (s from start to the hit; missiles: dur + flight), icon, answer (role|null), feint:boolean (hidden from UI) } | null,
  *               guard: boolean, staggered: number (s left), vulnerable: number (s left), channel: 0..1 | null },
  *     floor, duel, duelsPerFloor, element, shapes (known), timeScale, paused, over: null|'death'|'victory',
  *     twist: null|'smear'|'mirror'|'sequence', smears: [rects inside PAD], sequence: [shapes]|null, sequenceIndex,

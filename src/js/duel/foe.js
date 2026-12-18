@@ -39,8 +39,9 @@ export function startMove(G, move) {
   let dur = tell;
   if (move.kind === 'channel') dur += move.channel || 2;
   if (move.kind === 'guard') dur += move.hold || DEFAULT_HOLD;
+  const flight = (shown === 'missile' || shown === 'volley') ? (real.flight || DEFAULT_FLIGHT) : 0;
   e.intent = {
-    kind: shown, t: 0, dur, tell, icon: shown, answer: MOVE_ANSWER[shown], feint: move.kind === 'feint',
+    kind: shown, t: 0, dur, tell, impact: dur + flight, icon: shown, answer: MOVE_ANSWER[shown], feint: move.kind === 'feint',
     name: move.name, moveId: move.id,
   };
   e.channel = move.kind === 'channel' ? 0 : null;
@@ -59,6 +60,7 @@ function launch(G, move) {
   for (let i = 0; i < n; i++) {
     G.state.missiles.push({
       kind: move.kind, dmg: move.dmg, t: -i * (move.gap || DEFAULT_GAP), flight: move.flight || DEFAULT_FLIGHT,
+      total: tellOf(G, move) + (move.flight || DEFAULT_FLIGHT) + i * (move.gap || DEFAULT_GAP),
       z: 0, el: G.foe.el, x: (G.rng.next() - 0.5) * 40, done: false,
     });
   }

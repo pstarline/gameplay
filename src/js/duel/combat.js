@@ -108,6 +108,7 @@ export function incomingMelee(G, move) {
   const dmg = enemyOut(G, move.dmg);
   if (sh) {
     sh.used = true;
+    sh.t = Math.min(sh.t, TIMING.holdAfterHit); // the ward drops shortly after the hit it met
     if (sh.age <= sh.parryWin) {
       setOutcome(sh.ref, 'parry');
       G.stats.parries++;
@@ -139,6 +140,7 @@ export function incomingMissile(G, m) {
   if (rf && rf.age <= rf.window) {
     const perfect = rf.age <= rf.perfect;
     rf.used = true;
+    rf.t = Math.min(rf.t, TIMING.holdAfterHit); // stays up just long enough for the rest of a volley
     setOutcome(rf.ref, perfect ? 'perfectReflect' : 'reflect');
     if (perfect) G.stats.perfectReflects++;
     G.stats.reflects++;

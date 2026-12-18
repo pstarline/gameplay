@@ -34,8 +34,8 @@ dedicated pad called **주문서** that shows the recognised shape immediately.
 | Shape | id | Role | Situation it answers |
 |---|---|---|---|
 | △ | tri | **공격** — bolt to the enemy | enemy is open (idle / recovering) |
-| ○ | circle | **방패** — ward in front of you, active 0.8 s | physical **strike** (lunge, slam, claw) |
-| V | vee | **반사** — reflect window 0.5 s | incoming **missile** (magic projectile) |
+| ○ | circle | **방패** — ward in front of you, held until the next hit (max 1.6 s) | physical **strike** (lunge, slam, claw) |
+| V | vee | **반사** — reflect stance held until the next missile (max 1.6 s) | incoming **missile** (magic projectile) |
 | — | line | **끊기** — interrupt | enemy **channel** (charging a big spell, bar fills) |
 | ↑ | arrow | **관통** — guard break | enemy **guard** stance / shield |
 | Z | zig | **연타** — multi-hit burst | enemy **staggered** (after parry / interrupt / break) |
@@ -45,9 +45,13 @@ Start: tri, circle, vee, line. Learned in the run: arrow (guaranteed as a floor-
 first guard-heavy enemy), zig, spiral; star from the floor-1 boss.
 
 **Timing = skill.** Cast time is the stroke's release.
-- Ward: blocks a strike landing while active (0.8 s). Impact within the first 0.25 s after release
-  = **패리** (no damage, enemy staggered 1.2 s, counter damage). Too early → expired → full hit.
-- Reflect: a missile arriving within 0.5 s after release is reflected; within 0.2 s = **완벽 반사** (×2).
+- Ward: once drawn it holds until the next strike lands (max 1.6 s), then drops 0.45 s after the hit,
+  so reading the tell and drawing early always blocks. Impact within 0.4 s of release = **패링** (no damage,
+  enemy staggered 1.2 s, counter damage). (M1 playtest: tight windows made heavies feel unfair.)
+- Reflect: once drawn it holds until the next missile arrives (max 1.6 s; whole volleys reflect); impact
+  within 0.35 s of release = **완벽 반사** (×2). The intent ring counts down to the missile's *impact*
+  (tell + flight), not its launch, so there is one timing to read. (M1 playtest: the second timing
+  after the cast ended felt awkward.)
   A ward also stops a missile but only reduces its damage by 60%.
 - Interrupt: works only while the enemy channels. Late interrupt (last 30% of the bar) = **완벽 끊기**
   (longer stagger) — risk/reward.
@@ -72,8 +76,8 @@ Balance target: every element's full-run clear rate within ±10 points of the me
 Each enemy is an authored move set + an AI that picks sequences with randomness:
 moves = strike, heavy strike (slower, more damage), missile (single / volley of 2–3), channel,
 guard (stance for 2–4 s), feint (fake strike), combo (strike→missile chains), curse (smears ink
-over part of the 주문서 for 3 s). Floor 1 tells ≥ 0.9 s and single moves; floor 2 adds chains and
-feints (≥ 0.75 s); floor 3 adds mixups and faster chains (≥ 0.65 s).
+over part of the 주문서 for 3 s). Floor 1 tells ≥ 1.1 s and single moves; floor 2 adds chains and
+feints (≥ 0.85 s); floor 3 adds mixups and faster chains (≥ 0.7 s).
 Readability aid on floor 1 only: an intent icon above the enemy (hidden from floor 2; accessibility
 setting "의도 아이콘 항상 표시").
 Roster: 3 floors × 3 duelists + 1 boss = 12 opponents (crypt / library / tower themes). Bosses have
@@ -88,7 +92,7 @@ Run length 12–18 min. Save: settings, quiz result, codex, records, checkpoint 
 
 ## 7. Difficulty targets (bot sims with novice / decent / expert skill profiles)
 decent: floor 1 70–85%, full run 25–45%; novice full run ≤ 15%; expert ≥ 60%; elements ±10 points.
-Bots must model: drawing time per rune (0.35–0.9 s by skill and shape), perception of tells (miss
+Bots must model: drawing time per rune (0.35–1.6 s by skill and shape; human-paced since the M1 playtest), perception of tells (miss
 rates), timing error, wrong-rune rate, feint bites, and the bosses' 주문서 handicaps.
 
 ## 8. Art & audio

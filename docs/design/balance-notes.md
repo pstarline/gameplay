@@ -64,3 +64,11 @@ opportunity), and the beat and echo were attempted while a telegraph was running
 - Read difficulty: `tell` (never below `TIMING.telegraphMin[floor]`; the engine clamps it).
 - Element spread: per-role tweaks in `HOW` (`src/data/duel/spells.js`) and the rule `params` in `src/data/duel/elements.js`.
 - Gate: `node tests/data/validate.mjs` checks schema and tell minimums; balance is checked by running `balance.mjs`.
+
+## M1.1 retune (after the first playtest)
+Feedback: drawing feels good; reacting to a missile still flying after the cast ended was awkward; heavy-attack
+timing was hard; overall too hard. Changes: ward/reflect hold until the next hit (max 1.6 s), parry 0.4 s,
+perfect reflect 0.35 s, intent ring counts to impact, floor tells ≥ 1.1 / 0.85 / 0.7 s, human-paced bots
+(draw 1.0 / 0.78 / 0.58, react 0.6 / 0.42 / 0.28), grave_knight hp 680 → 460, damage −20 %, gap 0.9–1.5 s.
+Human-paced bots on the old tuning: novice 1 %, decent 35 %, expert 100 % (matches the playtest).
+After: m1 vs grave_knight, 100 duels per cell — novice 47 %, decent 95 % (87–99 %), expert 100 %.
