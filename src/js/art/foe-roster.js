@@ -4,6 +4,7 @@ import { BOOK } from './foe-book.js';
 import { INKS } from './foe-ink.js';
 import { MIRROR } from './foe-mirror.js';
 import { STORM } from './foe-storm.js';
+import { VOID } from './foe-void.js';
 
 export const BESPOKE = {
   frost_duelist: FROST,
@@ -11,4 +12,5 @@ export const BESPOKE = {
   ink_sorcerer: INKS,
   mirror_librarian: MIRROR,
   storm_knight: STORM,
+  void_walker: VOID,
 };
