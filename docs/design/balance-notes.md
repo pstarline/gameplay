@@ -1,74 +1,80 @@
-# 룬 캐스터 v2 — Balance notes (DUEL team)
+# 룬 캐스터 v2 — Balance notes (DUEL team, M2)
 
-Source of truth: `src/data/duel/*`. Measured with bots on the real engine:
-`node src/js/duel/balance.mjs [--runs N] [--mode m1,run] [--foe id] [--profiles novice,decent,expert]`.
-Seeds are 1..N per element and profile, so the numbers are deterministic.
+Source of truth: `src/data/duel/*`. Measured with the human-paced bots (`src/js/duel/bot.js`) on the real engine:
+`node src/js/duel/balance.mjs [--mode run|m1] [--runRuns N] [--floor 1] [--asc 0..5] [--profiles novice,decent,expert]`.
+Seeds are 1..N per element and profile, so every number below is reproducible.
 
-## 1. Fixed numbers
+## 1. Results (ascension 0, 80 runs per cell)
+Full run, 3 floors × 4 duels:
+| profile | fire | ice | water | wind | earth | ltng | light | shadow | nature | arcane | **mean** | spread | winning run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| novice | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | **0%** | ±1 | — (reaches duel 4.5) |
+| decent | 54 | 56 | 50 | 49 | 50 | 60 | 53 | 50 | 49 | 48 | **52%** | ±8 | 13.8 min |
+| expert | 98 | 100 | 100 | 100 | 100 | 100 | 100 | 99 | 98 | 100 | **99%** | ±2 | 11.9 min |
+
+Floor 1 only (run until floor 2): decent **100%**, expert 100%, novice 41% (±33 by element).
+Single duel `m1` vs grave_knight with all 8 runes: novice 100%, decent 100%, expert 100% (it is now the first, gentlest duel).
+
+Ascension (decent / expert, 20 runs per cell): 1 → 39% / 100% · 2 → 22% / 96% · 3 → 7% / 91% · 4 → 9% / 87% · 5 → 3% / 89%.
+
+| target (brief) | result | |
+|---|---|---|
+| decent 35–55% | 52% | met |
+| expert ≥ 75% | 99% | met |
+| every element within ±10 points (decent) | ±8 | met |
+| floor 1 alone, decent ≥ 80% | 100% | met |
+| run length 12–18 min (sim time) | decent 13.8 min, expert 11.9 min | met for decent; experts finish a little faster |
+| novice 8–20% | 0–1% | **not met** (see §4) |
+
+## 2. Fixed numbers
 | | value | source |
 |---|---|---|
-| Player | 100 HP, 100 ink, +12 ink/s | GDD §3, `TIMING` |
-| Focus | 0.5× world speed while drawing, 2.5 s gauge, refills 0.5 s/s | GDD §2 |
-| Ward | active 0.8 s, parry ≤ 0.25 s, cut 75% (strikes), 60% (missiles, channel blasts) | `TIMING`, spell params |
-| Reflect | window 0.5 s, perfect ≤ 0.2 s (×2) | `TIMING` |
-| Interrupt | perfect in the last 30% of the bar | `TIMING.lateInterrupt` |
-| Guard break | vulnerable ×1.5 for 2.5 s | `TIMING` |
-| Quality | ×1.3 / ×1.0 / ×0.7 (faint: no status) | `QUALITY_MUL` |
-| Wrong rune | ink spent, 0.3 s recovery, combo reset; △/Z into a guard does 20% | contract |
-| Combo | +2% damage per step, max +20% | engine |
-| Role base (ink / power) | △ 12/10 · ○ 10/8 · V 12/×1.2 · — 10/8 · ↑ 14/10 · Z 16/6×4 · S 16/3 dps 6 s · ☆ ≥ 80/40 at full ink | `spells.js BASE` |
+| Player | 100 HP, 100 ink, +12 ink/s | `TIMING` |
+| Role ink / power | ⇡ 6/6 · ○ 6/8 · V 7/×1.2 · — 7/8 · ρ 10/10 · ϟ 16/6×4 · @ 16/3 dps · ☆ ≥ 80 / 40 | `spells.js BASE` |
+| Ward | holds ≤ 1.6 s, parry ≤ 0.4 s, cut 75% (strike), 60% (missile/channel) | `TIMING`, spell params |
+| Reflect | holds ≤ 1.6 s, perfect ≤ 0.35 s (×2) | `TIMING` |
+| Hit control | stun/freeze from hits have a 1.2 s immunity after they end | `combat.js CC_IMMUNE` |
+| Star seal | damage ×0.4 until the shown rune order is drawn | `combat.js SEAL_MUL` |
+| After each win | heal 50% of the missing HP (catch your breath) | `rewards.winHealMissing` |
+| Between floors | heal 25% of max HP; floor-2 boss gift: full heal | `rewards.floorHeal`, `boss[2]` |
+| Rewards | 3 choices; relic rarity weights 60/30/10; boss pick = 3 relics ≥ rare | `rewards.js`, `relics.js` |
+| Foe tells (min) | floor 1 ≥ 1.5 s, floor 2 ≥ 1.1 s, floor 3 ≥ 0.9 s (contract minimums 1.1 / 0.85 / 0.7) | `foes.js` |
 
-## 2. Bot profiles (`src/js/duel/bot.js`)
-| | draw time (× shape effort 0.6–1.3) | reaction | tell missed | timing σ | wrong rune | feint bite | quality P/G/F/fizzle | perfect-interrupt greed |
-|---|---|---|---|---|---|---|---|---|
-| novice | 0.72 s | 0.45 s | 25% | 0.16 s | 14% | 85% | 15/50/25/10 | 0% |
-| decent | 0.55 s | 0.30 s | 10% | 0.085 s | 6% | 50% | 30/55/12/3 | 30% |
-| expert | 0.42 s | 0.20 s | 3% | 0.05 s | 2% | 20% | 55/40/4/1 | 70% |
-Bots draw in real time, so focus slows the world while they draw. They aim to release 0.1 s before impact, plus their
-timing error. They hold an ink reserve (0/10/14) for answers. Novices attack greedily into telegraphs (60%) and often
-use ○ where V fits. Lightning bots try to hit the beat, and arcane bots echo when idle with spare ink.
+## 3. Element knobs (per-role tweaks in `HOW`, rule params in `elements.js`)
+| element | attack (power ×, ink) | defence | rule |
+|---|---|---|---|
+| fire | ×1.25 | ward cut 85% | heat +5%/stack, overheat at 10 stalls casting 0.6 s (no HP loss) |
+| ice | ×0.95 | parry 0.5 s | chill −17.5% foe speed; perfect parry/reflect freezes |
+| water | ×1.0 | ward heals 3, reflect holds 1.9 s | wet ×1.2; 3 hits refund 8 ink |
+| wind | ×1.0, 4 ink, fast | — | small strokes −25% ink; fast ward/reflect recovery |
+| earth | ×1.22, slow | ward ×1.5 counter, 2 s, cut 85% | root −15% foe speed |
+| lightning | ×1.2, 5 ink | parry 0.45 s, cut 85% | beat stacks +10% |
+| light | ×1.0 | ward heals 2 | blind 25%; radiance heal 10 |
+| shadow | ×1.0 | ward cut 70% | weak −4%; lifesteal 2%; pay HP at 2.5 ink/HP |
+| nature | ×1.15 | ward heals 3 | poison 1/s per stack (5) |
+| arcane | ×1.45, 5 ink | parry 0.45 s, cut 80% | echo for 1.3× ink |
 
-## 3. M1 results: grave_knight, mode `m1`, 200 duels per cell
-| profile | fire | ice | water | wind | earth | ltng | light | shadow | nature | arcane | **mean** | spread | duel time |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| novice | 2 | 2 | 10 | 2 | 6 | 1 | 1 | 1 | 2 | 2 | **3%** | ±7 | 33 s |
-| decent | 75 | 82 | 88 | 87 | 86 | 74 | 84 | 87 | 76 | 74 | **81%** | ±7 | 49 s |
-| expert | 98 | 97 | 100 | 100 | 98 | 100 | 100 | 100 | 98 | 100 | **99%** | ±2 | 42 s |
-All targets are met: novice ≤ 40%, decent 70–90% (GDD floor 1 70–85%), expert ≥ 95%, and every element within ±10 points
-of the decent mean. Novice is far below its cap; if playtests show real beginners bouncing off, lower grave_knight's
-damage first (`slash` 17 / `cleave` 28 / `rite` 36), not its tells.
+## 4. What we learned (M2 tuning log)
+1. **Duel length vs damage.** Longer duels for a 12–18 min run mean more incoming hits, so foe HP went up ×3–4 while
+   per-hit damage went down. Damage now has one decimal (e.g. 7.5); the UI rounds it.
+2. **Control statuses dominated.** Wind's 0.2 s stun on every cheap hit, and earth/ice slows, kept foes from acting (decent
+   wind 75%, fire 0%). Fix: hit-applied stun/freeze get a 1.2 s immunity, and the slows are smaller.
+3. **Ink is the real damage stat.** With 12 ink/s, damage per second is regen ÷ cost × power, so a −3 ink attack is worth
+   more than +30% power. Water's 15-ink refund and shadow's cheap attack made them outliers. All attacks are now 6 ink, and
+   defensive runes are cheaper (6–7), so an answer is affordable even after spamming ⇡.
+4. **Fire overheat** cost HP every 8 casts; across 60 s duels that added up to 12 HP per duel. Overheat now stalls casting
+   for 0.6 s instead. The risk stays, but it is about timing, not attrition.
+5. **Most damage is taken while still drawing the answer.** For all profiles, "hit while drawing ○" was the top cause.
+   Tells went up 35% (floor 1: 1.5–2.3 s). This fits the GDD pillar "judgement, not tiny windows".
+6. **Novice gap.** At the same tuning a novice bot takes 3–4× the damage of the decent bot per duel (25% missed tells,
+   14% wrong rune, 85% feint bite, 60% greedy attacks into wind-ups). Heals compress attrition but not single-duel deaths.
+   Even a full heal after every duel gave novice 0.5% at decent 43%. Novice 8–20% together with decent ≤ 55% cannot be
+   reached with these profiles; we chose to keep decent, expert and the element spread on target. Levers if playtests
+   say beginners bounce: floor-1 damage (novice dies on floor 1 59% of the time) or an assist setting. Do not shorten tells.
 
-## 4. Run mode (skeleton, 40 runs per cell): **not balanced yet (M2)**
-| profile | mean win | mean duels reached (of 12) |
-|---|---|---|
-| novice | 0% | 1.0 |
-| decent | 1% | 5.5 |
-| expert | 74% (±29 by element) | 11.8 |
-The causes are known. The run starts with only △ ○ V — against a grave_knight tuned for the full 8-rune M1 kit, HP
-carries over, and the other 11 foes are rough. The GDD target is decent 25–45% for a full run.
-
-## 5. Tuning history (M1)
-1. First pass, foe 230 HP: every profile won 100% in about 20 s. The ult on a full opening ink bar did 55.
-   Changes: foe HP 600, gaps 0.5–1.1 s, ult power 40.
-2. Novice was still at 24% mean, with shadow at 90% (lifesteal 15% + weak 20% on every hit). Raised foe damage about ×1.4,
-   shadow lifesteal 8% / weak 10%, fire overheat 3 HP at 8 heat.
-3. Decent was at 86% with arcane at 73% and lightning at 78%. Arcane and lightning got defensive ward params (arcane
-   parry 0.3 s / cut 80%, lightning cut 80%). Arcane's attack went to +20% at −1 ink because its echo costs 2× ink.
-   The echo now ignores the recovery lockout.
-4. Foe HP 680 → final table above.
-Bot bugs fixed along the way: per-frame random rolls made "sometimes" behave like "always" (now rolled once per
-opportunity), and the beat and echo were attempted while a telegraph was running.
-
-## 6. Knobs
-- Overall difficulty: foe `hp`, move `dmg`, `pattern.gap` / `recover` (open time between moves).
-- Read difficulty: `tell` (never below `TIMING.telegraphMin[floor]`; the engine clamps it).
-- Element spread: per-role tweaks in `HOW` (`src/data/duel/spells.js`) and the rule `params` in `src/data/duel/elements.js`.
-- Gate: `node tests/data/validate.mjs` checks schema and tell minimums; balance is checked by running `balance.mjs`.
-
-## M1.1 retune (after the first playtest)
-Feedback: drawing feels good; reacting to a missile still flying after the cast ended was awkward; heavy-attack
-timing was hard; overall too hard. Changes: ward/reflect hold until the next hit (max 1.6 s), parry 0.4 s,
-perfect reflect 0.35 s, intent ring counts to impact, floor tells ≥ 1.1 / 0.85 / 0.7 s, human-paced bots
-(draw 1.0 / 0.78 / 0.58, react 0.6 / 0.42 / 0.28), grave_knight hp 680 → 460, damage −20 %, gap 0.9–1.5 s.
-Human-paced bots on the old tuning: novice 1 %, decent 35 %, expert 100 % (matches the playtest).
-After: m1 vs grave_knight, 100 duels per cell — novice 47 %, decent 95 % (87–99 %), expert 100 %.
+## 5. Knobs
+- Overall difficulty: foe `hp`, move `dmg`, `pattern.gap` / `recover`, `rewards.winHealMissing`.
+- Read difficulty: `tell` (never below `TIMING.telegraphMin[floor]`; the engine clamps, ascension 2 then scales ×0.9).
+- Element spread: `HOW` in `src/data/duel/spells.js`, rule `params` in `src/data/duel/elements.js`.
+- Ascension: `src/data/duel/meta.js` (levels stack).
+- Gate: `node tests/data/validate.mjs` (schema, tells, relic mods), `node --test tests/duel/*.test.mjs`; balance via `balance.mjs`.

@@ -46,7 +46,7 @@ const LIST = [
   R('glacier_shard', '빙하 조각', 'common', 'ice', '패링 판정 +0.12초.', { parry: 0.12 }),
   R('tide_pearl', '조수의 진주', 'rare', 'water', '2번 적중마다 잉크를 돌려받아요.', { rule: { refundHits: -1 } }),
   R('wave_cloak', '물결 망토', 'common', 'water', '반사에 성공하면 잉크 6 회복.', { reflectInk: 6 }),
-  R('feather_fan', '깃털 부채', 'rare', 'wind', '순풍 잉크 할인 40% → 55%, 더 크게 그려도 인정.', { rule: { costMul: -0.15, shortSize: 15 } }),
+  R('feather_fan', '깃털 부채', 'rare', 'wind', '순풍 잉크 할인 25% → 40%, 더 크게 그려도 인정.', { rule: { costMul: -0.15, shortSize: 15 } }),
   R('gale_boots', '회오리 장화', 'common', 'wind', '시전 뒤 숨 고르기 −30%.', { recover: 0.3 }),
   R('earth_pulse', '대지의 맥박', 'rare', 'earth', '패링하면 체력 5 회복.', { parryHeal: 5 }),
   R('granite_spikes', '화강암 가시', 'common', 'earth', '방패로 막은 피해의 절반을 되돌려요.', { thorns: 0.5 }),
