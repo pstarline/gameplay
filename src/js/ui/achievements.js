@@ -18,14 +18,14 @@ export function evaluateAchievements(app, lastStats = null) {
 
 /** Shows unlock toasts one after another. */
 export function showUnlocks(app, list) {
-  list.slice(0, 6).forEach((a, i) => setTimeout(() => {
+  list.slice(0, 4).forEach((a, i) => setTimeout(() => {
     const box = document.getElementById('toasts'); if (!box) return;
     const t = h('div.toast.frame.achv-toast', app.icon('achv', a.id, 16, 'icon achv-toast-ic'),
       h('div', h('div.small.gold', '업적 달성!'), h('b', a.name)));
     box.appendChild(t);
     try { app.audio.play('learn'); } catch { /* ignore */ }
     app.juice && app.juice.buzz('achv');
-    setTimeout(() => t.remove(), 2600);
-    while (box.children.length > 3) box.firstChild.remove();
-  }, i * 900));
+    setTimeout(() => t.remove(), 2400);
+    while (box.children.length > 2) box.firstChild.remove();
+  }, 600 + i * 1500));
 }

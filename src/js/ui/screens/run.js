@@ -35,7 +35,7 @@ export function introScene(app, { foe, run, mode, onGo }) {
 
 /** Reward choice: 3 cards (rarity frames). Tap to inspect, 가져가기 to confirm. {choices, element, onPick(i)} */
 export function rewardScene(app, { choices, element, title = '보상을 고르세요', onPick }) {
-  let sel = choices.length === 1 ? 0 : -1;
+  let sel = -1;
   let done = false;
   const detail = h('div.rw-detail.frame.dark');
   const take = btn('가져가기', () => confirm(), { kind: 'primary', cls: 'b-take' });
@@ -71,7 +71,7 @@ export function rewardScene(app, { choices, element, title = '보상을 고르�
       h('div.rw-list', cards),
       detail,
       take));
-  if (sel === 0) setTimeout(() => select(0), 0);
+  if (choices.length === 1) select(0);
   return { el, overlay: true, back() { return true; } };
 }
 
