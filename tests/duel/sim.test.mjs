@@ -125,7 +125,7 @@ test('render: never crashes with no art, partial art or throwing art', () => {
   const calls = [];
   const good = {
     drawArena: (...a) => calls.push(['arena', a[1]]),
-    drawFoe: (...a) => calls.push(['foe', a[1], a[2]]),
+    drawFoe: (...a) => calls.push(['foe', a[1], a[2], a[3], a[6]]),
     drawHands: (...a) => calls.push(['hands', a[1], a[2]]),
     has: () => true,
     vfx: () => ({ draw() {} }),
@@ -136,12 +136,16 @@ test('render: never crashes with no art, partial art or throwing art', () => {
     const game = createGame({ data: DATA, element: 'lightning', mode: 'sim', seed: 2, art });
     const bot = createBot('decent', { seed: 1 });
     const ctx = stubCtx();
-    for (let i = 0; i < 900 && !game.state.over; i++) { game.update(1 / 30, bot); game.render(ctx); }
+    for (let i = 0, post = 0; i < 3000 && post < 60; i++) { if (game.state.over) post++; game.update(1 / 30, bot); game.render(ctx); }
     assert.ok(Object.keys(ctx.counts).length > 0);
   }
   assert.ok(calls.some((c) => c[0] === 'arena' && c[1] === 'crypt'));
   assert.ok(calls.some((c) => c[0] === 'foe' && c[1] === 'grave_knight' && c[2].startsWith('tell.')));
   assert.ok(calls.some((c) => c[0] === 'hands' && c[1] === 'lightning'));
+  const foeCalls = calls.filter((c) => c[0] === 'foe');
+  assert.ok(foeCalls.every((c) => c[3] >= 0 && c[3] < 60 && c[4].phase >= 1), 'anim-local t and opts.phase');
+  assert.ok(foeCalls.some((c) => c[2].startsWith('tell.') && c[4].p > 0), 'tell progress opts.p');
+  assert.ok(foeCalls.some((c) => c[2] === 'die' && c[3] > 0.5) || foeCalls.every((c) => c[2] !== 'die'), 'die anim keeps advancing after the duel ends');
 });
 
 test('bad options are rejected at the boundary', () => {

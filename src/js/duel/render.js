@@ -170,8 +170,15 @@ export function renderArena(G, ctx) {
   }
   if (!tryArt(G, 'drawArena', [ctx, THEMES[st.floor] || 'crypt', t, ARENA])) backdrop(ctx, st.floor);
   if (e) {
-    const opts = { flash: e.anim === 'hurt', tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0 };
-    if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, t, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
+    // art wants t = seconds since the current anim began (die / phase / tell progress), on a real-time clock
+    if (e.anim !== G.animName || e.id !== G.animFoe) { G.animName = e.anim; G.animFoe = e.id; G.animStart = G.clock; }
+    const at = G.clock - G.animStart;
+    const it = e.intent;
+    const opts = {
+      flash: e.anim === 'hurt', tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0,
+      phase: e.phase, p: it ? Math.min(1, it.t / Math.max(0.01, it.tell)) : undefined,
+    };
+    if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, at, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
     telegraph(G, ctx, e, t);
   }
   missiles(G, ctx, t);

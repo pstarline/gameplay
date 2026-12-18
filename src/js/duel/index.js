@@ -93,7 +93,7 @@ export function createGame(opts = {}) {
     relics: cp && Array.isArray(cp.relics) ? cp.relics.filter((id) => data.relics && data.relics[id]) : [],
     ascension, revives: cp ? cp.revives || 0 : 0,
     bolts: [], fx: [], vis: [], stats: newStats(), hands: { anim: 'idle', t: 0 }, foeHpMul: opts.foeHpMul || 1,
-    started: false, artOff: {}, duelHit: false, duelHurt: false,
+    started: false, artOff: {}, duelHit: false, duelHurt: false, clock: 0, animName: null, animFoe: null, animStart: 0,
   };
   if (cp && cp.stats) for (const k in cp.stats) if (k !== 'accuracy' && k in G.stats) G.stats[k] = cp.stats[k];
   if (cp && cp.history && state.run) state.run.history = cp.history.slice();
@@ -230,6 +230,7 @@ export function createGame(opts = {}) {
 
   function update(dt, input) {
     dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.05) : 0;
+    G.clock += dt; // real-time clock for render anims; keeps running while paused and after the duel
     if (input && typeof input.tick === 'function') input.tick(dt, game);
     const evs = input && typeof input.poll === 'function' ? (input.poll() || []) : [];
     for (const ev of evs) if (ev && ev.type === 'pause') game.pause(!state.paused);

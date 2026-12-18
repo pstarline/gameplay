@@ -154,7 +154,7 @@ function checkPhase(G) {
   G.kick(0.8, 0.15, 0.7, '#ffffff');
   if (st.twist === 'sequence') G.newSequence();
   G.emit('bossPhase', e.phase, st.twist);
-  e.anim = 'phase'; G.ai.animT = 0.8;
+  e.anim = 'phase'; G.ai.animT = 0.95;
 }
 
 export function updateFoe(G, dt) {
