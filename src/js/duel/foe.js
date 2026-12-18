@@ -3,12 +3,13 @@
 import { TIMING, MOVE_ANSWER, PAD } from '../contract.js';
 import { tickStatuses, speedMul, missChance } from './statuses.js';
 import { damageEnemy, incomingMelee, incomingMissile, incomingBlast, pushFx } from './combat.js';
+import { foeWeights } from './mods.js';
 
 const DEFAULT_FLIGHT = 0.7, DEFAULT_GAP = 0.3, DEFAULT_HOLD = 3;
 
 export function initFoe(G, def) {
   const st = G.state;
-  const hp = Math.round(def.hp * (G.foeHpMul || 1));
+  const hp = Math.round(def.hp * (G.foeHpMul || 1) * (1 + G.mod('foeHp')));
   st.enemy = {
     id: def.id, name: def.name, hp, maxHp: hp, phase: 1, phases: 1 + ((def.phases && def.phases.length) || 0),
     anim: 'idle', statuses: [], intent: null, guard: false, staggered: 0, vulnerable: 0, channel: null,
@@ -19,13 +20,14 @@ export function initFoe(G, def) {
   G.foe = def;
   G.ai = {
     phase: 'idle', timer: 1.2, move: null, chainNext: null, animT: 0, smearT: 0, seqT: 0,
-    weights: { ...def.pattern.weights }, moves: Object.fromEntries(def.moves.map((m) => [m.id, m])),
+    weights: foeWeights(G, def, def.pattern.weights),
+    gap: def.pattern.gap, recover: def.pattern.recover, chain: def.pattern.chain ?? 0.6, moves: Object.fromEntries(def.moves.map((m) => [m.id, m])),
   };
 }
 
 function tellOf(G, move) {
   const min = TIMING.telegraphMin[G.state.floor] ?? TIMING.telegraphMin[3];
-  return Math.max(move.tell, min);
+  return Math.max(move.tell, min) * Math.max(0.5, 1 - G.mod('tell'));
 }
 
 /** Start a move now (also used by tests through Game._G.startMove). */
@@ -42,7 +44,7 @@ export function startMove(G, move) {
   const flight = (shown === 'missile' || shown === 'volley') ? (real.flight || DEFAULT_FLIGHT) : 0;
   e.intent = {
     kind: shown, t: 0, dur, tell, impact: dur + flight, icon: shown, answer: MOVE_ANSWER[shown], feint: move.kind === 'feint',
-    name: move.name, moveId: move.id,
+    name: move.name, moveId: move.id, sig: !!(move.sig || (real.sig && move.kind === 'feint')),
   };
   e.channel = move.kind === 'channel' ? 0 : null;
   e.anim = shown === 'guard' ? 'guard' : 'tell.' + shown;
@@ -51,6 +53,7 @@ export function startMove(G, move) {
 }
 
 function pickMove(G) {
+  if (G.tutorial) { const m = G.tutorial.pick(); if (m !== undefined) return m; }
   const id = G.rng.weighted(G.ai.weights);
   return (id && G.ai.moves[id]) || G.foe.moves[0];
 }
@@ -84,7 +87,7 @@ function missed(G) {
 
 function resolve(G, move) {
   const st = G.state, e = st.enemy, ai = G.ai, p = st.player;
-  let rec = G.foe.pattern.recover;
+  let rec = ai.recover;
   switch (move.kind) {
     case 'strike': case 'heavy':
       if (!missed(G)) incomingMelee(G, move);
@@ -95,7 +98,8 @@ function resolve(G, move) {
         p.shield.used = true;
         if (p.shield.ref) p.shield.ref.outcome = 'wasted';
         p.shield = null;
-      }
+        if (G.mod('feintInk')) G.addInk(G.mod('feintInk'));
+      } else G.stats.feintReads = (G.stats.feintReads || 0) + 1;
       G.emit('feint'); G.stats.feints++;
       pushFx(G, 'label', '속임수!', '#f9a', 0, -10);
       rec = 0.5;
@@ -114,7 +118,7 @@ function resolve(G, move) {
   e.intent = null; e.channel = null; e.guard = false;
   if (st.over) return;
   ai.phase = 'recover'; ai.timer = rec; ai.move = null;
-  if (st.floor >= 2 && move.chain && move.chain.length && G.rng.chance(0.6)) {
+  if (st.floor >= 2 && move.chain && move.chain.length && G.rng.chance(ai.chain)) {
     ai.chainNext = ai.moves[G.rng.pick(move.chain)] || null;
     if (ai.chainNext) ai.timer = 0.25;
   }
@@ -140,11 +144,17 @@ function checkPhase(G) {
   const next = def.phases[e.phase - 1];
   if (!next || e.hp / e.maxHp > next.hpBelow) return;
   e.phase++;
-  G.ai.weights = { ...next.weights };
+  const ai = G.ai;
+  ai.weights = foeWeights(G, def, next.weights);
+  if (next.gap) ai.gap = next.gap;
+  if (next.recover != null) ai.recover = next.recover;
+  if (next.chain != null) ai.chain = next.chain;
   st.twist = next.twist || null;
+  st.phaseLine = next.line || null;
+  G.kick(0.8, 0.15, 0.7, '#ffffff');
   if (st.twist === 'sequence') G.newSequence();
   G.emit('bossPhase', e.phase, st.twist);
-  e.anim = 'phase'; G.ai.animT = 0.8;
+  e.anim = 'phase'; G.ai.animT = 0.95;
 }
 
 export function updateFoe(G, dt) {
@@ -168,8 +178,8 @@ export function updateFoe(G, dt) {
     ai.timer -= k;
     if (ai.timer <= 0) {
       if (ai.phase === 'recover' && ai.chainNext) startMove(G, ai.chainNext);
-      else if (ai.phase === 'recover') { ai.phase = 'idle'; const g = G.foe.pattern.gap; ai.timer = G.rng.range(g[0], g[1]); }
-      else startMove(G, pickMove(G));
+      else if (ai.phase === 'recover') { ai.phase = 'idle'; const g = ai.gap; ai.timer = G.rng.range(g[0], g[1]); }
+      else { const m = pickMove(G); if (m) startMove(G, m); else ai.timer = 0.5; }
     }
     return;
   }

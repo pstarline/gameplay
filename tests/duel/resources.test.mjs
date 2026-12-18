@@ -11,6 +11,7 @@ test('a cast spends the spell ink; ink regenerates 12/s up to max', () => {
   const cost = G.spell('flick').ink;
   cast(game, inp, 'flick');
   assert.ok(near(st.player.ink, TIMING.inkMax - cost + TIMING.inkRegen * DT), `ink ${st.player.ink}`);
+  st.player.ink = 50;
   const before = st.player.ink;
   step(game, inp, 0.5);
   assert.ok(near(st.player.ink, before + TIMING.inkRegen * 0.5, 0.1));
@@ -122,7 +123,8 @@ test('feint: a ward raised against it is wasted (ink lost) and feint fires', () 
   G.startMove('fake');
   assert.equal(st.enemy.intent.kind, 'strike');
   assert.equal(st.enemy.intent.feint, true);
-  step(game, inp, 0.8);
+  const tell = st.enemy.intent.tell;
+  step(game, inp, tell - 0.3);
   cast(game, inp, 'circle', 'good', gesture('circle'));
   step(game, inp, 0.4);
   assert.ok(log.some((l) => l.ev === 'feint'));

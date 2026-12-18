@@ -8,7 +8,7 @@ const FOOT_Y = ARENA.y + 164; // keeps a 125 px foe clear of the UI intent icon 
 const CAM_Y = ARENA.y + ARENA.h - 14;
 const STAFF = { x: CX + 46, y: ARENA.y + ARENA.h - 30 };
 const FOE_HANDS_Y = FOOT_Y - 70;
-const GLYPH = { strike: '○', heavy: '○', missile: 'V', volley: 'V', channel: '—', guard: '↑', curse: '!', feint: '○' };
+const GLYPH = { strike: '○', heavy: '○', missile: 'V', volley: 'V', channel: '—', guard: 'ρ', curse: '!', feint: '○' };
 const KIND_COLOR = { strike: '#ff6a4a', heavy: '#ff2a2a', missile: '#6ab8ff', volley: '#6ab8ff', channel: '#c07aff', guard: '#e8d27a', curse: '#3a3a5a' };
 const FOE_COLOR = { fire: '#a8432a', ice: '#5a8eb0', water: '#2e5ea8', wind: '#5aa08a', earth: '#7a5a3a', lightning: '#a8902a', light: '#c8b88a', shadow: '#4a3a6a', nature: '#3a7a3a', arcane: '#8a3a8a' };
 
@@ -170,8 +170,15 @@ export function renderArena(G, ctx) {
   }
   if (!tryArt(G, 'drawArena', [ctx, THEMES[st.floor] || 'crypt', t, ARENA])) backdrop(ctx, st.floor);
   if (e) {
-    const opts = { flash: e.anim === 'hurt', tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0 };
-    if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, t, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
+    // art wants t = seconds since the current anim began (die / phase / tell progress), on a real-time clock
+    if (e.anim !== G.animName || e.id !== G.animFoe) { G.animName = e.anim; G.animFoe = e.id; G.animStart = G.clock; }
+    const at = G.clock - G.animStart;
+    const it = e.intent;
+    const opts = {
+      flash: e.anim === 'hurt', tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0,
+      phase: e.phase, p: it ? Math.min(1, it.t / Math.max(0.01, it.tell)) : undefined,
+    };
+    if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, at, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
     telegraph(G, ctx, e, t);
   }
   missiles(G, ctx, t);
