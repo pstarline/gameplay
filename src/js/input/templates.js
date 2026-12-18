@@ -11,32 +11,37 @@ function closedOrder(verts, s, dir) {
   return out;
 }
 
+/** Centre a path's bbox on (0,0) and scale its larger side to 2 (unit coords ~[-1,1]). */
+function fit(pts) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = 2 / Math.max(x1 - x0, y1 - y0, 1e-9);
+  return pts.map((p) => ({ x: (p.x - cx) * k, y: (p.y - cy) * k }));
+}
+
 /**
- * Vertex/curve description of each rune.
- *   tri    {start 0..2, dir ±1, squash (y scale, 1 = equilateral), skew, mid (start mid-edge)}
- *   line   {}
+ * Vertex/curve description of each rune (y down; the guide draws these as-is, so oriented runes
+ * are given in the direction the player draws them).
+ *   flick  {tilt (rad, + = leans right), bow (sideways bulge, fraction of length)}   bottom → top
+ *   line   {}                                                                       left → right
  *   circle {start (rad), dir ±1, aspect, sweep (rad, default 2π)}
- *   zig    {mirror bool, w, h}
- *   vee    {half (half opening angle, rad), ratio (2nd arm / 1st arm)}
- *   arrow  {barb (rad off the reversed shaft), barbLen (fraction of shaft), side ±1}
+ *   zig    {turns 2|3, mirror bool, w (half width / half height)}                   top → bottom
+ *   vee    {half (half opening angle, rad), ratio (2nd arm / 1st arm), dir ±1}
+ *   spear  {stem (stem length / loop diameter), side ±1 (loop to the right = P), sweep (loop turns),
+ *           aspect (loop height / width), ring bool (loop sits on top, after a corner)} bottom → top
  *   spiral {turns, r0, dir ±1, inward bool, start (rad)}
  *   star   {start 0..4, dir ±1}
  * Returns dense points.
  */
 export function shapePath(shape, v = {}) {
   switch (shape) {
-    case 'tri': {
-      const sq = v.squash ?? 1, sk = v.skew ?? 0;
-      const base = [-90, 30, 150].map((d) => {
-        const a = d * Math.PI / 180;
-        return { x: Math.cos(a) + (d === -90 ? sk : 0), y: Math.sin(a) * sq };
-      });
-      const ord = closedOrder(base, v.start ?? 0, v.dir ?? 1);
-      if (v.mid) { // start (and end) halfway along the first edge
-        const m = { x: (ord[0].x + ord[1].x) / 2, y: (ord[0].y + ord[1].y) / 2 };
-        return densify([m, ord[1], ord[2], ord[0], m]);
+    case 'flick': {
+      const t = v.tilt ?? 0, bow = v.bow ?? 0, out = [];
+      for (let i = 0; i <= 40; i++) {
+        const k = i / 40, y = 0.8 - 1.6 * k, x = bow * 1.6 * 4 * k * (1 - k);
+        out.push({ x: x * Math.cos(t) - y * Math.sin(t), y: x * Math.sin(t) + y * Math.cos(t) });
       }
-      return densify(ord);
+      return out;
     }
     case 'line':
       return densify([{ x: -1, y: 0 }, { x: 1, y: 0 }]);
@@ -51,8 +56,12 @@ export function shapePath(shape, v = {}) {
       return out;
     }
     case 'zig': {
-      const w = v.w ?? 1, h = v.h ?? 1, m = v.mirror ? -1 : 1;
-      return densify([{ x: -w * m, y: -h }, { x: w * m, y: -h }, { x: -w * m, y: h }, { x: w * m, y: h }]);
+      // lightning bolt ϟ, top → bottom: 2 turns (down-left, step right, down-left) or 3 (↘↙↘↙)
+      const w = v.w ?? 0.55, m = v.mirror ? -1 : 1;
+      const verts = (v.turns ?? 2) === 3
+        ? [[-w, -1], [w, -0.5], [-w, 0], [w, 0.5], [-w, 1]]
+        : [[w, -1], [-w, 0.12], [w, -0.12], [-w, 1]];
+      return fit(densify(verts.map(([x, y]) => ({ x: x * m, y }))));
     }
     case 'vee': {
       const h = v.half ?? 0.5, r = v.ratio ?? 1;
@@ -62,10 +71,20 @@ export function shapePath(shape, v = {}) {
         { x: Math.sin(h) * r, y: -Math.cos(h) * r },
       ]).map((p) => (v.dir === -1 ? { x: -p.x, y: p.y } : p));
     }
-    case 'arrow': {
-      const b = v.barb ?? 0.6, bl = (v.barbLen ?? 0.35) * 2, side = v.side ?? 1;
-      const a = Math.PI + side * b;
-      return densify([{ x: -1, y: 0 }, { x: 1, y: 0 }, { x: 1 + Math.cos(a) * bl, y: Math.sin(a) * bl }]);
+    case 'spear': {
+      // stem up from (0, 0) to the spear head T = (0, -L), then a loop of diameter 1
+      const L = v.stem ?? 1.5, side = v.side ?? 1, sweep = v.sweep ?? 1, asp = v.aspect ?? 1;
+      const out = densify([{ x: 0, y: 0 }, { x: 0, y: -L }]);
+      const n = Math.round(72 * sweep);
+      for (let i = 1; i <= n; i++) {
+        const a = TAU * sweep * i / n;
+        // ring: loop centred above T, entered sideways (corner at T); else tangent (P-shaped bowl)
+        const p = v.ring
+          ? { x: 0.5 * Math.sin(a), y: -L - 0.5 * asp * (1 - Math.cos(a)) }
+          : { x: 0.5 * (1 - Math.cos(a)), y: -L - 0.5 * asp * Math.sin(a) };
+        out.push({ x: p.x * side, y: p.y });
+      }
+      return fit(out);
     }
     case 'spiral': {
       const turns = v.turns ?? 2, r0 = v.r0 ?? 0.15, dir = v.dir ?? 1, st = v.start ?? 0;
@@ -96,17 +115,20 @@ export function templateVariants(shape) {
   const V = [];
   const both = (o) => { V.push({ ...o, dir: 1 }); V.push({ ...o, dir: -1 }); };
   switch (shape) {
-    case 'tri':
-      for (const squash of [1, 0.7, 1.35]) for (let s = 0; s < 3; s++) for (const mid of [false, true]) both({ squash, start: s, mid });
-      break;
-    case 'line': V.push({}); break;
+    case 'flick': case 'line': V.push({}); break; // straight strokes are classified structurally
     case 'circle': for (const aspect of [1, 1.3]) for (const start of [0, Math.PI / 2]) both({ aspect, start }); break;
     case 'zig':
-      for (const m of [false, true]) for (const [w, h] of [[1, 1], [1, 0.6], [0.7, 1]]) V.push({ mirror: m, w, h });
+      for (const mirror of [false, true]) {
+        for (const w of [0.4, 0.6, 0.85]) V.push({ mirror, w, turns: 2 });
+        for (const w of [0.35, 0.55]) V.push({ mirror, w, turns: 3 });
+      }
       break;
     case 'vee': for (const half of [0.3, 0.5, 0.75]) for (const ratio of [1, 0.75, 1.33]) both({ half, ratio }); break;
-    case 'arrow':
-      for (const side of [1, -1]) for (const barb of [0.45, 0.75]) for (const barbLen of [0.25, 0.4]) V.push({ side, barb, barbLen });
+    case 'spear':
+      for (const side of [1, -1]) {
+        for (const stem of [1, 1.8]) for (const sweep of [0.95, 1.12]) V.push({ side, stem, sweep });
+        for (const stem of [1, 1.8]) V.push({ side, stem, ring: true });
+      }
       break;
     case 'spiral':
       for (const inward of [false, true]) for (const turns of [1.6, 2.2, 2.8]) both({ inward, turns });
@@ -116,14 +138,18 @@ export function templateVariants(shape) {
   return V;
 }
 
+/** Shapes whose templates may only rotate a little (they are drawn in a set direction):
+ *  max template rotation in rad. Others match at any rotation. */
+export const ORIENTED = Object.freeze({ zig: 0.6, spear: 0.6 });
+
 /** Plain-language drawing guide (Korean, shown in the rune lab and usable by the UI). */
 export const RUNE_GUIDE = Object.freeze({
-  tri: '세 꼭짓점을 이어 닫힌 세모를 그려요. 아무 꼭짓점에서, 어느 방향으로든 시작해도 돼요.',
-  line: '곧게 한 번 그어요. 방향이 곧 베는 방향이에요.',
+  flick: '아래에서 위로 짧고 빠르게 휙 튕겨요. 어디서 시작해도 되고, 조금 기울거나 휘어도 돼요.',
+  line: '가로로 곧게 한 번 그어요. 왼쪽·오른쪽 어느 방향이든 되고, 방향이 곧 베는 방향이에요.',
   circle: '시작점으로 돌아오는 동그라미를 그려요. 시계 방향, 반시계 방향 모두 돼요.',
-  zig: 'Z처럼 세 번 꺾어 그려요 (거꾸로 된 Z, N 모양도 돼요).',
+  zig: '위에서 아래로 번개(ϟ)를 그려요. 날카롭게 두세 번 꺾고, 옆보다 위아래로 길게.',
   vee: 'V처럼 두 팔의 길이를 비슷하게 꺾어 그려요. 어느 쪽을 향해도 돼요.',
-  arrow: '쏠 방향으로 길게 그은 뒤, 끝에서 짧게 뒤로 꺾어 화살촉을 그려요 (몸통의 1/4~1/3 길이).',
+  spear: '아래에서 위로 창대를 그은 뒤, 꼭대기에서 떼지 말고 작은 고리를 한 바퀴 그려요 (P 모양).',
   spiral: '안에서 밖으로(또는 밖에서 안으로) 한 바퀴 반 이상 돌돌 말아요.',
   star: '다섯 꼭짓점 별을 한 번에 그려요. 시작점으로 돌아와 닫아요.',
 });
