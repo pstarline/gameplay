@@ -27,12 +27,12 @@ export const PARAMS = Object.freeze({
 /** [perfect, good] score thresholds per shape; below good (and ≥ minScore) is faint. */
 export const QUALITY_T = Object.freeze({
   default: [0.85, 0.7],
-  flick: [0.94, 0.88],
-  line: [0.94, 0.88],
+  flick: [0.92, 0.82],
+  line: [0.95, 0.88],
   circle: [0.91, 0.85],
-  zig: [0.91, 0.86],
-  vee: [0.91, 0.85],
-  spear: [0.9, 0.8],
-  spiral: [0.78, 0.65],
-  star: [0.86, 0.73],
+  zig: [0.86, 0.71],
+  vee: [0.90, 0.84],
+  spear: [0.85, 0.77],
+  spiral: [0.79, 0.64],
+  star: [0.85, 0.72],
 });

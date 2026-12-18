@@ -13,6 +13,7 @@ import { VIEW_W, VIEW_H, SHAPES, PAD } from '../contract.js';
 import { recognize, ghostPath, REASONS } from './recognizer.js';
 import { buildGesture, mirrorPoints } from './gesture.js';
 import { pathLength, dist } from './geom.js';
+import { PARAMS } from './tuning.js';
 
 export const MIN_STEP = 1.5;
 export const TAP_LEN = 6;   // contract: < 6 px path …
@@ -132,8 +133,8 @@ export function createInput(canvas, opts = {}) {
     const P = mirror ? mirrorPoints(pts) : pts;
     let res = recognize(P, SHAPES, { detail: true });
     let ok = res.quality !== 'fail';
-    if (!res.shape) {
-      // unfinished closed rune (¾ circle, two sides of a triangle): guess as if the stroke were closed
+    if (!res.shape && !(res.features && res.features.straight > PARAMS.lineMin)) {
+      // unfinished closed rune (¾ circle, an open star): guess as if the stroke were closed
       const closed = recognize([...P, P[0]], SHAPES, { detail: true });
       if (closed.shape && closed.score >= 0.15) { res = closed; ok = false; }
     }
