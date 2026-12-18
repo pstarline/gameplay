@@ -1,5 +1,6 @@
 // Registers every scene. Flow: title → quiz → reveal → duel (+ hint / pause) → outcome.
-import { loadingScene, titleScene, confirmScene } from './title.js';
+import { loadingScene, confirmScene } from './title.js';
+import { homeScene } from './home.js';
 import { quizScene } from './quiz.js';
 import { resultScene } from './result.js';
 import { pickerScene } from './picker.js';
@@ -8,10 +9,13 @@ import { pauseScene, hintScene, outcomeScene } from './overlays.js';
 import { settingsScene } from './settings.js';
 import { introScene, rewardScene, floorClearScene, runSetupScene } from './run.js';
 import { summaryScene } from './summary.js';
+import { practiceScene } from './practice.js';
+import { bookScene } from './book.js';
+import { achvScene } from './achv.js';
 
 export function registerScenes(scenes) {
   scenes.register('loading', loadingScene);
-  scenes.register('title', titleScene);
+  scenes.register('title', homeScene);
   scenes.register('confirm', confirmScene);
   scenes.register('quiz', quizScene);
   scenes.register('reveal', resultScene);
@@ -26,4 +30,7 @@ export function registerScenes(scenes) {
   scenes.register('floorClear', floorClearScene);
   scenes.register('runSetup', runSetupScene);
   scenes.register('summary', summaryScene);
+  scenes.register('practice', practiceScene);
+  scenes.register('book', bookScene);
+  scenes.register('achv', achvScene);
 }

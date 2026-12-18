@@ -1,6 +1,6 @@
 // STUB — run / tutorial / practice helpers for stub-game.js (contract "M2 additions"): foe order, reward
 // choices with relics, reward application, floor advance, tutorial steps. Deterministic per seed.
-import { FOES, SHAPES, START_SHAPES } from '../../contract.js';
+import { FOES, SHAPES, START_SHAPES, RUNE_NAME } from '../../contract.js';
 import * as M2 from './stub-data-m2.js';
 
 export function makeRng(seed = 1) {
@@ -27,7 +27,7 @@ export function introOf(data, id) {
 export function buildChoices(rng, state, data) {
   const run = state.run;
   const relics = (data && data.relics) || M2.relics;
-  const shapeName = (sh) => ((data && data.shapeNames) || {})[sh] || sh;
+  const shapeName = (sh) => ((data && data.shapeNames) || {})[sh] || RUNE_NAME[sh] || sh;
   if (run.duel === run.duelsPerFloor && run.floor === 1 && !state.shapes.includes('star')) {
     return [{ id: 'boss1.star', kind: 'rune', target: 'star', name: `궁극 룬: ${shapeName('star')}`, desc: '잉크 80 이상일 때 잉크를 모두 써서 궁극기를 시전해요.', icon: 'shape', rarity: 'epic' }];
   }

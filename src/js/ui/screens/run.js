@@ -4,6 +4,7 @@ import { h, btn, clear } from '../dom.js';
 import { runMap, foePortrait } from '../run-map.js';
 import { rewardIcon, rewardRarity, RARITY_NAME, ascensionList, MODE_NAME } from '../modes.js';
 import { SHAPE_GLYPH } from '../text.js';
+import { RUNE_HOW } from '../../contract.js';
 
 /** Intro card before each duel: {foe (foeInfo), run, mode, onGo}. Tap anywhere to fight. */
 export function introScene(app, { foe, run, mode, onGo }) {
@@ -51,8 +52,8 @@ export function rewardScene(app, { choices, element, title = '보상을 고르�
     sel = i;
     cards.forEach((c, k) => c.classList.toggle('on', k === i));
     const ch = choices[i];
-    clear(detail).append(h('b', ch.name || ''), h('p.small', ch.desc || ''),
-      ch.kind === 'rune' && ch.target ? h('p.small.muted', `${SHAPE_GLYPH[ch.target] || ''} 그리는 법은 마법서에서 볼 수 있어요.`) : null);
+    clear(detail).append(h('b', ch.name || ''), h('p.small', ch.desc || ''));
+    if (ch.kind === 'rune' && ch.target) detail.append(h('p.small.muted', `${SHAPE_GLYPH[ch.target] || ''} ${RUNE_HOW[ch.target] || ''}`));
     detail.hidden = false;
     take.disabled = false;
   }

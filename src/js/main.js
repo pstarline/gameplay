@@ -23,7 +23,7 @@ app.view = createView(document.getElementById('game'));
 app.save = createSave();
 app.settings = app.save.data.settings;
 app.audio = createAudio(app.settings);
-setClickSound((k) => app.audio.play(k));
+setClickSound((k) => { app.audio.play(k); if (app.juice) app.juice.buzz('tap'); });
 app.hud = document.getElementById('hud');
 app.scenes = createScenes(app, document.getElementById('screens'));
 app.juice = createJuice(app);
@@ -58,6 +58,7 @@ app.applySettings = () => {
   app.audio.setHaptics(s.haptics);
   document.body.classList.toggle('lefty', !!s.lefty);
   document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
+  document.documentElement.classList.toggle('text-large', s.textSize === 'large');
 };
 app.startDuel = (element, opts = {}) => {
   app.save.data.lastElement = element; app.save.flush();
