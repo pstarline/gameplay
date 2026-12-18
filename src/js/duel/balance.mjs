@@ -7,9 +7,9 @@ import { createBot } from './bot.js';
 
 const DT = 1 / 30;
 
-export function simDuel({ element, profile, seed, mode = 'm1', foe = M1_FOE, maxTime = 600, data = DATA, ascension = 0, stopFloor = 0 }) {
+export function simDuel({ element, profile, seed, mode = 'm1', foe = M1_FOE, maxTime = 600, data = DATA, ascension = 0, stopFloor = 0, easy = false }) {
   if (mode === 'run' && maxTime === 600) maxTime = 2400;
-  const game = createGame({ data, element, seed, ascension, mode: mode === 'm1' ? 'sim' : mode, foe: mode === 'run' ? undefined : foe });
+  const game = createGame({ data, element, seed, ascension, easy, mode: mode === 'm1' ? 'sim' : mode, foe: mode === 'run' ? undefined : foe });
   const bot = createBot(profile, { seed: seed * 7919 + 13 });
   let t = 0;
   while (!game.state.over && t < maxTime) {
@@ -22,14 +22,14 @@ export function simDuel({ element, profile, seed, mode = 'm1', foe = M1_FOE, max
     floor: game.state.floor, duel: game.state.duel, stats: s };
 }
 
-export function table({ runs = 100, mode = 'm1', foe = M1_FOE, profiles = ['novice', 'decent', 'expert'], ascension = 0, stopFloor = 0 } = {}) {
+export function table({ runs = 100, mode = 'm1', foe = M1_FOE, profiles = ['novice', 'decent', 'expert'], ascension = 0, stopFloor = 0, easy = false } = {}) {
   const rows = {};
   for (const profile of profiles) {
     rows[profile] = {};
     for (const element of ELEMENTS) {
       let wins = 0, time = 0, parries = 0, reached = 0, winTime = 0;
       for (let i = 1; i <= runs; i++) {
-        const r = simDuel({ element, profile, seed: i, mode, foe, ascension, stopFloor });
+        const r = simDuel({ element, profile, seed: i, mode, foe, ascension, stopFloor, easy });
         if (r.win) { wins++; winTime += r.time; }
         time += r.time; parries += r.stats.parries; reached += (r.floor - 1) * 4 + r.duel;
       }
@@ -63,10 +63,10 @@ if (isMain) {
   const foe = arg('foe', M1_FOE);
   const profiles = arg('profiles', 'novice,decent,expert').split(',');
   const modes = arg('mode', 'm1,run').split(',');
-  const ascension = +arg('asc', 0), stopFloor = +arg('floor', 0);
+  const ascension = +arg('asc', 0), stopFloor = +arg('floor', 0), easy = process.argv.includes('--easy');
   for (const mode of modes) {
     const n = mode === 'run' ? +arg('runRuns', Math.max(10, Math.round(runs / 4))) : runs;
     const label = mode === 'm1' ? `m1 vs ${foe}` : `${mode}${stopFloor ? ' to floor ' + stopFloor : ''}${ascension ? ' asc ' + ascension : ''} (${n} per cell)`;
-    print(table({ runs: n, mode, foe, profiles, ascension, stopFloor }), mode, label);
+    print(table({ runs: n, mode, foe, profiles, ascension, stopFloor, easy }), mode, label + (easy ? ' easy' : ''));
   }
 }

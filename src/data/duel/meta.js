@@ -16,6 +16,10 @@ export const ASCENSION = [
 ];
 export const ASCENSION_MAX = ASCENSION.length - 1;
 
+/** Apprentice (easy) mode: opts.easy. Softer foes, slower tells, more healing and one free revive per run. */
+export const EASY = { name: '견습 모드', desc: '적 체력 −20%, 예고 1.25배 느리게, 회복 증가, 쓰러져도 한 번 부활.',
+  mods: { foeHp: -0.2, tell: -0.25, floorHeal: 0.15, winHeal: 6, revive: 1 } };
+
 /**
  * DATA.tutorial: scripted first duel vs training_golem. Each step: the golem repeats `move` (null = stands
  * open) until the player answers with `expect` `count` times (default 1). `expect: null` = free exchange

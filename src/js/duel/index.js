@@ -91,7 +91,7 @@ export function createGame(opts = {}) {
     state, data, art, rng, mode, settings, emit: em.emit, on: em.on,
     levels: cp ? { ...cp.levels } : {}, bonus: cp ? { ...cp.bonus } : {},
     relics: cp && Array.isArray(cp.relics) ? cp.relics.filter((id) => data.relics && data.relics[id]) : [],
-    ascension, revives: cp ? cp.revives || 0 : 0,
+    ascension, easy: !!(cp ? cp.easy : opts.easy), revives: cp ? cp.revives || 0 : 0,
     bolts: [], fx: [], vis: [], stats: newStats(), hands: { anim: 'idle', t: 0 }, foeHpMul: opts.foeHpMul || 1,
     started: false, artOff: {}, duelHit: false, duelHurt: false, clock: 0, animName: null, animFoe: null, animStart: 0,
   };
@@ -164,7 +164,7 @@ export function createGame(opts = {}) {
     const p = state.player, s = {};
     for (const k in G.stats) s[k] = G.stats[k];
     return {
-      v: 3, element, mode, seed, ascension, floor: state.floor, duel: state.duel, hp: Math.round(p.hp), maxHp: p.maxHp, maxInk: p.maxInk,
+      v: 3, element, mode, seed, ascension, easy: G.easy, floor: state.floor, duel: state.duel, hp: Math.round(p.hp), maxHp: p.maxHp, maxInk: p.maxInk,
       shapes: state.shapes.slice(), levels: { ...G.levels }, bonus: { ...G.bonus }, relics: G.relics.slice(), revives: G.revives,
       history: state.run ? state.run.history.slice() : [], rng: rng.state, stats: s,
     };

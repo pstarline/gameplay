@@ -78,3 +78,8 @@ Ascension (decent / expert, 20 runs per cell): 1 → 39% / 100% · 2 → 22% / 9
 - Element spread: `HOW` in `src/data/duel/spells.js`, rule `params` in `src/data/duel/elements.js`.
 - Ascension: `src/data/duel/meta.js` (levels stack).
 - Gate: `node tests/data/validate.mjs` (schema, tells, relic mods), `node --test tests/duel/*.test.mjs`; balance via `balance.mjs`.
+
+## Apprentice (easy) mode — lead, M2 integration
+`opts.easy` / DATA.easy: foe HP −20%, tells ×1.25 slower, +15% floor heal, +6 HP per win, one revive per run.
+Full run, 10 per cell: novice 32% (was 0% on normal), decent 100%. Normal difficulty is unchanged.
+Purpose: a first-time player can finish a run; normal stays the "real" game and ascension the long tail.
