@@ -38,8 +38,10 @@ export function duelScene(app, params) {
   const mode = params.mode || 'm1';
   const isRun = mode === 'run' || mode === 'daily';
   const cp = params.resume || null;
+  // a fresh adventure gets its own seed (the engine's default is a fixed 1: every run would offer the same rewards)
+  const seed = params.seed ?? (mode === 'run' && !cp ? Math.floor(Math.random() * 1e9) || 1 : undefined);
   const game = createGameFor(app, { mode, element: params.element || app.save.data.lastElement || 'fire', ascension: params.ascension || 0,
-    foe: params.foe, seed: params.seed, checkpoint: cp, easy: !!params.easy });
+    foe: params.foe, seed, checkpoint: cp, easy: !!params.easy });
   const easy = !!params.easy || !!(cp && cp.easy) || !!game.state.easy;
   const element = game.state.element || params.element || 'fire';
   app.game = game;
@@ -63,7 +65,7 @@ export function duelScene(app, params) {
   app.tint(el, element);
   const S = app.data.duelStrings || {};
 
-  const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed: params.seed, easy, overlay, get scene() { return scene; } }) : null;
+  const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed, easy, overlay, get scene() { return scene; } }) : null;
 
   // ── events: stats, pad stamp, juice, end of duel ──
   const unbindAudio = app.audio.bindGame(game, element);
