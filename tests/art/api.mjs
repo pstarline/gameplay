@@ -80,7 +80,7 @@ const result = await page.evaluate(async () => {
   ok(Art.foeSize('nope').h > 0, 'foeSize fallback');
 
   // arenas
-  for (const th of [...Object.values(C.THEMES), 'bogus']) for (const t of [0, 1.7, 9.1]) {
+  for (const th of [...Object.values(C.THEMES), ...Object.values(C.THEMES).map((x) => x + '_boss'), 'bogus']) for (const t of [0, 1.7, 9.1]) {
     clear(); Art.drawArena(g, th, t, C.ARENA);
     const d = g.getImageData(0, C.ARENA.y, W, C.ARENA.h).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
     ok(n === W * C.ARENA.h, `arena ${th}@${t} leaves holes (${n})`);

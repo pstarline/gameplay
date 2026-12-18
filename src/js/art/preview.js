@@ -80,8 +80,8 @@ section('die', 7 * 150, 200, (g) => {
   [0.05, 0.4, 0.8, 1.2, 1.5, 1.8, 2.2].forEach((tt, i) => { A.drawFoe(g, FOE, 'die', tt, i * 150 + 75, 190, { scale: 0.8 }); label(g, 'die ' + tt, i * 150 + 2, 2); });
 });
 
-section('arenas', 3 * 220, 212, (g, t) => {
-  ['crypt', 'library', 'tower'].forEach((th, i) => { A.drawArena(g, th, t, { x: i * 220, y: 0, w: 216, h: 212 }); label(g, th, i * 220 + 4, 4); });
+section('arenas', 3 * 220, 2 * 216, (g, t) => {
+  ['crypt', 'library', 'tower', 'crypt_boss', 'library_boss', 'tower_boss'].forEach((th, i) => { const x = (i % 3) * 220, y = Math.floor(i / 3) * 216; A.drawArena(g, th, t, { x, y, w: 216, h: 212 }); label(g, th, x + 4, y + 4); });
 });
 
 section('hands', 4 * 220, 5 * 80, (g, t) => {
