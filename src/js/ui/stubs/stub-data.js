@@ -1,6 +1,7 @@
 // STUB — stands in for src/data (duel team) only when the real module fails to import (or ?stub=data).
 // v2 shape from src/js/contract.js: elements, spells[el][shape], foes, quiz, strings. Copy is placeholder.
 import { ELEMENTS, SHAPES, ROLE_OF, START_SHAPES } from '../../contract.js';
+import { relics, achievements, ascension, tutorial, stubFoes } from './stub-data-m2.js';
 
 const EL = {
   fire: ['불', '#e5532d', '열기', '공격할수록 열기가 쌓여 피해가 커져요. 너무 쌓이면 과열돼요.', '몰아붙이기'],
@@ -104,7 +105,8 @@ export function tieBreak(e1, e2) {
 }
 
 export const DATA = {
-  elements, spells, foes, startShapes: START_SHAPES,
+  elements, spells, foes: stubFoes(foes), startShapes: START_SHAPES,
+  relics, achievements, ascension, tutorial,
   quiz: { questions, scoreQuiz, tieBreak },
   strings: {},
 };

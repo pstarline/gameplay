@@ -1,6 +1,5 @@
-// Loading and title screens.
-import { h, btn, iconEl } from '../dom.js';
-import { createBackdrop } from './backdrop.js';
+// Loading screen and the generic confirm dialog (the home screen is home.js).
+import { h, btn } from '../dom.js';
 
 export function loadingScene(app) {
   const bar = h('div.load-fill');
@@ -23,43 +22,6 @@ export function loadingScene(app) {
   };
 }
 
-export function titleScene(app) {
-  const save = app.save;
-  const quiz = save.data.quiz;
-  const el = save.data.lastElement || (quiz && quiz.top) || null;
-  const bd = createBackdrop(app, { theme: 'crypt', element: el, dim: 0.5 });
-
-  let logo = null;
-  try { logo = iconEl(app.art.logo(2), 'icon title-logo'); } catch { /* optional */ }
-
-  const buttons = [];
-  const e = el ? app.element(el) : null;
-  if (e) {
-    buttons.push(btn(h('span', '결투 시작', h('span.sub', `${e.name} 속성 · 묘지 기사`)), () => app.startDuel(el), { kind: 'primary', cls: 'b-duel' }));
-    buttons.push(btn('성향 테스트 다시 하기', () => app.scenes.push('quiz'), { cls: 'b-quiz' }));
-  } else {
-    buttons.push(btn(h('span', '시작하기', h('span.sub', '성향 테스트로 내 속성 찾기')), () => app.scenes.push('quiz'), { kind: 'primary', cls: 'b-quiz b-start' }));
-  }
-  buttons.push(h('div.row.title-row',
-    btn('속성 고르기', () => app.scenes.push('picker', { select: el || 'fire' }), { cls: 'b-pick grow' }),
-    btn('설정', () => app.scenes.push('settings'), { cls: 'b-settings grow' })));
-
-  const view = h('div.title',
-    h('div.title-hero',
-      logo,
-      h('h1.title-name', '룬 캐스터'),
-      h('p.title-tag', '주문서에 룬을 그려 맞서는 1:1 마법 결투'),
-      e ? app.tint(h('p.title-rec.tag.el', `내 속성: ${e.name}`), el) : null),
-    h('nav.title-menu', buttons),
-    h('div.title-ver.small', `v${app.version}`));
-
-  return {
-    el: view, music: 'title',
-    render(ctx, t) { bd.render(ctx, t); },
-    back() { return false; },
-  };
-}
-
 /** Generic confirm dialog: {title, text, ok, cancel, danger, onOk, onCancel} */
 export function confirmScene(app, p) {
   const close = () => app.scenes.pop();
@@ -70,5 +32,5 @@ export function confirmScene(app, p) {
       h('div.row.dialog-btns',
         btn(p.cancel || '취소', () => { close(); p.onCancel && p.onCancel(); }, { cls: 'grow b-cancel', sound: 'ui.back' }),
         btn(p.ok || '확인', () => { close(); p.onOk && p.onOk(); }, { kind: p.danger ? 'danger' : 'primary', cls: 'grow b-ok' }))));
-  return { el, overlay: true };
+  return { el, overlay: true, back() { if (p.lock) { close(); p.onCancel && p.onCancel(); return true; } return false; } };
 }

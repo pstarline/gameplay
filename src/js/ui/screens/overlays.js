@@ -1,28 +1,48 @@
 // Overlays over a duel: pause menu, first-duel hint, and the duel result (승리 / 패배).
 import { h, btn, fmtTime } from '../dom.js';
 import { SHAPE_GLYPH, josa } from '../text.js';
+import { runState, relicInfo, MODE_NAME } from '../modes.js';
+import { runMap } from '../run-map.js';
 
-/** Pause menu. */
-export function pauseScene(app, { element, game }) {
+/** Pause menu. Run modes: progress map, relic list, 포기. Practice: 연습 끝내기. Tutorial: 건너뛰기. */
+export function pauseScene(app, { element, game, mode = 'm1', onQuit }) {
   const e = app.element(element);
   const s = game.state;
+  const isRun = mode === 'run' || mode === 'daily';
   const resume = () => app.scenes.pop();
-  const toTitle = () => app.scenes.push('confirm', {
-    title: '결투를 그만둘까요?', text: '이번 결투 기록은 남지 않아요.', ok: '그만두기', danger: true,
-    onOk: () => app.scenes.go('title'),
+  const quitText = {
+    run: ['모험을 포기할까요?', '지금까지의 기록으로 모험이 끝나요.', '포기'],
+    daily: ['오늘의 결투를 포기할까요?', '오늘은 다시 도전할 수 없어요.', '포기'],
+    practice: ['연습을 끝낼까요?', '', '끝내기'],
+    tutorial: ['훈련을 건너뛸까요?', '설정에서 언제든 다시 할 수 있어요.', '건너뛰기'],
+    m1: ['결투를 그만둘까요?', '이번 결투 기록은 남지 않아요.', '그만두기'],
+  }[mode] || ['그만둘까요?', '', '그만두기'];
+  const quit = () => app.scenes.push('confirm', {
+    title: quitText[0], text: quitText[1], ok: quitText[2], danger: isRun,
+    onOk: () => { if (onQuit) { app.scenes.pop(); onQuit(); } else app.go('title'); },
   });
+  const run = isRun ? runState(game) : null;
+  const relics = run ? run.relics.map((id) => relicInfo(app, id)) : [];
   const el = h('div.pause',
     h('div.pause-card.frame',
       h('h2.pause-title', '일시정지'),
       h('div.pause-info.small',
+        h('span.tag', MODE_NAME[mode] || '결투'),
         e ? app.tint(h('span.tag.el', e.name), element) : null,
         s.enemy ? h('span', `${josa(s.enemy.name, '과/와')}의 결투`) : null),
+      run ? runMap(run, { compact: true }) : null,
+      run ? h('div.pause-relics',
+        h('div.small.gold', `유물 ${relics.length}개`),
+        relics.length ? h('div.scroll.pr-list', relics.map((r) => h(`div.pr-row.r-${r.rarity}`, app.icon('relic', r.id, 16, 'icon'),
+          h('div.grow', h('b.small', r.name), h('p.small.muted', r.desc || '')))))
+          : h('p.small.muted', '아직 유물이 없어요. 결투에서 이기면 얻을 수 있어요.')) : null,
       h('div.pause-btns',
         btn('계속하기', resume, { kind: 'primary', cls: 'b-resume' }),
-        btn('결투 요령', () => app.scenes.push('hint', { element }), { cls: 'b-hint' }),
-        btn('설정', () => app.scenes.push('settings', { inRun: true }), { cls: 'b-settings' }),
-        btn('다시 하기', () => app.startDuel(element), { cls: 'b-restart' }),
-        btn('타이틀로', toTitle, { kind: 'ghost', cls: 'b-quit' }))));
+        h('div.row',
+          btn('결투 요령', () => app.scenes.push('hint', { element }), { cls: 'grow b-hint' }),
+          btn('설정', () => app.scenes.push('settings', { inRun: true }), { cls: 'grow b-settings' })),
+        mode === 'm1' ? btn('다시 하기', () => app.startDuel(element), { cls: 'b-restart' }) : null,
+        btn(isRun ? '포기' : quitText[2], quit, { kind: 'ghost', cls: 'b-quit' }))));
   return { el, overlay: true };
 }
 
@@ -73,8 +93,8 @@ export function outcomeScene(app, { won, stats = {}, element, foe }) {
       h('div.outcome-btns',
         btn('다시 하기', () => app.startDuel(element), { kind: 'primary', cls: 'b-again' }),
         h('div.row',
-          btn('속성 바꾸기', () => app.scenes.go('picker', { select: element }), { cls: 'grow b-change' }),
-          btn('타이틀', () => app.scenes.go('title'), { cls: 'grow b-title', sound: 'ui.back' }))))), element);
+          btn('속성 바꾸기', () => app.go('picker', { select: element }), { cls: 'grow b-change' }),
+          btn('홈으로', () => app.go('title'), { cls: 'grow b-title', sound: 'ui.back' }))))), element);
   return {
     el, overlay: true,
     back() { app.audio.play('ui.back'); app.scenes.go('title'); return true; },

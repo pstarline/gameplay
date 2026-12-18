@@ -10,6 +10,7 @@ import { installPlatform } from './ui/platform.js';
 import { registerScenes } from './ui/screens/index.js';
 import { createAudio } from './audio/index.js';
 import { VERSION } from './ui/text.js';
+import { createJuice } from './ui/juice.js';
 
 const app = {
   version: VERSION,
@@ -22,9 +23,12 @@ app.view = createView(document.getElementById('game'));
 app.save = createSave();
 app.settings = app.save.data.settings;
 app.audio = createAudio(app.settings);
-setClickSound((k) => app.audio.play(k));
+setClickSound((k) => { app.audio.play(k); if (app.juice) app.juice.buzz('tap'); });
 app.hud = document.getElementById('hud');
 app.scenes = createScenes(app, document.getElementById('screens'));
+app.juice = createJuice(app);
+/** Replace the whole scene stack with a pixel-wipe transition. */
+app.go = (id, params) => { app.juice.wipe(); return app.scenes.go(id, params); };
 registerScenes(app.scenes);
 
 app.toast = (text, cls = '') => {
@@ -33,6 +37,11 @@ app.toast = (text, cls = '') => {
   box.appendChild(t);
   setTimeout(() => t.remove(), 2500);
   while (box.children.length > 3) box.firstChild.remove();
+};
+/** Plays a cue the audio module may not have yet (feature-detected), else the fallback cue. */
+app.cue = (name, opts, fallback) => {
+  const has = typeof app.audio.has === 'function' ? app.audio.has(name) : false;
+  if (has) app.audio.play(name, opts); else if (fallback) app.audio.play(fallback, opts);
 };
 app.element = (id) => (app.data && app.data.element(id)) || null;
 app.icon = (kind, id, size = 16, cls = 'icon') => {
@@ -54,10 +63,11 @@ app.applySettings = () => {
   app.audio.setHaptics(s.haptics);
   document.body.classList.toggle('lefty', !!s.lefty);
   document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
+  document.documentElement.classList.toggle('text-large', s.textSize === 'large');
 };
-app.startDuel = (element) => {
+app.startDuel = (element, opts = {}) => {
   app.save.data.lastElement = element; app.save.flush();
-  app.scenes.go('duel', { element });
+  app.go('duel', { mode: 'm1', ...opts, element });
 };
 
 // ── main loop: rAF, dt clamp 0.05, paused while hidden ──

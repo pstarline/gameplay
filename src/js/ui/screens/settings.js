@@ -33,18 +33,21 @@ export function settingsScene(app, { inRun = false } = {}) {
     h('h3', '소리와 진동'),
     slider('효과음', s.sfx, (v, done) => { set('sfx', v, done); if (done) app.audio.play('perfect'); }, 's-sfx'),
     slider('배경음', s.music, (v, done) => set('music', v, done), 's-music'),
-    toggle('진동', '맞았을 때와 패링할 때 휴대폰이 떨려요.', s.haptics, (v) => { set('haptics', v); if (v) app.audio.haptic('parry'); }, 's-haptics'));
+    toggle('진동', '맞거나 패링하거나 보상을 받을 때 휴대폰이 떨려요.', s.haptics, (v) => { set('haptics', v); if (v) app.juice.buzz('parry'); }, 's-haptics'));
   const play = h('section.set-group.frame',
     h('h3', '조작과 화면'),
     toggle('항상 의도 표시', '적이 무엇을 할지 알려 주는 아이콘을 모든 층에서 보여 줘요.', s.alwaysIntent, (v) => set('alwaysIntent', v), 's-intent'),
-    toggle('왼손 모드', '주문서의 룬 목록을 왼쪽으로 옮겨요.', s.lefty, (v) => set('lefty', v), 's-lefty'),
-    toggle('움직임 줄이기', '화면 흔들림과 번쩍임을 줄여요.', s.reduceMotion, (v) => set('reduceMotion', v), 's-motion'));
+    toggle('왼손 모드', '주문서의 룬 목록과 버튼을 반대쪽으로 옮겨요.', s.lefty, (v) => set('lefty', v), 's-lefty'),
+    toggle('움직임 줄이기', '화면 흔들림과 번쩍임, 화면 전환 효과를 줄여요.', s.reduceMotion, (v) => set('reduceMotion', v), 's-motion'),
+    toggle('큰 글씨', '메뉴와 안내 글씨를 크게 보여 줘요.', s.textSize === 'large', (v) => set('textSize', v ? 'large' : 'normal'), 's-text'),
+    inRun ? null : h('div.set-row', h('div.grow', h('div.set-label', '훈련 다시 하기'), h('p.small.muted', '처음의 결투 훈련을 다시 해요.')),
+      btn('시작', () => app.go('duel', { mode: 'tutorial', element: app.save.data.lastElement || 'fire' }), { cls: 'b-replay-tut' })));
   const data = h('section.set-group.frame',
     h('h3', '데이터'),
-    h('p.small.muted', '성향 테스트 결과와 결투 기록을 모두 지워요. 설정은 그대로 남아요.'),
+    h('p.small.muted', '성향 테스트 결과, 기록, 업적, 진행 중인 모험을 모두 지워요. 설정은 그대로 남아요.'),
     btn('기록 초기화', () => app.scenes.push('confirm', {
       title: '정말 모든 기록을 지울까요?', text: '지운 기록은 되돌릴 수 없어요.', ok: '모두 지우기', danger: true,
-      onOk: () => { save.reset(); app.toast('기록을 모두 지웠어요.'); app.scenes.go('title'); },
+      onOk: () => { save.reset(); app.toast('기록을 모두 지웠어요.'); app.go('title'); },
     }), { kind: 'danger', cls: 'b-reset' }),
     h('div.about.small',
       h('div', h('span.muted', '버전 '), h('b.version', `v${app.version}`)),

@@ -35,7 +35,12 @@ export function resultScene(app, { result }) {
   const e = app.element(elId);
   const runner = app.element(result.runnerUp);
   const bd = createBackdrop(app, { theme: 'tower', element: elId, dim: 0.65 });
-  const start = () => app.startDuel(elId);
+  // first launch: the tutorial next; later: back home with the new element
+  const start = () => {
+    app.save.data.lastElement = elId; app.save.flush();
+    if (!app.save.data.tutorialDone) app.go('duel', { mode: 'tutorial', element: elId });
+    else app.go('title');
+  };
 
   const el = app.tint(h('div.result',
     h('div.scroll.result-scroll',
@@ -49,7 +54,7 @@ export function resultScene(app, { result }) {
         ...elementDetails(app, elId),
         runner ? h('p.runner.small', h('span.muted', '2순위 '), h('b', runner.name)) : null)),
     h('div.result-btns',
-      btn('이 속성으로 결투', start, { kind: 'primary', cls: 'b-start-el' }),
+      btn(app.save.data.tutorialDone ? '이 속성으로 정하기' : '이 속성으로 훈련 시작', start, { kind: 'primary', cls: 'b-start-el' }),
       h('div.row',
         btn('다른 속성', () => app.scenes.push('picker', { select: elId }), { cls: 'grow b-pick' }),
         btn('다시 테스트', () => app.scenes.replace('quiz'), { cls: 'grow b-retry' })))), elId);

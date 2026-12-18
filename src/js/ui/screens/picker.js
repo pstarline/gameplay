@@ -19,7 +19,10 @@ export function pickerScene(app, { select = 'fire' } = {}) {
     return b;
   }));
   const detail = h('div.picker-detail');
-  const startBtn = btn('이 속성으로 결투', () => app.startDuel(cur), { kind: 'primary', cls: 'b-start-el' });
+  const startBtn = btn('이 속성으로 정하기', () => {
+    app.save.data.lastElement = cur; app.save.flush();
+    if (!app.save.data.tutorialDone) app.go('duel', { mode: 'tutorial', element: cur }); else app.go('title');
+  }, { kind: 'primary', cls: 'b-start-el' });
 
   function choose(id) {
     cur = id; bd.element = id;

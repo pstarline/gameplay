@@ -1,5 +1,5 @@
 // Shared Korean UI strings and helpers.
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 
 export const SHAPE_NAME = { flick: '불씨 튕기기', line: '가르기', circle: '수호 고리', zig: '번개 인장', vee: '거울 매듭', spear: '창 인장', spiral: '소용돌이 인장', star: '별의 인장' }; // = contract RUNE_NAME
 /** One-character glyphs for chips and hints (the art icon is preferred where a canvas fits). */

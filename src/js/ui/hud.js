@@ -42,7 +42,7 @@ function bar(cls, label) {
   };
 }
 
-export function createHud(app, game, { element, onPause }) {
+export function createHud(app, game, { element, onPause, label = null }) {
   const data = app.data;
   const S = data.duelStrings || {};
   const outcomeText = (k) => OUTCOME_TEXT[k] || (S.OUTCOME && S.OUTCOME[k]) || k;
@@ -50,10 +50,11 @@ export function createHud(app, game, { element, onPause }) {
 
   // ── top HUD ──
   const foeName = h('span.foe-name');
+  const stage = h('span.stage-tag', { hidden: true });
   const pips = h('span.pips');
   const foeHp = bar('bar-foe', '적 체력');
   const pauseBtn = btn(h('span.pause-ic'), () => onPause(), { cls: 'btn-icon hud-pause pe', attrs: { 'aria-label': '일시정지' }, sound: 'ui.click' });
-  const top = h('div.top-hud', { style: box(TOP_HUD) }, h('div.top-main', h('div.top-line', foeName, pips), foeHp.el), pauseBtn);
+  const top = h('div.top-hud', { style: box(TOP_HUD) }, h('div.top-main', h('div.top-line', h('span.top-name', stage, foeName), pips), foeHp.el), pauseBtn);
 
   // ── arena overlays ──
   const intentCap = h('div.intent-cap', { hidden: true, style: { top: lp(INTENT_Y + 19) } });
@@ -96,16 +97,15 @@ export function createHud(app, game, { element, onPause }) {
   const foeX = () => ARENA.x + ARENA.w / 2;
 
   const ev = {
-    hit: (dmg, crit) => floater(String(Math.round(dmg)), crit ? 'crit' : 'dmg', foeX() + (Math.random() * 40 - 20), ARENA.y + 70 + Math.random() * 20),
+    hit: (dmg, crit) => floater(String(Math.round(dmg)), `${crit ? 'crit' : 'dmg'}${dmg >= 30 ? '.big' : ''}`, foeX() + (Math.random() * 40 - 20), ARENA.y + 70 + Math.random() * 20),
     hurt: (dmg) => {
       floater(`-${Math.round(dmg)}`, 'hurt', ARENA.x + 40 + Math.random() * 20, ARENA.y + ARENA.h - 40);
       flashT = 0.35;
       shake(3, 0.3);
-      app.audio.haptic('hurt');
     },
-    parry: () => { pop(callout, outcomeText('parry'), 900, 'c-parry'); shake(2, 0.15); app.audio.haptic('parry'); },
+    parry: () => { pop(callout, outcomeText('parry'), 900, 'c-parry'); shake(2, 0.15); },
     block: (leak) => pop(callout, leak > 0 ? `막음 (-${Math.round(leak)})` : outcomeText('block'), 700, 'c-block'),
-    reflect: (perfect) => { pop(callout, outcomeText(perfect ? 'perfectReflect' : 'reflect'), 900, perfect ? 'c-perfect' : 'c-reflect'); app.audio.haptic('parry'); },
+    reflect: (perfect) => { pop(callout, outcomeText(perfect ? 'perfectReflect' : 'reflect'), 900, perfect ? 'c-perfect' : 'c-reflect'); },
     interrupt: (perfect) => pop(callout, outcomeText(perfect ? 'perfectInterrupt' : 'interrupt'), 900, perfect ? 'c-perfect' : 'c-interrupt'),
     guardBreak: () => { pop(callout, outcomeText('break'), 900, 'c-break'); shake(2, 0.15); },
     feint: () => pop(callout, (S.BANNERS && S.BANNERS.feint) || '속임수!', 800, 'c-feint'),
@@ -129,6 +129,8 @@ export function createHud(app, game, { element, onPause }) {
       shakeT = Math.max(0, shakeT - dt); if (!shakeT) shakeAmp = 0;
       flashT = Math.max(0, flashT - dt);
       if (E.name && E.name !== nameShown) { nameShown = E.name; foeName.textContent = E.name; }
+      const lb = label ? label() : '';
+      if (lb !== stage.textContent) { stage.textContent = lb; stage.hidden = !lb; }
       foeHp.set(E.hp || 0, E.maxHp || 1, dt);
       const pk = `${E.phase || 1}/${E.phases || 1}`;
       if (pk !== pipKey) {
