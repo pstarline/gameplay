@@ -41,12 +41,13 @@ function perform(G, spell, q, inkSpent) {
       return 'hit';
     case 'ward':
       if (!threatForWard(G)) return wrong(G, spell);
-      p.shield = { t: P.active, age: 0, parryWin: P.parry, parry: P.parry, cut: P.cut, spell, quality: q, used: false, ref: null };
+      p.shield = { t: P.active, age: 0, parryWin: P.parry + G.mod('parry'), parry: P.parry + G.mod('parry'),
+        cut: Math.min(0.97, P.cut + G.mod('cut')), spell, quality: q, used: false, ref: null };
       G.rule.onWard(spell);
       return 'block';
     case 'reflect':
       if (!threatForReflect(G)) return wrong(G, spell);
-      p.reflect = { t: P.window, age: 0, window: P.window, perfect: P.perfect, spell, quality: q, used: false, ref: null };
+      p.reflect = { t: P.window, age: 0, window: P.window, perfect: P.perfect + G.mod('perfect'), spell, quality: q, used: false, ref: null };
       return 'reflect';
     case 'interrupt': {
       if (!(ai.move && ai.move.kind === 'channel' && e.intent)) return wrong(G, spell);
@@ -56,6 +57,8 @@ function perform(G, spell, q, inkSpent) {
       G.stats.interrupts++;
       G.emit('interrupt', perfect);
       pushFx(G, 'label', perfect ? '완벽 끊기!' : '끊기!', '#fd6', 0, 30);
+      G.kick(perfect ? 0.45 : 0.25, perfect ? 0.08 : 0.04, perfect ? 0.4 : 0, '#fd6');
+      if (G.mod('interruptInk')) G.addInk(G.mod('interruptInk'));
       damageEnemy(G, spell.power, { spell, quality: q });
       bumpCombo(G);
       return perfect ? 'perfectInterrupt' : 'interrupt';
@@ -66,14 +69,16 @@ function perform(G, spell, q, inkSpent) {
       G.emit('guardBreak');
       G.stats.breaks++;
       pushFx(G, 'label', '관통!', '#fd6', 0, 30);
+      G.kick(0.4, 0.07, 0.3, '#fd6');
       damageEnemy(G, spell.power, { spell, quality: q });
-      e.vulnerable = P.vulnerable;
+      e.vulnerable = P.vulnerable + G.mod('vuln');
       bumpCombo(G);
       return 'break';
     case 'burst': {
       if (e.guard) return wrong(G, spell, q, spell.power);
       const on = e.staggered > 0;
-      for (let i = 0; i < P.hits; i++) {
+      const hits = P.hits + G.mod('burstHits');
+      for (let i = 0; i < hits; i++) {
         G.bolts.push({ t: 0.1 + i * 0.08, life: 0.1, spell, q, dmg: spell.power, mul: on ? 1 : P.offMul, combo: i === 0, noStatus: i > 0 });
       }
       return on ? 'burst' : 'hit';
@@ -83,6 +88,8 @@ function perform(G, spell, q, inkSpent) {
       return 'curse';
     case 'ult': {
       e.guard = false;
+      G.stats.ults++;
+      G.kick(0.9, 0.14, 1, '#ffffff');
       damageEnemy(G, spell.power * inkSpent / TIMING.inkMax, { spell, quality: q });
       if (st.enemy.hp > 0) stagger(G, 1.5);
       bumpCombo(G);
@@ -111,9 +118,10 @@ export function handleCast(G, g, echoed = false) {
     else return fizzle(G, FIZ.noInk);
   }
   G.stats.casts++;
+  if (q === 'perfect') G.stats.perfectCasts++;
   if (st.sequence) G.sequenceStep(g.shape);
   const outcome = perform(G, spell, q, spent);
-  const rec = spell.params.recover * (G.rule.recoverMul ? G.rule.recoverMul(spell) : 1);
+  const rec = spell.params.recover * (G.rule.recoverMul ? G.rule.recoverMul(spell) : 1) * Math.max(0.3, 1 - G.mod('recover'));
   p.recover = Math.max(p.recover, rec);
   const last = { shape: spell.shape, role: spell.role, quality: q, outcome, t: st.time };
   st.lastCast = last;
@@ -129,7 +137,7 @@ export function handleCast(G, g, echoed = false) {
 /** Player timers: ink, ward/reflect windows, recovery, bolts in flight. dt = sim seconds. */
 export function updatePlayer(G, dt) {
   const st = G.state, p = st.player;
-  p.ink = Math.min(p.maxInk, p.ink + TIMING.inkRegen * dt);
+  p.ink = Math.min(p.maxInk, p.ink + TIMING.inkRegen * Math.max(0.2, 1 + G.mod('regen')) * dt);
   if (p.recover > 0) p.recover = Math.max(0, p.recover - dt);
   const sh = p.shield;
   if (sh) {
@@ -151,7 +159,7 @@ export function updatePlayer(G, dt) {
     if (st.over || st.enemy.hp <= 0) continue;
     if (b.curse) {
       const s = b.spell, mul = b.q === 'faint' ? 0.7 : b.q === 'perfect' ? 1.3 : 1;
-      applyStatus(st.enemy.statuses, 'curse', s.power * mul, s.params.dur, { weak: s.params.weak, grow: G.rule.curseGrow || 0 });
+      applyStatus(st.enemy.statuses, 'curse', s.power * mul, s.params.dur + G.mod('curseDur'), { weak: s.params.weak, grow: G.rule.curseGrow || 0 });
       G.emit('status', 'curse', 'enemy');
       G.stats.hits++;
       continue;

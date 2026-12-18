@@ -54,7 +54,7 @@ test('fire: attacks build heat that boosts damage; overheat burns the caster', (
 test('ice: a parry freezes the foe', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
-  stepIntentTo(game, inp, 0.95); // slash tell 1.1 s → 0.15 s before impact
+  stepIntentTo(game, inp, st.enemy.intent.tell - 0.15); // 0.15 s before impact
   cast(game, inp, 'circle');
   step(game, inp, 0.25);
   assert.ok(st.enemy.statuses.some((s) => s.id === 'freeze'));
@@ -84,13 +84,13 @@ test('lightning: casting on the beat stacks', () => {
 test('light: parries charge radiance; a full gauge makes the next ward heal', () => {
   const { game, G, inp, st } = duel('light');
   for (let i = 0; i < 3; i++) {
-    G.startMove('slash'); stepIntentTo(game, inp, 0.85); cast(game, inp, 'circle'); step(game, inp, 1.5);
+    G.startMove('slash'); stepIntentTo(game, inp, st.enemy.intent.tell - 0.25); cast(game, inp, 'circle'); step(game, inp, 1.8);
     G.ai.phase = 'idle'; G.ai.timer = 1e9;
     st.enemy.statuses.length = 0; // blind could make the next strike miss
   }
   assert.equal(st.player.rule.value, 3);
   st.player.hp = 50;
-  G.startMove('slash'); stepIntentTo(game, inp, 0.85); cast(game, inp, 'circle');
+  G.startMove('slash'); stepIntentTo(game, inp, st.enemy.intent.tell - 0.25); cast(game, inp, 'circle');
   assert.ok(st.player.hp >= 64);
 });
 

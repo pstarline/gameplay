@@ -4,6 +4,7 @@
 // M2: earth has no gauge mechanic beyond its spell data (longer/stronger wards, slow heavy attacks).
 // M2: wind "faster recovery" only shortens ward/reflect lockout; no stroke-direction push.
 import { applyStatus } from './statuses.js';
+import { ruleParams } from './mods.js';
 
 const OFFENSIVE = new Set(['attack', 'burst', 'break', 'interrupt', 'ult']);
 
@@ -11,7 +12,7 @@ function base(G, el) {
   const def = G.data.elements && G.data.elements[el];
   const r = (def && def.rule) || { id: el, name: el, params: {} };
   return {
-    id: r.id, p: r.params || {},
+    id: r.id, p: G.mods ? ruleParams(G, r.params) : (r.params || {}),
     view: { name: r.name, value: 0, max: 1, label: '' },
     costMul: () => 1, dmgMul: () => 1,
     onCast() {}, onHit() {}, onParry() {}, onReflect() {}, onWard() {}, onHurt() {}, update() {},
