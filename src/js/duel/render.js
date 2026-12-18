@@ -8,7 +8,7 @@ const FOOT_Y = ARENA.y + 164; // keeps a 125 px foe clear of the UI intent icon 
 const CAM_Y = ARENA.y + ARENA.h - 14;
 const STAFF = { x: CX + 46, y: ARENA.y + ARENA.h - 30 };
 const FOE_HANDS_Y = FOOT_Y - 70;
-const GLYPH = { strike: '○', heavy: '○', missile: 'V', volley: 'V', channel: '—', guard: '↑', curse: '!', feint: '○' };
+const GLYPH = { strike: '○', heavy: '○', missile: 'V', volley: 'V', channel: '—', guard: 'ρ', curse: '!', feint: '○' };
 const KIND_COLOR = { strike: '#ff6a4a', heavy: '#ff2a2a', missile: '#6ab8ff', volley: '#6ab8ff', channel: '#c07aff', guard: '#e8d27a', curse: '#3a3a5a' };
 const FOE_COLOR = { fire: '#a8432a', ice: '#5a8eb0', water: '#2e5ea8', wind: '#5aa08a', earth: '#7a5a3a', lightning: '#a8902a', light: '#c8b88a', shadow: '#4a3a6a', nature: '#3a7a3a', arcane: '#8a3a8a' };
 

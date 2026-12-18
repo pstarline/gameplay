@@ -20,7 +20,7 @@ export const OUTCOME_TEXT = {
 /** Intent labels (floor-1 intent icon caption). */
 export const INTENT_TEXT = {
   strike: '근접 공격 → ○', heavy: '강공격 → ○', missile: '마법탄 → V', volley: '연속 마법탄 → V',
-  channel: '주문 준비 → —', guard: '방어 자세 → ↑', feint: '근접 공격 → ○', curse: '먹물 뿌리기',
+  channel: '주문 준비 → —', guard: '방어 자세 → ρ', feint: '근접 공격 → ○', curse: '먹물 뿌리기',
 };
 
 export const STATUS_NAME = {
@@ -40,8 +40,13 @@ export const DUEL_BANNERS = {
     mirror: '거울 세계! 룬이 좌우로 뒤집혀요',
     sequence: '봉인의 순서! 보이는 순서대로 룬을 그리세요',
   },
+  bossIntro: '{title} · {name}',
+  revive: '불사조의 가호! 다시 일어섰어요',
   death: '쓰러졌어요…',
   victory: '탑 정복!',
 };
 
-export const DUEL_STRINGS = { FIZZLE: DUEL_FIZZLE, OUTCOME: OUTCOME_TEXT, INTENT: INTENT_TEXT, STATUS: STATUS_NAME, BANNERS: DUEL_BANNERS };
+/** Reward card labels. */
+export const REWARD_TEXT = { common: '일반', rare: '희귀', epic: '영웅', rune: '새 룬', relic: '유물', heal: '회복', upgrade: '강화', bossGift: '보스 보상' };
+
+export const DUEL_STRINGS = { FIZZLE: DUEL_FIZZLE, OUTCOME: OUTCOME_TEXT, INTENT: INTENT_TEXT, STATUS: STATUS_NAME, BANNERS: DUEL_BANNERS, REWARD: REWARD_TEXT };
