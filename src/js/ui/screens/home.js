@@ -28,8 +28,9 @@ export function homeScene(app) {
   const startDaily = () => {
     if (daily) { app.toast('오늘의 결투는 하루에 한 번이에요. 내일 다시 만나요!'); return; }
     app.scenes.push('confirm', {
-      title: MODE_NAME.daily, text: `오늘은 모두가 ${(app.element(dEl) || {}).name || ''} 속성으로 같은 탑에 올라요. 기회는 하루 한 번!`,
-      ok: '도전', onOk: () => app.go('duel', { mode: 'daily', element: dEl, seed, easy: !!save.data.easy }),
+      title: MODE_NAME.daily, text: `오늘은 모두가 ${(app.element(dEl) || {}).name || ''} 속성으로 같은 탑에 올라요. 기회는 하루 한 번!`
+        + (save.data.run && save.data.run.mode === 'run' ? ' 진행 중인 모험은 사라져요.' : ''), // only one saved run
+      ok: '도전', danger: !!(save.data.run && save.data.run.mode === 'run'), onOk: () => app.go('duel', { mode: 'daily', element: dEl, seed, easy: !!save.data.easy }),
     });
   };
 
