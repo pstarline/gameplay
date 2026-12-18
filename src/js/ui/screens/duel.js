@@ -143,7 +143,11 @@ export function duelScene(app, params) {
     setTimeout(() => {
       if (app.scenes.top !== scene) return;
       app.scenes.push('confirm', { title: '훈련 완료!', text: '적의 자세를 읽고 알맞은 룬으로 답하면 돼요. 이제 탑에 도전해 볼까요?',
-        ok: '모험 시작', cancel: '홈으로', onOk: () => app.go('duel', { mode: 'run', element }), onCancel: () => app.go('title'), lock: true });
+        ok: '모험 시작', cancel: '홈으로', lock: true, onCancel: () => app.go('title'),
+        onOk: () => { // through the run setup, so the first run is offered 견습 모드 like from home
+          app.go('title');
+          app.scenes.push('runSetup', { element, onStart: (asc, ez) => app.go('duel', { mode: 'run', element, ascension: asc, easy: ez }) });
+        } });
     }, 1200);
   }
 
