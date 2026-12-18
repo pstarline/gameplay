@@ -78,6 +78,7 @@ async function flow(browser, port, [w, h, dpr], mode) {
   await M2.run(page, tag, () => duelChecks(page, tag));
   await M2.screens(page, tag);
   await M2.daily(page, tag);
+  await M2.resumeAndWin(page, tag);
   errors.forEach((e) => check(false, e));
   await ctx.close();
 }

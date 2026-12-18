@@ -110,7 +110,10 @@ export function duelScene(app, params) {
     app.save.recordRun(mode, sum);
     const after = app.save.data.records.ascensionUnlocked;
     const unlocked = evaluateAchievements(app, sum);
-    const retry = mode === 'run' ? () => app.go('duel', { mode: 'run', element: sum.element, ascension: sum.ascension }) : null;
+    const retry = mode !== 'run' ? null : after > 0 ? () => { // pick the ascension level again once one is open
+      app.go('title');
+      app.scenes.push('runSetup', { element: sum.element, onStart: (asc) => app.go('duel', { mode: 'run', element: sum.element, ascension: asc }) });
+    } : () => app.go('duel', { mode: 'run', element: sum.element, ascension: sum.ascension });
     setTimeout(() => {
       if (!app.scenes.stack.includes(scene)) return;
       app.go('summary', { summary: sum, unlocked, newAscension: after > before ? after : 0, onRetry: retry });
@@ -120,7 +123,7 @@ export function duelScene(app, params) {
   /** 포기 (run) / 연습 끝내기 / 튜토리얼 건너뛰기 from the pause menu. */
   function quit() {
     if (flow && !ended) {
-      ended = true; flow.stop();
+      ended = true; flow.stop(); app.input.setEnabled(false);
       finishRun(flow.summary(false, { ...ui, time: t }), 0);
       return;
     }

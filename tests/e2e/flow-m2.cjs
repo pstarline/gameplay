@@ -168,4 +168,38 @@ async function daily(page, tag) {
   check(await top(page) === 'title', `${tag}: daily is once per day`);
 }
 
-module.exports = { tutorial, home, run, screens, daily, stack, winDuel, loseRun };
+/** Resume after a reload (checkpoint), then (stub engine) a full victory → 탑 정복 → ascension select. */
+async function resumeAndWin(page, tag) {
+  await page.click('.b-run'); await closeHint(page);
+  if (await top(page) === 'runSetup') await page.click('.b-go');
+  await sceneIs(page, 'intro'); await page.click('.b-fight'); await sceneIs(page, 'duel');
+  await winDuel(page); await sceneIs(page, 'reward', 5000); await page.click('.rw-card[data-i="0"]'); await page.click('.b-take');
+  await sceneIs(page, 'intro'); await page.waitForTimeout(400);
+  await page.reload(); await sceneIs(page, 'title', 15000);
+  check(await page.locator('.b-resume-run').count() === 1, `${tag}: home offers 이어하기 after a reload`);
+  await page.click('.b-resume-run'); await closeHint(page);
+  check(await sceneIs(page, 'intro'), `${tag}: resume shows the intro card`);
+  const pos = await page.evaluate(() => { const s = window.__rc.game.state; return `${(s.run && s.run.floor) || s.floor}-${(s.run && s.run.duel) || s.duel}`; });
+  check(pos === '1-2', `${tag}: resumed at the saved duel (${pos})`);
+  await page.click('.b-fight'); await sceneIs(page, 'duel');
+  const canWin = await page.evaluate(() => !!(window.__rc.game.debug && window.__rc.game.debug.winRun));
+  if (!canWin) { await loseRun(page); await sceneIs(page, 'summary', 5000); await page.click('.b-home'); await sceneIs(page, 'title'); return; }
+  await page.evaluate(() => window.__rc.game.debug.winRun());
+  check(await sceneIs(page, 'summary', 6000), `${tag}: victory shows the summary`);
+  check((await page.locator('.sum-title').textContent()).includes('탑 정복'), `${tag}: 탑 정복 title`);
+  check(await page.locator('.sum-asc').count() === 1, `${tag}: ascension 1 unlocked on the first win`);
+  check(await page.locator('.credits').count() === 1, `${tag}: credits roll on victory`);
+  await page.waitForTimeout(400); await auditLayout(page, `${tag} victory`); await shot(page, `${tag}-18-victory`);
+  await page.click('.b-retry-run');
+  check(await sceneIs(page, 'runSetup'), `${tag}: 다시 도전 opens the ascension select`);
+  check(await page.locator('.asc-row').count() === 2, `${tag}: base + ascension 1 to choose`);
+  await auditLayout(page, `${tag} ascension`); await shot(page, `${tag}-19-ascension`);
+  await page.click('.asc-row[data-asc="1"]'); await page.click('.b-go');
+  check(await sceneIs(page, 'intro'), `${tag}: ascension run starts`);
+  check(await page.evaluate(() => window.__rc.save.data.lastAscension === 1), `${tag}: ascension level remembered`);
+  await page.click('.b-fight'); await sceneIs(page, 'duel');
+  await page.click('.hud-pause'); await page.click('.scr-pause .b-quit'); await page.click('.b-ok');
+  await sceneIs(page, 'summary', 4000); await page.click('.b-home'); await sceneIs(page, 'title');
+}
+
+module.exports = { tutorial, home, run, screens, daily, resumeAndWin, stack, winDuel, loseRun };

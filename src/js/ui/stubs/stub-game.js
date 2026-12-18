@@ -17,7 +17,7 @@ const POWER = { attack: 10, burst: 16, curse: 8, ult: 40, break: 4, interrupt: 4
 
 const MODES = ['run', 'daily', 'practice', 'tutorial', 'm1', 'sim'];
 
-export function createGame({ art, data, element = 'fire', mode = 'm1', settings = {}, seed = 1, foe: foeOpt = null, ascension = 0 } = {}) {
+export function createGame({ art, data, element = 'fire', mode = 'm1', settings = {}, seed = 1, foe: foeOpt = null, ascension = 0, checkpoint = null } = {}) {
   if (!MODES.includes(mode)) throw new TypeError(`createGame: unknown mode ${mode}`);
   const handlers = {};
   const emit = (ev, ...a) => (handlers[ev] || []).slice().forEach((f) => { try { f(...a); } catch (e) { setTimeout(() => { throw e; }); } });
@@ -49,6 +49,11 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
   let t = 0, gap = 1.6, step = 0, hurtT = 0, attackT = 0, missile = null, smearT = 0, handAnim = 'idle', handT = 0, started = false;
   const fx = [];
   const P = s.player;
+  const cp = checkpoint && checkpoint.v === 'stub' ? checkpoint : null;
+  if (cp) { // resume at the start of the saved duel
+    Object.assign(s.run, { floor: cp.floor || 1, duel: cp.duel || 1, relics: (cp.relics || []).slice() });
+    s.floor = s.run.floor; s.duel = s.run.duel; P.hp = cp.hp || P.hp; if (Array.isArray(cp.shapes)) s.shapes = cp.shapes.slice();
+  }
   let E = null;
   function newFoe() {
     const id = foeIdFor(mode, s.run, { foe: foeOpt });
@@ -273,7 +278,7 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     },
     debug: {
       win() { E.hp = 1; hitEnemy(99); },
-      winRun() { for (let k = 0; k < 20 && !s.over; k++) { if (s.pendingReward) game.chooseReward(0); else { E.hp = 1; hitEnemy(99); } } },
+      winRun() { for (let k = 0; k < 40 && !s.over; k++) { if (s.pendingReward) game.chooseReward(0); else { E.hp = 1; hitEnemy(99); } } },
       phase() { if (E.phases > 1) { E.phase = 2; s.twist = 'mirror'; emit('bossPhase', 2, 'mirror'); } },
       tutorialStep() { const tu = s.tutorial; if (tu && !tu.done) cast({ shape: tu.expect, quality: 'good' }); },
       lose() { hurtPlayer(999, 'strike'); },
