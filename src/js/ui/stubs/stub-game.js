@@ -2,7 +2,8 @@
 // A tiny duel that honours the v2 Game API: one foe cycles telegraphed strike / missile / channel /
 // guard intents and reacts to casts (parry, block, reflect, interrupt, guard break, wrong answers).
 // `game.debug` exists only here (e2e uses it to reach the result screens quickly).
-import { ARENA, ROLE_OF, MOVE_ANSWER, START_SHAPES, TIMING, QUALITY_MUL } from '../../contract.js';
+import { ARENA, ROLE_OF, MOVE_ANSWER, TIMING, QUALITY_MUL, THEMES } from '../../contract.js';
+import { makeRng, foeIdFor, introOf, buildChoices, applyChoice, advanceRun, tutorialSteps, startShapes } from './stub-run.js';
 
 const MOVES = {
   strike: { tell: 1.1, dmg: 12, name: '내려베기' },
@@ -14,10 +15,15 @@ const CYCLE = ['strike', 'missile', 'strike', 'channel', 'guard', 'missile'];
 const INK = { attack: 12, ward: 14, reflect: 14, interrupt: 10, break: 16, burst: 18, curse: 20, ult: 80 };
 const POWER = { attack: 10, burst: 16, curse: 8, ult: 40, break: 4, interrupt: 4 };
 
-export function createGame({ art, data, element = 'fire', mode = 'm1', settings = {} } = {}) {
+const MODES = ['run', 'daily', 'practice', 'tutorial', 'm1', 'sim'];
+
+export function createGame({ art, data, element = 'fire', mode = 'm1', settings = {}, seed = 1, foe: foeOpt = null, ascension = 0 } = {}) {
+  if (!MODES.includes(mode)) throw new TypeError(`createGame: unknown mode ${mode}`);
   const handlers = {};
   const emit = (ev, ...a) => (handlers[ev] || []).slice().forEach((f) => { try { f(...a); } catch (e) { setTimeout(() => { throw e; }); } });
-  const foeDef = (data && data.foes && data.foes.grave_knight) || { name: '묘지 기사', hp: 160 };
+  const runMode = mode === 'run' || mode === 'daily';
+  const rng = makeRng(seed);
+  const foeDefOf = (id) => (data && data.foes && data.foes[id]) || { name: '묘지 기사', hp: 160 };
   const spellOf = (shape) => {
     const s = (data && data.spells && data.spells[element] && data.spells[element][shape])
       || (data && Array.isArray(data.SPELLS) && data.SPELLS.find((x) => x.id === `${element}.${shape}`));
@@ -28,18 +34,37 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
   const s = {
     player: { hp: 100, maxHp: 100, ink: 100, maxInk: 100, focus: TIMING.focusMax, maxFocus: TIMING.focusMax, shield: null, reflect: null,
       combo: 0, statuses: [], rule: { name: ruleName, value: 0, max: 5, label: '' } },
-    enemy: { id: 'grave_knight', name: foeDef.name || '묘지 기사', hp: Math.min(foeDef.hp || 160, 160), maxHp: Math.min(foeDef.hp || 160, 160),
-      phase: 1, phases: 1, anim: 'idle', statuses: [], intent: null, guard: false, staggered: 0, vulnerable: 0, channel: null },
-    floor: 1, duel: 1, duelsPerFloor: 4, element, shapes: START_SHAPES.slice(), timeScale: 1, paused: false, over: null,
+    enemy: null,
+    floor: 1, duel: 1, duelsPerFloor: runMode ? 4 : 1, element, shapes: startShapes(mode), timeScale: 1, paused: false, over: null,
     twist: null, smears: [], sequence: null, sequenceIndex: 0, pendingReward: null,
-    showIntent: settings.showIntent !== false, lastCast: null,
+    showIntent: settings.showIntent !== false, lastCast: null, ascension,
+    run: { floor: 1, duel: 1, duelsPerFloor: runMode ? 4 : 1, hp: 100, relics: [], history: [] },
+    tutorial: null, intro: null, fx: { shake: 0, hitstop: 0, flash: 0 },
   };
-  const stats = { time: 0, casts: 0, accuracy: 0, parries: 0, perfectReflects: 0, perfectInterrupts: 0, bestCombo: 0, damageTaken: 0, fizzles: 0, wrong: 0, good: 0 };
+  if (mode === 'tutorial') {
+    const steps = tutorialSteps(data);
+    s.tutorial = { step: 0, steps: steps.length, text: steps[0].text, expect: steps[0].expect, done: false, advice: null, list: steps };
+  }
+  const stats = { duelsWon: 0, time: 0, casts: 0, accuracy: 0, parries: 0, perfectReflects: 0, perfectInterrupts: 0, bestCombo: 0, damageTaken: 0, fizzles: 0, wrong: 0, good: 0 };
   let t = 0, gap = 1.6, step = 0, hurtT = 0, attackT = 0, missile = null, smearT = 0, handAnim = 'idle', handT = 0, started = false;
   const fx = [];
-  const P = s.player, E = s.enemy;
+  const P = s.player;
+  let E = null;
+  function newFoe() {
+    const id = foeIdFor(mode, s.run, { foe: foeOpt });
+    const d = foeDefOf(id);
+    const hp = mode === 'tutorial' ? 999 : Math.min(d.hp || 160, 160 + (s.run.floor - 1) * 20);
+    E = s.enemy = { id, name: d.name || id, hp, maxHp: hp, phase: 1, phases: d.boss ? 2 : 1, anim: 'idle', statuses: [], intent: null,
+      guard: false, staggered: 0, vulnerable: 0, channel: null };
+    s.intro = introOf(data, id); s.twist = null; s.smears = [];
+    P.shield = null; P.reflect = null; P.combo = 0; P.ink = P.maxInk;
+    step = 0; gap = 1.6; missile = null; started = false;
+  }
+  newFoe();
 
   function nextIntent() {
+    const tu = s.tutorial;
+    if (tu && !tu.done) { const mv = tu.list[tu.step].move; if (!mv) { E.vulnerable = 2; gap = 2; return; } step = CYCLE.indexOf(mv); }
     const kind = CYCLE[step++ % CYCLE.length];
     const m = MOVES[kind];
     E.intent = { kind, t: 0, dur: m.tell, icon: kind, answer: MOVE_ANSWER[kind], feint: false, name: m.name };
@@ -49,6 +74,8 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     emit('telegraph', { kind, name: m.name, dur: m.tell });
   }
   function hurtPlayer(dmg, kind) {
+    if (mode === 'tutorial' || mode === 'practice') dmg = Math.min(dmg, Math.max(0, P.hp - 1));
+    s.fx.shake = Math.min(1, s.fx.shake + 0.5); s.fx.flash = 0.6; s.fx.flashColor = '#d0202a';
     P.hp = Math.max(0, P.hp - dmg); stats.damageTaken += dmg; hurtT = 0.3; handAnim = 'hurt'; handT = 0.3;
     P.combo = 0;
     emit('hurt', dmg, kind);
@@ -59,18 +86,34 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     dmg = Math.max(1, Math.round(dmg));
     E.hp = Math.max(0, E.hp - dmg); attackT = 0.2;
     emit('hit', dmg, crit);
-    if (E.hp <= 0) { E.anim = 'die'; end('victory'); }
+    if (crit) s.fx.hitstop = 0.06;
+    if (E.hp <= 0) {
+      if (mode === 'practice' || mode === 'tutorial') { E.hp = E.maxHp; return; }
+      E.anim = 'die'; foeDown();
+    }
   }
   function stagger(sec) {
     E.staggered = sec; E.intent = null; E.channel = null; E.guard = false; E.anim = 'stagger'; gap = sec + 0.4;
     emit('stagger', sec);
   }
   function combo() { P.combo++; stats.bestCombo = Math.max(stats.bestCombo, P.combo); if (P.combo >= 2) emit('combo', P.combo); P.rule.value = Math.min(P.rule.max, P.rule.value + 1); }
+  function finalStats(won) {
+    stats.accuracy = stats.casts ? stats.good / stats.casts : 0;
+    return { ...stats, mode, element, ascension, win: won, floor: s.run.floor, duel: s.run.duel, relics: s.run.relics.length };
+  }
   function end(kind) {
     if (s.over) return;
     s.over = kind; E.intent = null; E.channel = null;
-    stats.accuracy = stats.casts ? stats.good / stats.casts : 0;
-    if (kind === 'victory') { emit('duelWin', { id: E.id, name: E.name }); emit('victory', { ...stats }); } else emit('death', { ...stats });
+    if (kind === 'victory') emit('victory', finalStats(true)); else emit('death', finalStats(false));
+  }
+  function foeDown() {
+    if (s.over || s.pendingReward) return;
+    E.intent = null; E.channel = null; missile = null;
+    stats.duelsWon++; s.run.history.push(E.id);
+    emit('duelWin', { id: E.id, name: E.name });
+    if (!runMode || (s.run.floor >= 3 && s.run.duel >= s.run.duelsPerFloor)) { if (runMode) emit('floorClear', s.run.floor); end('victory'); return; }
+    s.pendingReward = buildChoices(rng, s, data);
+    emit('reward', s.pendingReward);
   }
 
   function resolveIntent() {
@@ -136,6 +179,15 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
       fx.push({ key: `${element}.${role}`, t: 0, life: 0.35 });
     }
     if (outcome === 'wrong') { stats.wrong++; P.combo = 0; }
+    const tu = s.tutorial;
+    if (tu && !tu.done) {
+      if (g.shape === tu.expect) {
+        tu.step++; tu.advice = null;
+        if (tu.step >= tu.steps) { tu.done = true; tu.text = '훌륭해요! 이제 진짜 결투를 할 준비가 됐어요.'; tu.expect = null; E.intent = null; }
+        else { const st = tu.list[tu.step]; tu.text = st.text; tu.expect = st.expect; E.intent = null; E.guard = false; E.channel = null; gap = 0.8; }
+        emit('tutorial', tu.step);
+      } else tu.advice = '그 룬이 아니에요. 아래 안내를 보고 다시 그려 보세요.';
+    }
     s.lastCast = { shape: g.shape, role, quality: g.quality, outcome, t };
     emit('cast', sp, g, outcome);
   }
@@ -145,12 +197,22 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     on(ev, f) { (handlers[ev] ||= []).push(f); },
     off(ev, f) { handlers[ev] = (handlers[ev] || []).filter((x) => x !== f); },
     pause(v) { s.paused = !!v; },
-    chooseReward() {},
-    checkpoint() { return { element, hp: P.hp }; },
+    chooseReward(i) {
+      const list = s.pendingReward;
+      if (!list) return;
+      applyChoice(s, list[i], emit);
+      s.pendingReward = null;
+      if (advanceRun(s, emit)) { end('victory'); return; }
+      newFoe();
+      s.run.hp = P.hp;
+    },
+    checkpoint() { return { v: 'stub', element, mode, hp: P.hp, floor: s.run.floor, duel: s.run.duel, shapes: s.shapes.slice(), relics: s.run.relics.slice() }; },
     update(dt, input) {
-      if (!started) { started = true; emit('duelStart', { id: E.id, name: E.name }); }
+      if (!started) { started = true; emit('duelStart', { id: E.id, name: E.name }); if (runMode && s.intro.boss) emit('bossIntro', { id: E.id, name: E.name }); }
       const evs = input && input.poll ? input.poll() : [];
-      if (s.paused || s.over) return;
+      for (const k of ['shake', 'flash']) s.fx[k] = Math.max(0, s.fx[k] - dt * 2.5);
+      if (s.fx.hitstop > 0) { s.fx.hitstop = Math.max(0, s.fx.hitstop - dt); return; }
+      if (s.paused || s.over || s.pendingReward) return;
       // focus: world time slows while a stroke is in progress
       const drawing = !!(input && input.drawing);
       if (drawing && P.focus > 0) { P.focus = Math.max(0, P.focus - dt); s.timeScale = TIMING.focusScale; } else { s.timeScale = 1; if (!drawing) P.focus = Math.min(P.maxFocus, P.focus + dt * 0.5); }
@@ -181,7 +243,7 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     },
     render(ctx) {
       const at = t;
-      try { art.drawArena(ctx, 'crypt', at, ARENA); } catch { ctx.fillStyle = '#1d1530'; ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h); }
+      try { art.drawArena(ctx, THEMES[s.run.floor] || 'crypt', at, ARENA); } catch { ctx.fillStyle = '#1d1530'; ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h); }
       const cx = ARENA.x + ARENA.w / 2, footY = ARENA.y + 166;
       const lunge = E.anim === 'attack' ? 1.12 : 1;
       try { art.drawFoe(ctx, E.id, E.anim, at, cx, footY + (lunge > 1 ? 10 : 0), { flash: attackT > 0.1 && E.anim !== 'attack', scale: lunge, alpha: s.over === 'victory' ? 0.5 : 1 }); } catch { /* art fallback missing */ }
@@ -211,6 +273,9 @@ export function createGame({ art, data, element = 'fire', mode = 'm1', settings 
     },
     debug: {
       win() { E.hp = 1; hitEnemy(99); },
+      winRun() { for (let k = 0; k < 20 && !s.over; k++) { if (s.pendingReward) game.chooseReward(0); else { E.hp = 1; hitEnemy(99); } } },
+      phase() { if (E.phases > 1) { E.phase = 2; s.twist = 'mirror'; emit('bossPhase', 2, 'mirror'); } },
+      tutorialStep() { const tu = s.tutorial; if (tu && !tu.done) cast({ shape: tu.expect, quality: 'good' }); },
       lose() { hurtPlayer(999, 'strike'); },
       intent(kind) { E.intent = null; E.guard = false; E.channel = null; step = CYCLE.indexOf(kind); nextIntent(); },
       smear() { s.smears = [{ x: 60, y: 290, w: 40, h: 30 }, { x: 140, y: 330, w: 36, h: 28 }]; smearT = 3; },

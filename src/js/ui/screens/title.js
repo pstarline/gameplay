@@ -70,5 +70,5 @@ export function confirmScene(app, p) {
       h('div.row.dialog-btns',
         btn(p.cancel || '취소', () => { close(); p.onCancel && p.onCancel(); }, { cls: 'grow b-cancel', sound: 'ui.back' }),
         btn(p.ok || '확인', () => { close(); p.onOk && p.onOk(); }, { kind: p.danger ? 'danger' : 'primary', cls: 'grow b-ok' }))));
-  return { el, overlay: true };
+  return { el, overlay: true, back() { if (p.lock) { close(); p.onCancel && p.onCancel(); return true; } return false; } };
 }

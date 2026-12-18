@@ -1,10 +1,17 @@
-// Duel scene: owns the Game, wires input / HUD / 주문서 / audio, detects the end of the duel.
+// Duel scene for every mode ('run' | 'daily' | 'practice' | 'tutorial' | 'm1'): owns the Game, wires input /
+// HUD / 주문서 / relic bar / tutorial panel / audio / juice; run modes hand the flow to run-flow.js.
 // Render order: arena (game.render, clipped, shaken) → HUD canvas layer → 주문서.
-import { ARENA } from '../../contract.js';
+import { ARENA, VIEW_W, VIEW_H } from '../../contract.js';
 import { h } from '../dom.js';
 import { createHud } from '../hud.js';
 import { createPad } from '../pad.js';
 import { OUTCOME_TEXT } from '../text.js';
+import { createGameFor, runState } from '../modes.js';
+import { createRunFlow } from '../run-flow.js';
+import { createRelicBar } from '../relic-bar.js';
+import { createTutorialPanel } from '../tutorial-panel.js';
+import { evaluateAchievements, showUnlocks } from '../achievements.js';
+import { fxOf } from '../juice.js';
 
 /** Wraps Input so the UI sees 'pause' / 'blocked' events the engine would otherwise swallow. */
 function inputProxy(input, onPause, onBlocked) {
@@ -28,79 +35,136 @@ function inputProxy(input, onPause, onBlocked) {
 }
 
 export function duelScene(app, params) {
-  const element = params.element || app.save.data.lastElement || 'fire';
-  const settings = app.settings;
-  const game = app.mods.createGame({
-    art: app.art, data: app.data.raw, element, mode: 'm1',
-    settings: { uiHud: true, showIntent: true, alwaysIntent: !!settings.alwaysIntent, reduceMotion: !!settings.reduceMotion },
-  });
+  const mode = params.mode || 'm1';
+  const isRun = mode === 'run' || mode === 'daily';
+  const cp = params.resume || null;
+  const game = createGameFor(app, { mode, element: params.element || app.save.data.lastElement || 'fire', ascension: params.ascension || 0,
+    foe: params.foe, seed: params.seed, checkpoint: cp });
+  const element = game.state.element || params.element || 'fire';
   app.game = game;
-  let paused = false, ended = false, t = 0, endT = 0;
-  const ui = { casts: 0, fizzles: 0, parries: 0, perfectReflects: 0, perfectInterrupts: 0, bestCombo: 0, damageTaken: 0, hits: 0 };
+  let paused = false, ended = false, t = 0;
+  const ui = { casts: 0, fizzles: 0, wrong: 0, parries: 0, perfectReflects: 0, perfectInterrupts: 0, bestCombo: 0, damageTaken: 0, hits: 0 };
 
   const openPause = () => {
     if (paused || ended || app.scenes.top !== scene) return;
-    paused = true;
-    game.pause(true);
-    app.scenes.push('pause', { element, game });
+    overlay('pause', { element, game, mode, onQuit: quit });
   };
-  const hud = createHud(app, game, { element, onPause: openPause });
+  /** Pushes an overlay over the duel and holds the engine until it closes (scene.resume). */
+  function overlay(id, p) { paused = true; game.pause(true); app.scenes.push(id, p); }
+
+  const runLabel = () => { const r = runState(game); return isRun ? `${r.floor}-${r.duel}` : mode === 'practice' ? '연습' : mode === 'tutorial' ? '훈련' : ''; };
+  const hud = createHud(app, game, { element, onPause: openPause, label: runLabel });
   const pad = createPad(app, game, { element });
+  const relics = isRun ? createRelicBar(app, game) : null;
+  const tut = mode === 'tutorial' ? createTutorialPanel(app, game, { element, onSkip: () => skipTutorial(), onDone: () => tutorialDone() }) : null;
   const proxy = inputProxy(app.input, openPause, (reason) => pad.onBlocked(reason));
-  const el = h('div.duel.pass', hud.el, pad.el);
+  const el = h('div.duel.pass', hud.el, relics && relics.el, tut && tut.el, pad.el);
   app.tint(el, element);
   const S = app.data.duelStrings || {};
 
-  // ── events: stats, pad stamp, end of duel ──
+  const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed: params.seed, overlay, get scene() { return scene; } }) : null;
+
+  // ── events: stats, pad stamp, juice, end of duel ──
   const unbindAudio = app.audio.bindGame(game, element);
+  const buzz = (k) => app.juice.buzz(k);
   const handlers = {
-    cast: (spell, g, outcome) => { ui.casts++; pad.onCast(spell, g, outcome, OUTCOME_TEXT[outcome] || (S.OUTCOME && S.OUTCOME[outcome])); },
+    cast: (spell, g, outcome) => { ui.casts++; if (outcome === 'wrong') { ui.wrong++; buzz('wrong'); } pad.onCast(spell, g, outcome, OUTCOME_TEXT[outcome] || (S.OUTCOME && S.OUTCOME[outcome])); },
     fizzle: (reason) => { ui.fizzles++; pad.onFizzle(reason); },
     parry: () => { ui.parries++; pad.onWardResult(OUTCOME_TEXT.parry); },
     block: (leak) => pad.onWardResult(leak > 0 ? `막음 (-${Math.round(leak)})` : OUTCOME_TEXT.block),
-    reflect: (perfect) => { if (perfect) ui.perfectReflects++; pad.onWardResult(OUTCOME_TEXT[perfect ? 'perfectReflect' : 'reflect']); },
+    reflect: (perfect) => { if (perfect) { ui.perfectReflects++; buzz('perfect'); } pad.onWardResult(OUTCOME_TEXT[perfect ? 'perfectReflect' : 'reflect']); },
     feint: () => pad.onWardResult('속임수에 낭비', true),
-    interrupt: (perfect) => { if (perfect) ui.perfectInterrupts++; },
+    interrupt: (perfect) => { if (perfect) ui.perfectInterrupts++; buzz(perfect ? 'perfect' : 'interrupt'); },
+    guardBreak: () => buzz('guardBreak'),
     combo: (n) => { ui.bestCombo = Math.max(ui.bestCombo, n || 0); },
     hurt: (dmg) => { ui.damageTaken += dmg || 0; pad.onWardResult('막지 못했어요', true); },
-    hit: () => { ui.hits++; },
-    duelWin: () => end(true),
+    hit: (dmg, crit) => { ui.hits++; if (crit) buzz('crit'); },
+    learn: () => buzz('learn'),
+    duelWin: () => { if (!isRun) end(true); },
     victory: () => end(true),
     death: () => end(false),
   };
   for (const [k, f] of Object.entries(handlers)) game.on(k, f);
 
-  // first duel: explain the four core answers once
-  const showHint = !app.save.data.hintSeen && !params.noHint;
+  // first duel without the tutorial: explain the four core answers once
+  const showHint = !app.save.data.hintSeen && !params.noHint && mode !== 'tutorial';
 
   function end(won) {
-    if (ended) return;
-    ended = true; endT = 0;
+    if (ended || mode === 'tutorial' || mode === 'practice') return;
+    ended = true;
+    app.input.setEnabled(false);
+    if (flow) {
+      const sum = flow.summary(won, { ...ui, time: t });
+      flow.stop();
+      finishRun(sum);
+      return;
+    }
     const st = { ...ui, ...(game.stats || {}) };
     st.time = st.time || t;
     st.bestCombo = Math.max(st.bestCombo || 0, ui.bestCombo);
     app.save.recordDuel(st, won);
-    app.input.setEnabled(false);
     setTimeout(() => { if (app.scenes.top === scene) app.scenes.push('outcome', { won, stats: st, element, foe: game.state.enemy && game.state.enemy.name }); }, won ? 1300 : 1000);
+  }
+  function finishRun(sum, delay = sum.won ? 1500 : 1100) {
+    const before = app.save.data.records.ascensionUnlocked;
+    app.save.recordRun(mode, sum);
+    const after = app.save.data.records.ascensionUnlocked;
+    const unlocked = evaluateAchievements(app, sum);
+    const retry = mode === 'run' ? () => app.go('duel', { mode: 'run', element: sum.element, ascension: sum.ascension }) : null;
+    setTimeout(() => {
+      if (!app.scenes.stack.includes(scene)) return;
+      app.go('summary', { summary: sum, unlocked, newAscension: after > before ? after : 0, onRetry: retry });
+      showUnlocks(app, unlocked);
+    }, delay);
+  }
+  /** 포기 (run) / 연습 끝내기 / 튜토리얼 건너뛰기 from the pause menu. */
+  function quit() {
+    if (flow && !ended) {
+      ended = true; flow.stop();
+      finishRun(flow.summary(false, { ...ui, time: t }), 0);
+      return;
+    }
+    if (mode === 'tutorial') { skipTutorial(); return; }
+    app.go('title');
+  }
+  function skipTutorial() {
+    app.save.data.tutorialDone = true; app.save.flush();
+    app.go('title');
+  }
+  function tutorialDone() {
+    if (ended) return;
+    ended = true;
+    Object.assign(app.save.data, { tutorialDone: true, hintSeen: true }); app.save.flush();
+    app.audio.play('victory'); app.juice.buzz('victory');
+    setTimeout(() => {
+      if (app.scenes.top !== scene) return;
+      app.scenes.push('confirm', { title: '훈련 완료!', text: '적의 자세를 읽고 알맞은 룬으로 답하면 돼요. 이제 탑에 도전해 볼까요?',
+        ok: '모험 시작', cancel: '홈으로', onOk: () => app.go('duel', { mode: 'run', element }), onCancel: () => app.go('title'), lock: true });
+    }, 1200);
   }
 
   const scene = {
     el, input: true,
-    music: 'floor1',
+    music: () => (mode === 'tutorial' || mode === 'practice' ? 'floor1' : `floor${Math.min(3, game.state.floor || 1)}`),
     enter() {
-      if (showHint) { paused = true; game.pause(true); app.scenes.push('hint', { element, onClose: () => { app.save.data.hintSeen = true; app.save.flush(); } }); }
+      if (mode === 'daily' && !cp) app.save.startDaily(element);
+      if (showHint) overlay('hint', { element, onClose: () => { app.save.data.hintSeen = true; app.save.flush(); if (flow && !ended) flow.start(); } });
+      else if (flow) flow.start();
     },
     exit() {
+      ended = true;
+      if (flow) flow.stop();
       for (const [k, f] of Object.entries(handlers)) game.off(k, f);
-      unbindAudio(); hud.destroy(); pad.destroy();
+      unbindAudio(); hud.destroy(); pad.destroy(); if (relics) relics.destroy(); if (tut) tut.destroy();
       app.input.setBlocked([]); app.input.setMirror(false); app.input.setAllowed(null);
       if (app.game === game) app.game = null;
     },
-    /** Called by the scene stack when an overlay (pause, hint, settings) closes. */
+    /** Called by the scene stack when an overlay (pause, hint, intro, reward…) closes. */
     resume() {
-      if (!paused || ended) return;
+      if (!paused) return;
       paused = false; game.pause(false);
       proxy.muted = true; app.input.poll(); proxy.muted = false; // drop stale events
+      app.input.setEnabled(!ended);
     },
     back() { openPause(); return true; },
     autoPause() { if (!ended) openPause(); },
@@ -114,21 +178,28 @@ export function duelScene(app, params) {
       if (Array.isArray(s.shapes)) app.input.setAllowed(s.shapes);
       game.update(dt, proxy);
       if (!ended && s.over) end(s.over === 'victory');
-      if (ended) endT += dt;
       hud.update(dt);
       pad.update(dt, app.input);
+      if (relics) relics.update();
+      if (tut) tut.update(dt);
     },
     render(ctx, time) {
-      const sh = hud.shake;
+      const sh = hud.shake, fx = fxOf(game);
+      let ox = sh.x, oy = sh.y;
+      if (fx && fx.shake > 0.02 && !app.settings.reduceMotion) { const a = fx.shake * 4; ox += Math.round((Math.random() * 2 - 1) * a); oy += Math.round((Math.random() * 2 - 1) * a); }
       ctx.save();
       ctx.beginPath(); ctx.rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h); ctx.clip();
-      ctx.translate(sh.x, sh.y);
+      ctx.translate(ox, oy);
       game.render(ctx);
       ctx.restore();
+      if (fx && fx.flash > 0.02) {
+        ctx.globalAlpha = Math.min(app.settings.reduceMotion ? 0.12 : 0.35, fx.flash * 0.4); ctx.fillStyle = fx.flashColor;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.globalAlpha = 1;
+      }
       hud.render(ctx, time);
       pad.render(ctx, time);
     },
-    debug: { pad, hud, ui },
+    debug: { pad, hud, ui, mode },
   };
   return scene;
 }

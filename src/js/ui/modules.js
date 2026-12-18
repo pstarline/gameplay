@@ -82,11 +82,16 @@ export async function loadModules(progress = () => {}) {
     return patched;
   };
 
+  // the stub engine stays at hand: modes the real engine does not have yet (e.g. 'tutorial') fall back to it
+  const stubGame = game.stub ? game.mod : await import('./stubs/stub-game.js').catch(() => null);
+
   return {
     DATA: data.mod.DATA,
     loadArt,
     createInput: input.mod.createInput,
     createGame: game.mod.createGame,
+    duel: game.mod,
+    stubGame,
     stubs,
   };
 }

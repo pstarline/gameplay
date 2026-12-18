@@ -6,6 +6,8 @@ import { pickerScene } from './picker.js';
 import { duelScene } from './duel.js';
 import { pauseScene, hintScene, outcomeScene } from './overlays.js';
 import { settingsScene } from './settings.js';
+import { introScene, rewardScene, floorClearScene, runSetupScene } from './run.js';
+import { summaryScene } from './summary.js';
 
 export function registerScenes(scenes) {
   scenes.register('loading', loadingScene);
@@ -19,4 +21,9 @@ export function registerScenes(scenes) {
   scenes.register('hint', hintScene);
   scenes.register('outcome', outcomeScene);
   scenes.register('settings', settingsScene);
+  scenes.register('intro', introScene);
+  scenes.register('reward', rewardScene);
+  scenes.register('floorClear', floorClearScene);
+  scenes.register('runSetup', runSetupScene);
+  scenes.register('summary', summaryScene);
 }

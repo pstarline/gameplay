@@ -10,6 +10,7 @@ import { installPlatform } from './ui/platform.js';
 import { registerScenes } from './ui/screens/index.js';
 import { createAudio } from './audio/index.js';
 import { VERSION } from './ui/text.js';
+import { createJuice } from './ui/juice.js';
 
 const app = {
   version: VERSION,
@@ -25,6 +26,9 @@ app.audio = createAudio(app.settings);
 setClickSound((k) => app.audio.play(k));
 app.hud = document.getElementById('hud');
 app.scenes = createScenes(app, document.getElementById('screens'));
+app.juice = createJuice(app);
+/** Replace the whole scene stack with a pixel-wipe transition. */
+app.go = (id, params) => { app.juice.wipe(); return app.scenes.go(id, params); };
 registerScenes(app.scenes);
 
 app.toast = (text, cls = '') => {
@@ -55,9 +59,9 @@ app.applySettings = () => {
   document.body.classList.toggle('lefty', !!s.lefty);
   document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
 };
-app.startDuel = (element) => {
+app.startDuel = (element, opts = {}) => {
   app.save.data.lastElement = element; app.save.flush();
-  app.scenes.go('duel', { element });
+  app.go('duel', { mode: 'm1', ...opts, element });
 };
 
 // ── main loop: rAF, dt clamp 0.05, paused while hidden ──
