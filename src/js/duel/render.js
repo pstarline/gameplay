@@ -175,7 +175,8 @@ export function renderArena(G, ctx) {
     const at = G.clock - G.animStart;
     const it = e.intent;
     const opts = {
-      flash: e.anim === 'hurt', tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0,
+      // 움직임 줄이기 also promises less flashing: no full-white hit flash (art keeps its own brief one)
+      flash: e.anim === 'hurt' && !(G.settings && G.settings.reduceMotion), tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0,
       phase: e.phase, p: it ? Math.min(1, it.t / Math.max(0.01, it.tell)) : undefined,
     };
     if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, at, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
