@@ -158,3 +158,29 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  *        'guardBreak', `hit.${el}`, 'hurt', 'channel', 'smear', 'fizzle', 'stamp'
  *   vfx(key).draw(ctx, fx, t)  fx = { x, y, tx?, ty?, z? (0 far → 1 at camera), scale?, life }
  */
+
+// ───────────────────────── M2 additions (full game; lead-owned) ─────────────────────────
+/**
+ * Ownership M2: DUEL as above (+ deletes v1: src/js/core/**, tests/engine/**, v1 data files and legacy keys once
+ *   nothing imports them; src/js/legacy-contract.js is deleted by the lead last). ART as above + src/icons/** generator
+ *   inputs via src/tools/. UI as above. AUDIO team: src/js/audio/**, docs/design/audio.md.
+ *
+ * Modes: createGame({ mode: 'run' | 'tutorial' | 'practice' | 'daily' | 'm1' | 'sim', ascension = 0 (0..5), seed, foe? })
+ *   'tutorial': scripted first duel vs a training dummy foe ('training_golem', floor 1 rules, cannot kill the player).
+ *       state.tutorial = { step, steps, text (Korean, ≤ 40 chars), expect: shape|null, done: boolean } ; event 'tutorial'(step)
+ *       The foe repeats the step's move until the player answers with `expect`; wrong answers just show advice.
+ *   'daily': mode 'run' with seed = YYYYMMDD (local date) and a fixed element from the seed; same for everyone.
+ *   ascension n: each level adds a modifier (data: DATA.ascension[n] = {name, desc, mods}); 0 = base game.
+ * Run flow events (state.floor/duel already exist): 'duelStart'(foe) 'duelWin'(foe) 'reward'(choices) 'floorClear'(floor)
+ *   'bossIntro'(foe) 'victory'(stats) 'death'(stats). state.run = { floor, duel, duelsPerFloor, hp, relics:[id], history:[foeId] }
+ * Rewards: { id, kind: 'rune'|'relic'|'heal'|'upgrade', target?, name, desc, icon, rarity: 'common'|'rare'|'epic' }
+ * Data (DUEL): DATA.relics[id] = { id, name, desc, rarity, el?: element|null, icon }  (≥ 30, ≥ 1 per element)
+ *   DATA.achievements = [{ id, name, desc, icon, test: (records, lastStats) => boolean }]  (≥ 20)
+ *   DATA.ascension = [{ name, desc, mods }] (index 1..5)
+ *   DATA.tutorial = [{ move, expect, text }]
+ *   DATA.foes[id].intro = Korean one-liner shown on the boss/duel intro card; .title (e.g. '1층 보스')
+ * Art (ART): drawFoe for 'training_golem' too; icon('relic', id, size); icon('achv', id, size); icon('el', element, size);
+ *   foe 'phase' anim per boss and a phase-2 look (opts.phase = 2); keyArt(ctx, w, h, t) title illustration.
+ * Save (UI): records { runs, runWins, bestFloor, ascensionUnlocked, daily:{date,result}, perElement:{el:{runs,wins}} },
+ *   achievements:{id:true}, tutorialDone.
+ */
