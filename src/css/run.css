@@ -80,6 +80,8 @@ html.text-large { font-size: clamp(13px, calc(var(--u) * 7.2), 22px); }
 .r-common { --rc: #b3a6cc; --rd: #4a3d66; } .r-rare { --rc: #6ac8ff; --rd: #1f4f8a; } .r-epic { --rc: #ffb84a; --rd: #8a4a10; }
 .rw-card { box-shadow: inset 0 0 0 var(--p) var(--rd), inset 0 calc(var(--p) * 2) 0 var(--p) var(--rc), 0 var(--p) 0 var(--edge); }
 .rw-card .rw-rar { color: var(--rc); }
+/* the reward overlay sits over the duel HUD: a see-through (opacity) disabled 가져가기 let the HP/ink numbers show through */
+.reward .b-take:disabled { opacity: 1; filter: saturate(0.35) brightness(0.55); }
 .rw-card.r-epic { background: #4a3218; }
 .rw-card.on { background: var(--rd); transform: translateX(0.3rem); }
 .rw-card.taken { animation: taken 0.26s steps(3) forwards; }
