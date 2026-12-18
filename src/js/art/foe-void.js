@@ -21,8 +21,8 @@ function talons(p, h, dir, ramp, len = 10) {
 }
 
 function frame(pose) {
-  const f = new Fig(FW, FH), A = {}, cr = pose.crouch || 0, ln = pose.lean || 0, fl = pose.float ?? 10;
-  const sh = 90 - cr + fl * 0.3, hx = ln + (pose.head ? pose.head[0] : 0), hh = 108 - cr + fl * 0.3 + (pose.head ? pose.head[1] : 0);
+  const f = new Fig(FW, FH), A = {}, cr = pose.crouch || 0, ln = pose.lean || 0, fl = pose.float ?? 8;
+  const sh = 86 - cr + fl * 0.3, hx = ln + (pose.head ? pose.head[0] : 0), hh = 103 - cr + fl * 0.3 + (pose.head ? pose.head[1] : 0);
   const R = pose.R, L = pose.L, sR = [ln - 15, sh - 2], sL = [ln + 15, sh - 2];
   if (pose.heap) return heap(f);
   // cloak-wings (behind) — spread wide; in guard they wrap in front instead
@@ -58,7 +58,7 @@ function frame(pose) {
   });
   // hood with a void face + two eyes, crown of horns
   f.part((p) => {
-    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + i * 0.117), l = i === 3 ? 18 : 11 + (i % 2) * 4; const b = [hx + Math.cos(a) * 9, hh + 6 + Math.sin(a) * 9]; limb(p, ...P(...b), ...P(b[0] + Math.cos(a) * l, b[1] + Math.sin(a) * l), 2.4, 0.5, HORN); }
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + i * 0.117), l = i === 3 ? 12 : 8 + (i % 2) * 3; const b = [hx + Math.cos(a) * 9, hh + 2 + Math.sin(a) * 6]; limb(p, ...P(...b), ...P(b[0] + Math.cos(a) * l, b[1] + Math.sin(a) * l), 2.4, 0.5, HORN); }
   });
   f.part((p) => { orb(p, ...P(hx, hh + 2), 12, 13, ROBE); orb(p, ...P(hx, hh - 1), 8, 9, [RIFT[0], RIFT[0], RIFT[1]], false); plate(p, [P(hx - 7, hh - 11), P(hx + 7, hh - 11), P(hx, hh - 22)], ROBE); });
   A.eyes = [P(hx - 4, hh + 1), P(hx + 4, hh + 1)];

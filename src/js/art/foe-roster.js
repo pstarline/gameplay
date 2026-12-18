@@ -7,6 +7,7 @@ import { STORM } from './foe-storm.js';
 import { VOID } from './foe-void.js';
 import { SERAPH } from './foe-seraph.js';
 import { STAR } from './foe-star.js';
+import { GOLEM } from './foe-golem.js';
 
 export const BESPOKE = {
   frost_duelist: FROST,
@@ -17,4 +18,5 @@ export const BESPOKE = {
   void_walker: VOID,
   seraph_lantern: SERAPH,
   star_eater: STAR,
+  training_golem: GOLEM,
 };

@@ -88,7 +88,7 @@ function heap(f) {
   return done(f, '#8a80c0', { eyes: [], head: P(0, 12), chest: P(0, 8), handR: P(-30, 6), handL: P(20, 8), tip: P(36, 9), guard: P(-20, 6) });
 }
 
-const POSES = poseTable({ R: { e: [-26, 62], h: [-22, 50] }, L: { e: [26, 64], h: [22, 52] }, wa: -1.75, len: 70 }, {
+const POSES = poseTable({ R: { e: [-26, 62], h: [-22, 50] }, L: { e: [26, 64], h: [22, 52] }, wa: -1.75, len: 56 }, {
   idle1: { crouch: 1 }, idle2: { crouch: 1, head: [1, 0] }, idle3: { head: [-1, 0] },
   strikeA: { lean: -1, R: { e: [-34, 80], h: [-42, 92] }, wa: -1.15, len: 62 }, strikeB: { lean: -2, R: { e: [-36, 86], h: [-46, 100] }, wa: -0.95, len: 62 },
   heavyA: { crouch: 2, brushBack: true, twoHand: true, R: { e: [-22, 100], h: [-6, 112] }, L: { e: [20, 100], h: [2, 108] }, wa: -2.55, len: 56 },

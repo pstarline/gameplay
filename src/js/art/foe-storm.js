@@ -81,7 +81,7 @@ function frame(pose) {
     for (let k = 0; k < 9; k++) p.over(...P(hx, hh + 1 - k), OUT);
     for (const dx of [-6, -3, 3, 6]) for (let k = 0; k < 3; k++) p.over(...P(hx + dx, hh - 5 - k), PLATE[0]);
   });
-  f.part((p) => { const z = [[0, 0], [-3, 5], [2, 7], [-2, 13], [4, 9], [0, 7], [3, 2]]; plate(p, z.map(([x, h]) => P(hx + x, hh + 15 + h)), GOLD); });
+  f.part((p) => { const z = [[0, 0], [-3, 5], [2, 7], [-2, 13], [4, 9], [0, 7], [3, 2]]; plate(p, z.map(([x, h]) => P(hx + x, hh + 14 + h * 0.7)), GOLD); });
   A.eyes = [P(hx - 5, hh + 3), P(hx + 4, hh + 3)];
   // off arm with the round spiked buckler (mask 'shield')
   f.part((p) => { arm(p, P, sL, L.e, L.h, 6, 5.2, PLATE); });

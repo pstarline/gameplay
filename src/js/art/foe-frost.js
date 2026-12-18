@@ -74,7 +74,7 @@ function frame(pose) {
     plate(p, [P(hx - 10, y0 + 3 + tl), P(hx + 10, y0 + 3 - tl), P(hx + 9, y0 + 15 - tl), P(hx + 3, y0 + 13), P(hx - 3, y0 + 13), P(hx - 9, y0 + 15 + tl)], HAT);
     plate(p, [P(hx - 22, y0 + 4 + tl), P(hx - 12, y0 + tl), P(hx + 12, y0 - tl), P(hx + 22, y0 + 4 - tl), P(hx + 14, y0 + 5 - tl), P(hx - 14, y0 + 5 + tl)], HAT);
     for (let i = -10; i <= 10; i++) { p.over(...P(hx + i, y0 + 4 - tl * i / 10), ICE[2]); p.over(...P(hx + i, y0 + 5 - tl * i / 10), ICE[1]); }
-    for (let k = 0; k <= 14; k++) { const a = k / 14, x = hx + 6 + a * 20, y = y0 + 9 + Math.sin(a * 2.6) * 12; limb(p, ...P(x, y), ...P(x + 2, y - 4 - a * 2), 1.6 - a * 0.6, 0.6, PLUME); }
+    for (let k = 0; k <= 14; k++) { const a = k / 14, x = hx + 6 + a * 20, y = y0 + 9 + Math.sin(a * 2.6) * 8; limb(p, ...P(x, y), ...P(x + 2, y - 4 - a * 2), 1.6 - a * 0.6, 0.6, PLUME); }
   });
   // off-hand arm (screen right) unless tucked behind
   if (!pose.offBack) {

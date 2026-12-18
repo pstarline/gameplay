@@ -48,13 +48,24 @@ const result = await page.evaluate(async () => {
   // foes: every id × anim × time, plus opts
   const FOE_ANIMS = ['idle', 'tell.strike', 'tell.heavy', 'tell.missile', 'tell.volley', 'tell.channel', 'tell.curse', 'guard', 'attack', 'cast', 'hurt', 'stagger', 'die', 'phase'];
   const T0 = performance.now();
-  for (const id of C.FOE_IDS) {
+  const ALL_FOES = [...C.FOE_IDS, 'training_golem'];
+  out.info.sizes = {};
+  for (const id of ALL_FOES) {
     ok(Art.has(id), 'has foe ' + id);
-    const s = Art.foeSize(id); ok(s.w > 20 && s.h > 40, `foeSize ${id} ${JSON.stringify(s)}`);
-    for (const a of [...FOE_ANIMS, 'bogus']) for (const t of [0, 0.3, 1, 2.5]) {
-      clear(); Art.drawFoe(g, id, a, t, 108, 190, {}); ok(painted() > 400 || (a === 'die' && t > 2), `${id}.${a}@${t} draws too little`);
+    const s = Art.foeSize(id), boss = C.BOSS_IDS.includes(id); out.info.sizes[id] = s.h;
+    ok(s.w > 20 && s.h >= 96 && s.h <= (boss ? 150 : id === 'moss_witch' ? 140 : 128), `foeSize ${id} ${JSON.stringify(s)}`); // witch: legacy hat tip
+    for (const ph of boss ? [1, 2] : [1]) for (const a of [...FOE_ANIMS, 'bogus']) for (const t of [0, 0.3, 0.5, 1, 2.5]) {
+      clear(); Art.drawFoe(g, id, a, t, 108, 190, { phase: ph }); ok(painted() > 400 || (a === 'die' && t > 1.9), `${id}.${a}@${t} p${ph} draws too little`);
     }
+    // every tell reads differently from idle and from each other
+    const ts = {};
+    for (const a of ['idle', 'tell.strike', 'tell.heavy', 'tell.missile', 'tell.volley', 'tell.channel', 'tell.curse', 'guard']) { clear(); Art.drawFoe(g, id, a, 0.8, 108, 190, {}); ts[a] = sig(); }
+    ok(new Set(Object.values(ts)).size === 8, `${id} tells not all distinct`);
+    if (boss) { clear(); Art.drawFoe(g, id, 'idle', 0, 108, 190, {}); const p1 = sig(); clear(); Art.drawFoe(g, id, 'idle', 0, 108, 190, { phase: 2 }); ok(sig() !== p1, `${id} phase-2 look identical`); }
   }
+  // die dissolves completely; stagger differs from idle
+  clear(); Art.drawFoe(g, 'storm_knight', 'die', 0.2, 108, 190, {}); const d1 = painted();
+  clear(); Art.drawFoe(g, 'storm_knight', 'die', 2.3, 108, 190, {}); ok(painted() < d1 * 0.25, 'die does not dissolve');
   out.info.allFoesMs = +(performance.now() - T0).toFixed(1);
   const ks = Art.foeSize(C.M1_FOE); ok(ks.h >= 96 && ks.h <= 128, `${C.M1_FOE} height ${ks.h} not in 96..128`); out.info.knight = ks;
   // tells must be visually distinct from each other and from idle
