@@ -12,6 +12,7 @@ function blank() {
     records: { duels: 0, wins: 0, bestCombo: 0, parries: 0, bestTime: 0 },
     lastElement: null,
     hintSeen: false,
+    sigilUses: {}, // shape → successful casts (dotted sigil help for the first 3)
   };
 }
 
@@ -40,6 +41,9 @@ export function sanitize(raw) {
   for (const k of Object.keys(b.records)) { const n = Number(r[k]); if (Number.isFinite(n) && n >= 0) b.records[k] = n; }
   if (typeof raw.lastElement === 'string') b.lastElement = raw.lastElement;
   b.hintSeen = !!raw.hintSeen;
+  if (raw.sigilUses && typeof raw.sigilUses === 'object') {
+    for (const [k, v] of Object.entries(raw.sigilUses)) { const n = Number(v); if (/^[a-z]+$/.test(k) && Number.isFinite(n) && n >= 0) b.sigilUses[k] = Math.min(99, n); }
+  }
   return b;
 }
 

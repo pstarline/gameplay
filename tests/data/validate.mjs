@@ -58,7 +58,7 @@ for (const el of ELEMENTS) {
 }
 ok(Object.keys(DATA.spellById).length === 80, '80 spells by id');
 // element = how: each element's attack carries a different status
-ok(new Set(ELEMENTS.map((e) => DATA.spells[e].tri.status && DATA.spells[e].tri.status.id)).size === 10, 'distinct element status');
+ok(new Set(ELEMENTS.map((e) => DATA.spells[e].flick.status && DATA.spells[e].flick.status.id)).size === 10, 'distinct element status');
 
 // ── foes ──
 ok(FOE_IDS.every((id) => DATA.foes[id]), 'a FoeDef for every FOE_ID');
@@ -98,7 +98,7 @@ ok(DATA.foes.grave_knight.pattern.weights.fake === 0, 'grave_knight: no feints o
 const R = DATA.rewards;
 ok(R.choices === 3 && R.pool.length >= 5, 'rewards: 3 choices from a pool');
 for (const e of R.pool) ok(['rune', 'relic', 'heal', 'upgrade'].includes(e.kind) && /[가-힣]/.test(e.name) && /[가-힣]/.test(e.desc), `rewards.${e.id}`);
-ok(R.guarantee.target === 'arrow' && R.boss[1].target === 'star', 'arrow guaranteed on floor 1, star from the floor-1 boss');
+ok(R.guarantee.target === 'spear' && R.boss[1].target === 'star', 'spear guaranteed on floor 1, star from the floor-1 boss');
 
 // ── strings ──
 const D = DATA.strings.DUEL;

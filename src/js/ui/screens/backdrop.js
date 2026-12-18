@@ -5,9 +5,10 @@ import { VIEW_W, VIEW_H, ELEMENTS } from '../../contract.js';
 const FULL = Object.freeze({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
 
 const RUNE_PATHS = {
-  tri: [[0, -1], [0.87, 0.5], [-0.87, 0.5], [0, -1]],
+  flick: [[-0.2, 1], [0, 0], [0.3, -1]],
+  spear: [[0, 1], [0, -0.3], [-0.4, -0.6], [-0.25, -1], [0.25, -1], [0.4, -0.6], [0, -0.3]],
   circle: Array.from({ length: 13 }, (_, i) => [Math.cos(i / 12 * Math.PI * 2), Math.sin(i / 12 * Math.PI * 2)]),
-  zig: [[-1, -0.8], [1, -0.8], [-1, 0.8], [1, 0.8]],
+  zig: [[0.45, -1], [-0.4, 0], [0.4, 0], [-0.45, 1]],
   vee: [[-0.9, -0.8], [0, 0.8], [0.9, -0.8]],
   star: Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI * 4 / 5; return [Math.cos(a), Math.sin(a)]; }),
 };

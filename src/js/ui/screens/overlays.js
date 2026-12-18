@@ -27,7 +27,7 @@ export function pauseScene(app, { element, game }) {
 }
 
 const CORE = [
-  ['tri', '공격', '적이 빈틈을 보일 때'],
+  ['flick', '공격', '빈틈이 보이면 위로 휙!'],
   ['circle', '방패', '칼을 치켜들면 (근접 공격)'],
   ['vee', '반사', '손에 구슬이 빛나면 (마법탄)'],
   ['line', '끊기', '마법진을 펼치면 (주문 준비)'],

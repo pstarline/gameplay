@@ -115,7 +115,7 @@ async function flow(browser, port, [w, h, dpr], mode) {
   await auditLayout(page, `${tag} stamp`);
 
   // rune guide from the strip
-  await page.click('.pad-strip .rune-slot[data-shape="tri"]'); await page.waitForTimeout(700);
+  await page.click('.pad-strip .rune-slot[data-shape="flick"]'); await page.waitForTimeout(700);
   check(await page.locator('.pad-caption:not([hidden])').count() === 1, `${tag}: tapping a known rune shows its guide`);
   await auditLayout(page, `${tag} guide`); await shot(page, `${tag}-08-guide`);
 

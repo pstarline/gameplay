@@ -11,12 +11,31 @@ import { mixHex } from './data.js';
 
 export const STRIP_W = 20;           // known-rune strip width (logical px)
 const GHOST_S = 0.4;                 // template ghost after release
+const MORPH_S = 0.15;                // drawn stroke → calligraphic rune
+const FLY_S = 0.45;                  // glowing rune lifts off the page toward the enemy
+const SIGIL_HELP = 3;                // dotted path for a sigil answer, the first N successful casts
+const SIGILS = new Set(['spear', 'zig', 'spiral', 'star']);
 const RELEASE_S = 0.7;               // released stroke fade
 const STAMP_S = 1.1;                 // stamp on screen
 const GUIDE_S = 2.6;                 // rune guide on screen
 const CHIP_SURE = 0.6;               // below this the chip is dimmed
 
 const lp = (v) => `calc(var(--u) * ${v})`;
+
+/** n evenly spaced points along a polyline (for the release morph). */
+function resampleN(pts, n) {
+  if (!pts || pts.length < 2) return Array.from({ length: n }, () => ({ x: (pts && pts[0] && pts[0].x) || 0, y: (pts && pts[0] && pts[0].y) || 0 }));
+  const d = [0];
+  for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const L = d[d.length - 1] || 1, out = [];
+  for (let k = 0, j = 1; k < n; k++) {
+    const s = (k / (n - 1)) * L;
+    while (j < pts.length - 1 && d[j] < s) j++;
+    const f = Math.min(1, Math.max(0, (s - d[j - 1]) / ((d[j] - d[j - 1]) || 1)));
+    out.push({ x: pts[j - 1].x + (pts[j].x - pts[j - 1].x) * f, y: pts[j - 1].y + (pts[j].y - pts[j - 1].y) * f });
+  }
+  return out;
+}
 
 /** Drawing area of the pad (pad minus the rune strip and the rolled ends). */
 export function padArea(lefty) {
@@ -54,7 +73,8 @@ function blotPixels(r, seed) {
 export function createPad(app, game, { element }) {
   const data = app.data;
   const el0 = data.element(element) || { colors: { main: '#c46cf0', light: '#ffa8f0', dark: '#6a1a70' } };
-  const ink = { main: '#2b1a3a', light: el0.colors.main, glow: mixHex(el0.colors.main, '#e9d6a6', 0.35) };
+  // element-tinted glowing ink (v2.1: "spell ink" rather than plain pen)
+  const ink = { main: mixHex(el0.colors.dark || el0.colors.main, '#1a1020', 0.35), light: el0.colors.main, glow: mixHex(el0.colors.main, '#e9d6a6', 0.25) };
   const bright = { main: el0.colors.main, light: '#ffffff', glow: el0.colors.light };
   let parchment = null;
   try { parchment = app.art.padArt ? app.art.padArt(PAD.w, PAD.h) : null; } catch (e) { console.warn('[pad] padArt', e); }
@@ -65,7 +85,8 @@ export function createPad(app, game, { element }) {
   const chipText = h('span.chip-text');
   const chip = h('div.pad-chip', { hidden: true }, chipIcon, chipText);
   const stampIcon = h('span.stamp-icon'); const stampName = h('b.stamp-name'); const stampQ = h('span.stamp-q'); const stampSub = h('span.stamp-sub');
-  const stamp = h('div.pad-stamp', { hidden: true }, h('div.stamp-row', stampIcon, stampName), stampQ, stampSub);
+  const stampChant = h('i.stamp-chant');
+  const stamp = h('div.pad-stamp', { hidden: true }, h('div.stamp-row', stampIcon, stampName), stampChant, stampQ, stampSub);
   const strip = h('div.pad-strip.pe');
   const caption = h('div.pad-caption', { hidden: true });
   const hint = h('div.pad-hint', '여기에 룬을 그려요');
@@ -84,7 +105,7 @@ export function createPad(app, game, { element }) {
 
   function showStamp({ shape = null, quality = null, reason = null, outcome = null }) {
     stampT = STAMP_S;
-    clear(stampIcon); stampSub.textContent = '';
+    clear(stampIcon); stampSub.textContent = ''; stampChant.textContent = '';
     stamp.className = 'pad-stamp';
     if (!shape || quality === 'fail' || reason) {
       stamp.classList.add('q-fizzle');
@@ -94,7 +115,9 @@ export function createPad(app, game, { element }) {
     } else {
       stamp.classList.add(`q-${quality}`);
       stampIcon.appendChild(iconFor(shape, 16));
-      stampName.textContent = data.spell(element, shape).name;
+      const sp = data.spell(element, shape);
+      stampName.textContent = `「${sp.name}」`;
+      stampChant.textContent = quality === 'faint' ? '' : sp.chant;
       stampQ.textContent = QUALITY_NAME[quality] || '';
       if (outcome) stampSub.textContent = outcome;
     }
@@ -142,6 +165,22 @@ export function createPad(app, game, { element }) {
     chipText.textContent = spellLabel(pv.shape);
   }
 
+  const uses = () => (app.save && app.save.data && (app.save.data.sigilUses || (app.save.data.sigilUses = {}))) || {};
+  function countSigil(shape) {
+    const u = uses();
+    if ((u[shape] || 0) >= SIGIL_HELP) return;
+    u[shape] = (u[shape] || 0) + 1;
+    if (app.save && app.save.flush) app.save.flush();
+  }
+  /** The sigil that answers the foe's current state, if the player still gets help with it. */
+  function sigilHint(s) {
+    const e = s.enemy;
+    if (!e || s.over) return null;
+    const want = e.intent && e.intent.kind === 'guard' ? 'spear' : e.staggered > 0.4 ? 'zig' : null;
+    if (!want || !(s.shapes || []).includes(want)) return null;
+    return (uses()[want] || 0) < SIGIL_HELP ? want : null;
+  }
+
   const api = {
     el,
     showGuide,
@@ -186,6 +225,7 @@ export function createPad(app, game, { element }) {
         lastSeen = last.t;
         const g = last.g || {};
         released = { points: last.points || g.points || [], ghost: g.quality !== 'fail' ? last.ghost : null, at: t, fail: g.quality === 'fail' };
+        if (g.quality !== 'fail' && SIGILS.has(g.shape)) countSigil(g.shape);
         showStamp({ shape: g.shape, quality: g.quality, reason: g.quality === 'fail' ? g.reason : null });
       }
       if (ward && (ward.t += dt) > 6) ward = null;
@@ -226,14 +266,36 @@ export function createPad(app, game, { element }) {
         fillPixels(ctx, px, '#1a1024', 0.92, () => 1);
         fillPixels(ctx, px.filter((p) => p.f < 0.5 && (p.x + p.y) % 7 === 0), '#3a2a50', 0.9, () => 1);
       }
-      // released stroke + template ghost
+      // released stroke: on success it morphs into the calligraphic rune (MORPH_S), glows and lifts off the
+      // page toward the enemy (FLY_S); a fizzle just fades out in grey ink.
       if (released && !input.drawing) {
-        const age = t - released.at;
-        if (age < RELEASE_S) drawInk(ctx, released.points, released.fail ? { main: '#6a6070', light: '#8a8090', glow: '#b8b0a0' } : ink, time, 1 - age / RELEASE_S);
-        if (released.ghost && age < GHOST_S) {
-          const a = 1 - age / GHOST_S;
-          fillPixels(ctx, rasterize(released.ghost), bright.glow, 0.5 * a, () => 3);
-          fillPixels(ctx, rasterize(released.ghost), bright.light, 0.9 * a, () => 1);
+        const age = t - released.at, ok = !released.fail && released.ghost && released.ghost.length > 1;
+        if (!ok) {
+          if (age < RELEASE_S) drawInk(ctx, released.points, released.fail ? { main: '#6a6070', light: '#8a8090', glow: '#b8b0a0' } : ink, time, 1 - age / RELEASE_S);
+        } else if (age < MORPH_S + FLY_S) {
+          if (!released.m) released.m = { a: resampleN(released.points, 48), b: resampleN(released.ghost, 48) };
+          const { a, b } = released.m;
+          if (age < MORPH_S) {
+            const k = 1 - (1 - age / MORPH_S) ** 3;
+            drawInk(ctx, a.map((p, i) => ({ x: p.x + (b[i].x - p.x) * k, y: p.y + (b[i].y - p.y) * k })), ink, time, 1);
+          } else {
+            const k = (age - MORPH_S) / FLY_S, lift = -46 * k * k, al = 1 - k * k;
+            const px = rasterize(b.map((p) => ({ x: p.x, y: p.y + lift })));
+            fillPixels(ctx, px, bright.glow, 0.55 * al, () => 4);
+            fillPixels(ctx, px, bright.main, 0.9 * al, () => 2);
+            fillPixels(ctx, px, bright.light, al, () => 1);
+          }
+        }
+      }
+      // sigil help: a dotted path of the sigil that answers right now, for the first SIGIL_HELP casts of it
+      const help = !input.drawing && !guide && !(released && t - released.at < MORPH_S + FLY_S) ? sigilHint(s) : null;
+      if (help) {
+        const raw = shapePath(help, {});
+        if (raw && raw.length > 1) {
+          const r = Math.min(A.w, A.h) * 0.34, cx = A.x + A.w / 2, cy = A.y + A.h / 2 - 4;
+          const pts = raw.map((p) => ({ x: cx + p.x * r, y: cy + p.y * r }));
+          drawGhost(ctx, pts, ink, 0.32 + 0.1 * Math.sin(time * 5), '#8a5a2a');
+          fillPixels(ctx, [{ x: Math.round(pts[0].x), y: Math.round(pts[0].y) }], '#c0392b', 0.8, () => 4);
         }
       }
       // live stroke: faint ghost of the current guess under the ink

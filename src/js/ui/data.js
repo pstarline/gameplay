@@ -41,7 +41,7 @@ export function createDataView(DATA = {}, art = null) {
     const role = ROLE_OF[shape];
     return {
       id: `${el}.${shape}`, el, shape, role, roleName: ROLE_NAME[role] || '',
-      name: (s && s.name) || ROLE_NAME[role] || shape, desc: (s && s.desc) || '', ink: s && Number.isFinite(s.ink) ? s.ink : null,
+      name: (s && s.name) || ROLE_NAME[role] || shape, chant: (s && s.chant) || '', desc: (s && s.desc) || '', ink: s && Number.isFinite(s.ink) ? s.ink : null,
     };
   }
 

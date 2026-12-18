@@ -91,6 +91,8 @@ body.lefty .pad-hint, body.lefty .pad-chip, body.lefty .pad-stamp, body.lefty .p
 .stamp-icon .icon { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
 .stamp-icon:empty { display: none; }
 .stamp-name { font-size: max(15px, calc(var(--u) * 9)); white-space: nowrap; }
+.stamp-chant { font-style: normal; font-size: max(11px, calc(var(--u) * 5.5)); letter-spacing: 0.08em; color: var(--el-d, #6a3a8a); white-space: nowrap; }
+.stamp-chant:empty { display: none; }
 .stamp-q { font-weight: 700; font-size: max(12px, calc(var(--u) * 6.5)); padding: 0 0.5em; color: #fff; }
 .stamp-q { background: #2b1a3a; }
 .pad-stamp.q-perfect { color: #b8860b; } .pad-stamp.q-perfect .stamp-q { background: #d89a10; }

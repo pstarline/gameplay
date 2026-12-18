@@ -1,9 +1,9 @@
 // Shared Korean UI strings and helpers.
 export const VERSION = '2.0.1';
 
-export const SHAPE_NAME = { tri: '세모', line: '가로선', circle: '동그라미', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
+export const SHAPE_NAME = { flick: '불씨 튕기기', line: '가르기', circle: '수호 고리', zig: '번개 인장', vee: '거울 매듭', spear: '창 인장', spiral: '소용돌이 인장', star: '별의 인장' }; // = contract RUNE_NAME
 /** One-character glyphs for chips and hints (the art icon is preferred where a canvas fits). */
-export const SHAPE_GLYPH = { tri: '△', line: '—', circle: '○', zig: 'Z', vee: 'V', arrow: '↑', spiral: '@', star: '☆' };
+export const SHAPE_GLYPH = { flick: '⇡', line: '—', circle: '○', zig: '↯', vee: 'V', spear: 'ρ', spiral: '@', star: '☆' };
 export const QUALITY_NAME = { perfect: '완벽', good: '좋음', faint: '흐림', fail: '불발' };
 export const MOVE_NAME = { strike: '근접 공격', heavy: '강공격', missile: '마법탄', volley: '연속 마법탄', channel: '주문 준비', guard: '방어 자세', feint: '근접 공격', curse: '먹물 뿌리기' };
 /** Fallback outcome texts (DATA.strings.DUEL.OUTCOME wins when present). */

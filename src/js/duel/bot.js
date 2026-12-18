@@ -15,7 +15,7 @@ export const PROFILES = {
 };
 
 /** Relative drawing effort per shape. */
-const EFFORT = { line: 0.6, vee: 0.75, circle: 0.85, tri: 0.9, arrow: 0.95, zig: 1.0, spiral: 1.2, star: 1.3 };
+const EFFORT = { flick: 0.35, line: 0.6, vee: 0.75, circle: 0.85, zig: 1.05, spear: 1.1, spiral: 1.2, star: 1.3 }; // flick = one quick upward throw
 const AIM = 0.15;         // aimed ward/reflect age at impact (inside parry 0.4 / perfect 0.35)
 const SHAPE_OF = Object.fromEntries(Object.entries(ROLE_OF).map(([s, r]) => [r, s]));
 
@@ -85,13 +85,13 @@ export function createBot(profile = 'decent', opts = {}) {
     queue.push({ type: 'cast', g });
     bot.last = { g, t: now };
     bot.drawing = false;
-    const wasAttack = plan.shape === 'tri';
+    const wasAttack = plan.shape === 'flick';
     roll = rng.next();
     plan = null;
     const R = game._G.rule;
     if (wasAttack && R.echo !== undefined && rng.chance(P.echo)) {
       const st = game.state, p = st.player;
-      if (!st.enemy.intent && !st.missiles.length && p.ink > 3 * game._G.spell('tri').ink + 5) queue.push({ type: 'tap', x: 108, y: 120 });
+      if (!st.enemy.intent && !st.missiles.length && p.ink > 3 * game._G.spell('flick').ink + 5) queue.push({ type: 'tap', x: 108, y: 120 });
     }
   }
 
@@ -135,8 +135,8 @@ export function createBot(profile = 'decent', opts = {}) {
         const wantLate = lateRoll < P.late ? 0.82 : 0.15;
         const d = drawTime('line') * 1.05;
         if (e.channel >= wantLate - simDuring(st, d) / chDur || remain < simDuring(st, d) + 0.25) { start(game, 'line', { answer: true }); return; }
-      } else if (it.kind === 'guard' && it.t >= it.tell * 0.6 && known.includes('arrow') && roll < P.advanced && afford('arrow')) {
-        start(game, 'arrow', { answer: true }); return;
+      } else if (it.kind === 'guard' && it.t >= it.tell * 0.6 && known.includes('spear') && roll < P.advanced && afford('spear')) {
+        start(game, 'spear', { answer: true }); return;
       }
     }
     if (threat && threat.shape === 'circle' && p.shield && p.shield.t > threat.at) threat = null;
@@ -150,7 +150,7 @@ export function createBot(profile = 'decent', opts = {}) {
         return;
       }
       // not yet: only attack if it fits before the answer is needed
-      if (!greedy && threat.at < simDuring(st, drawTime('tri') + drawTime(threat.shape)) + 0.35) return;
+      if (!greedy && threat.at < simDuring(st, drawTime('flick') + drawTime(threat.shape)) + 0.35) return;
     }
 
     // ── openings ──
@@ -160,7 +160,7 @@ export function createBot(profile = 'decent', opts = {}) {
     if (e.staggered > 0.5 && afford('zig', reserve * 0.5) && roll < P.advanced) { start(game, 'zig'); return; }
     const cursed = e.statuses.some((s) => s.id === 'curse' && s.t > 2);
     if (!cursed && !it && afford('spiral', reserve + 20) && rng.chance(0.02 * P.advanced)) { start(game, 'spiral'); return; }
-    if (afford('tri', reserve)) start(game, 'tri', { beat: st.element === 'lightning' && !it && rng.chance(P.beat) });
+    if (afford('flick', reserve)) start(game, 'flick', { beat: st.element === 'lightning' && !it && rng.chance(P.beat) });
   }
 
   function spd(e) {

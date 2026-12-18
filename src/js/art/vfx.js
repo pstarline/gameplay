@@ -34,7 +34,7 @@ export function createVfx(errors = { count: 0, last: null }) {
     if (ELEMENT_LIST.includes(head)) {
       const tab = KIND_TABLES[tail];
       if (tab && tab[head]) return tab[head];
-      if (SHAPE_KIND[tail] && KIND_TABLES[SHAPE_KIND[tail]][head]) return KIND_TABLES[SHAPE_KIND[tail]][head]; // 'fire.tri' also works
+      if (SHAPE_KIND[tail] && KIND_TABLES[SHAPE_KIND[tail]][head]) return KIND_TABLES[SHAPE_KIND[tail]][head]; // 'fire.flick' also works
       return generic(head);
     }
     if (head === 'eproj') return eproj(ELEMENT_LIST.includes(tail) ? tail : 'shadow');
@@ -49,4 +49,4 @@ export function createVfx(errors = { count: 0, last: null }) {
     return v;
   };
 }
-const SHAPE_KIND = { tri: 'bolt', line: 'slash', circle: 'ward', zig: 'chain', vee: 'trap', arrow: 'pierce', spiral: 'field', star: 'ult' };
+const SHAPE_KIND = { flick: 'bolt', line: 'slash', circle: 'ward', zig: 'chain', vee: 'trap', spear: 'pierce', spiral: 'field', star: 'ult' };

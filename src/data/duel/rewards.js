@@ -4,12 +4,12 @@
 // Templates: {shape} = SHAPE_NAMES[target], {spell} = spell name, {amount} / {amount%}.
 // M2: element relics are placeholders (one generic relic: rule power +).
 
-export const SHAPE_NAMES_V2 = { tri: '삼각형', line: '직선', circle: '원', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
+export const SHAPE_NAMES_V2 = { flick: '불씨 튕기기', line: '가르기', circle: '수호 고리', zig: '번개 인장', vee: '거울 매듭', spear: '창 인장', spiral: '소용돌이 인장', star: '별의 인장' };
 
 export const REWARDS_V2 = {
   choices: 3,
   pool: [
-    { id: 'learn', kind: 'rune', weight: 4, targets: ['arrow', 'zig', 'spiral'], icon: 'shape',
+    { id: 'learn', kind: 'rune', weight: 4, targets: ['spear', 'zig', 'spiral'], icon: 'shape',
       name: '새 룬: {shape}', desc: '{shape} 룬을 배워요. 이제 {spell}을(를) 쓸 수 있어요.' },
     { id: 'upgrade', kind: 'upgrade', weight: 4, amount: 0.2, icon: 'spell',
       name: '강화: {spell}', desc: '{spell}의 위력이 {amount%}% 강해져요 (최대 3단계).' },
@@ -22,8 +22,8 @@ export const REWARDS_V2 = {
     { id: 'relic', kind: 'relic', stat: 'rule', weight: 1, amount: 0.15, icon: 'element',
       name: '속성 유물', desc: '내 속성 주문의 피해가 {amount%}% 늘어나요.' },
   ],
-  /** Floor 1: arrow is always offered after the first duel (before the first guard-heavy foe). */
-  guarantee: { floor: 1, duel: 1, target: 'arrow' },
+  /** Floor 1: spear is always offered after the first duel (before the first guard-heavy foe). */
+  guarantee: { floor: 1, duel: 1, target: 'spear' },
   upgradeLevels: 3,
   /** Boss rewards replace the pick: star after the floor-1 boss. */
   boss: {

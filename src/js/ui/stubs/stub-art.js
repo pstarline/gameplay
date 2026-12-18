@@ -37,12 +37,12 @@ function drawShape(g, shape, s, color, lw) {
   const m = s * 0.22, a = m, b = s - m, c = s / 2;
   g.beginPath();
   switch (shape) {
-    case 'tri': g.moveTo(c, a); g.lineTo(b, b); g.lineTo(a, b); g.closePath(); break;
+    case 'flick': g.moveTo(c - s * 0.1, b); g.lineTo(c + s * 0.1, a); break;
     case 'line': g.moveTo(a, b); g.lineTo(b, a); break;
     case 'circle': g.arc(c, c, (b - a) / 2, 0, Math.PI * 2); break;
-    case 'zig': g.moveTo(a, a); g.lineTo(b, a); g.lineTo(a, b); g.lineTo(b, b); break;
+    case 'zig': g.moveTo(c + s * 0.15, a); g.lineTo(c - s * 0.15, c); g.lineTo(c + s * 0.15, c); g.lineTo(c - s * 0.15, b); break;
     case 'vee': g.moveTo(a, a); g.lineTo(c, b); g.lineTo(b, a); break;
-    case 'arrow': g.moveTo(c, b); g.lineTo(c, a); g.lineTo(a + s * 0.08, c - s * 0.05); g.moveTo(c, a); g.lineTo(b - s * 0.08, c - s * 0.05); break;
+    case 'spear': g.moveTo(c, b); g.lineTo(c, a + s * 0.18); g.arc(c, a + s * 0.09, s * 0.09, Math.PI / 2, Math.PI * 2.5); break;
     case 'spiral': for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.PI * 4; const r = (b - a) / 2 * (i / 40); const x = c + Math.cos(t) * r, y = c + Math.sin(t) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); } break;
     case 'star': for (let i = 0; i <= 5; i++) { const t = -Math.PI / 2 + i * Math.PI * 4 / 5; const x = c + Math.cos(t) * (b - a) / 2, y = c + Math.sin(t) * (b - a) / 2; i ? g.lineTo(x, y) : g.moveTo(x, y); } break;
     default: g.arc(c, c, (b - a) / 4, 0, Math.PI * 2);

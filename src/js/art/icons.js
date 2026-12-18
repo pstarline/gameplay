@@ -5,19 +5,19 @@ import { STAFF_HEADS } from './wizard-parts.js';
 import { legendFor } from './wizard.js';
 
 const SHAPE_PTS = {
-  tri: [[[8, 2], [14, 13], [2, 13], [8, 2]]],
+  flick: [[[5, 14], [7, 9], [10, 2]], [[6, 4], [10, 2], [12, 6]]],   // upward flick with a spark
   line: [[[2, 13], [14, 3]]],
   circle: null,
-  zig: [[[2, 3], [13, 3], [3, 13], [14, 13]]],
+  zig: [[[11, 1], [5, 8], [11, 8], [5, 15]]],                       // lightning sigil ϟ
   vee: [[[2, 3], [8, 13], [14, 3]]],
-  arrow: [[[3, 13], [13, 3]], [[7, 3], [13, 3], [13, 9]]],
+  spear: [[[8, 15], [8, 6], [5, 4], [6, 1], [10, 1], [11, 4], [8, 6]]], // stem + loop at the top
   spiral: null,
   star: [[[8, 1], [11, 14], [2, 6], [14, 6], [5, 14], [8, 1]]],
 };
 function glyph(p, shape, c, w = 2, ox = 0, oy = 0) {
   if (shape === 'circle') { for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI * 2; p.rect(Math.round(7.5 + ox + Math.cos(t) * 5.5), Math.round(7.5 + oy + Math.sin(t) * 5.5), w, w, c); } return; }
   if (shape === 'spiral') { for (let a = 0; a < 120; a++) { const t = a / 120 * Math.PI * 4.2, r = 0.8 + t * 0.48; p.rect(Math.round(7.5 + ox + Math.cos(t) * r), Math.round(7.5 + oy + Math.sin(t) * r), w, w, c); } return; }
-  for (const path of SHAPE_PTS[shape] || SHAPE_PTS.tri) for (let i = 1; i < path.length; i++) {
+  for (const path of SHAPE_PTS[shape] || SHAPE_PTS.flick) for (let i = 1; i < path.length; i++) {
     const [x0, y0] = path[i - 1], [x1, y1] = path[i];
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
     for (let s = 0; s <= n; s++) p.rect(Math.round(x0 + (x1 - x0) * s / n + ox - (w > 1 ? 0.5 : 0)), Math.round(y0 + (y1 - y0) * s / n + oy - (w > 1 ? 0.5 : 0)), w, w, c);

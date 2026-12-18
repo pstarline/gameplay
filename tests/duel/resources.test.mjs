@@ -8,8 +8,8 @@ const near = (a, b, eps = 0.05) => Math.abs(a - b) <= eps;
 
 test('a cast spends the spell ink; ink regenerates 12/s up to max', () => {
   const { game, G, inp, st } = duel('ice');
-  const cost = G.spell('tri').ink;
-  cast(game, inp, 'tri');
+  const cost = G.spell('flick').ink;
+  cast(game, inp, 'flick');
   assert.ok(near(st.player.ink, TIMING.inkMax - cost + TIMING.inkRegen * DT), `ink ${st.player.ink}`);
   const before = st.player.ink;
   step(game, inp, 0.5);
@@ -26,7 +26,7 @@ test('fizzles cost no ink; not enough ink fizzles with a short reason', () => {
   assert.equal(st.player.ink, st.player.maxInk);
   assert.deepEqual(log.map((l) => [l.ev, l.a]), [['fizzle', '모양이 애매해요']]);
   st.player.ink = 3;
-  cast(game, inp, 'tri');
+  cast(game, inp, 'flick');
   assert.equal(log[1].ev, 'fizzle');
   assert.equal(log[1].a, '잉크 부족');
   assert.ok(st.player.ink < 3.5);
@@ -55,7 +55,7 @@ test('quality multipliers: perfect ×1.3, good ×1.0, faint ×0.7 and no status'
     const { game, inp, st } = duel('ice');
     resetCombo(st);
     const hp = st.enemy.hp;
-    cast(game, inp, 'tri', q);
+    cast(game, inp, 'flick', q);
     step(game, inp, 0.4);
     dmg[q] = hp - st.enemy.hp;
     status[q] = st.enemy.statuses.some((s) => s.id === 'chill');
@@ -94,10 +94,10 @@ test('wrong rune: ink spent, outcome wrong, 0.3 s recovery, combo reset', () => 
   assert.equal(st.player.combo, 0);
   assert.ok(st.player.recover > 0.25);
   assert.equal(st.lastCast.outcome, 'wrong');
-  cast(game, inp, 'tri');
+  cast(game, inp, 'flick');
   assert.equal(log.find((l) => l.ev === 'fizzle').a, '숨 고르는 중');
   step(game, inp, 0.35);
-  assert.equal(cast(game, inp, 'tri'), 'hit');
+  assert.equal(cast(game, inp, 'flick'), 'hit');
   assert.equal(game.stats.wrong, 1);
 });
 
@@ -105,7 +105,7 @@ test('reflect with no missile and break with no guard are wrong', () => {
   const { game, inp } = duel('ice');
   assert.equal(cast(game, inp, 'vee'), 'wrong');
   step(game, inp, 0.4);
-  assert.equal(cast(game, inp, 'arrow'), 'wrong');
+  assert.equal(cast(game, inp, 'spear'), 'wrong');
 });
 
 test('unknown rune fizzles in run mode (only start runes known)', () => {

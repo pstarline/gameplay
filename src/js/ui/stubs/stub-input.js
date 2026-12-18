@@ -19,19 +19,18 @@ function classify(pts, allowed) {
     }
   }
   const size = Math.hypot(maxX - minX, maxY - minY);
-  if (size < 18) return { shape: null, score: 0, quality: 'fail', reason: '너무 작아요' };
+  if (size < 14) return { shape: null, score: 0, quality: 'fail', reason: '너무 작아요' };
   const a = pts[0], b = pts[pts.length - 1], chord = Math.hypot(b.x - a.x, b.y - a.y);
   const closed = chord < size * 0.3;
   let shape;
-  if (chord / len > 0.92) shape = 'line';
+  if (chord / len > 0.92) shape = (a.y - b.y) > Math.abs(b.x - a.x) * 0.84 ? 'flick' : 'line'; // up = flick
   else if (Math.abs(total) > Math.PI * 3.2) shape = 'spiral';
   else if (!closed && turns === 0 && Math.abs(total) > 3.5) shape = 'circle'; // an unfinished loop
   else if (closed && turns >= 4) shape = 'star';
-  else if (closed && turns >= 2) shape = 'tri';
   else if (closed) shape = 'circle';
   else if (turns >= 2) shape = 'zig';
   else if (turns === 1) shape = 'vee';
-  else shape = 'arrow';
+  else shape = 'spear';
   const score = closed || shape === 'line' ? 0.9 : 0.75;
   if (allowed && !allowed.includes(shape)) return { shape, score, quality: 'fail', reason: '아직 배우지 않은 룬이에요' };
   return { shape, score, quality: score > 0.88 ? 'perfect' : 'good', reason: undefined };

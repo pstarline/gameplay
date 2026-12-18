@@ -6,11 +6,11 @@
 // reflect = multiplier on the reflected missile, burst = damage per hit, curse = damage per second,
 // ult = damage at full 100 ink (scaled by ink spent).
 import { ROLE_OF, SHAPES, ELEMENTS } from '../../js/contract.js';
-import { NAMES, STATUS_TEXT } from './spell-text.js';
+import { NAMES, STATUS_TEXT, ELEMENT_CHANT, ROLE_CHANT } from './spell-text.js';
 
 /** Role defaults (engine TIMING defaults copied into params so data can override per spell). */
 const BASE = {
-  attack: { ink: 12, power: 10, params: { travel: 0.3, recover: 0.15 } },
+  attack: { ink: 10, power: 7, params: { travel: 0.3, recover: 0.15 } }, // flick is fast: light, frequent hits (v2.1)
   ward: { ink: 10, power: 8, params: { active: 1.6, parry: 0.4, cut: 0.75, recover: 0.2 } },
   reflect: { ink: 12, power: 1.2, params: { window: 1.6, perfect: 0.35, recover: 0.2 } },
   interrupt: { ink: 10, power: 8, params: { stagger: 1.2, perfectStagger: 2.2, recover: 0.15 } },
@@ -79,6 +79,7 @@ function build(el, shape) {
   const s = {
     id: `${el}.${shape}`, el, shape, role,
     name: NAMES[el][shape],
+    chant: `${ELEMENT_CHANT[el]} ${ROLE_CHANT[role]}!`,
     ink: Math.max(4, b.ink + (role === 'ult' ? 0 : (tw.ink || 0))),
     power: r1(b.power * (tw.pm || 1)),
     params: { ...b.params, ...(tw.params || {}) },
@@ -92,6 +93,6 @@ function build(el, shape) {
 export const SPELLS_V2 = Object.fromEntries(ELEMENTS.map((el) => [el,
   Object.fromEntries(SHAPES.map((shape) => [shape, build(el, shape)]))]));
 
-/** Flat lookup by id ('fire.tri'). */
+/** Flat lookup by id ('fire.flick'). */
 export const SPELL_V2_BY_ID = Object.fromEntries(
   Object.values(SPELLS_V2).flatMap((m) => Object.values(m)).map((s) => [s.id, s]));

@@ -132,23 +132,23 @@ test('interrupt without a channel is a wrong rune', () => {
 
 test('attack into a guard does 20%; guard break makes the foe vulnerable ×1.5 for 2.5 s', () => {
   const { game, G, inp, st } = duel('ice');
-  const power = G.spell('tri').power;
+  const power = G.spell('flick').power;
   G.startMove('shield');
   step(game, inp, 1.2);
   assert.equal(st.enemy.guard, true);
   let hp = st.enemy.hp;
-  assert.equal(cast(game, inp, 'tri'), 'wrong');
+  assert.equal(cast(game, inp, 'flick'), 'wrong');
   assert.ok(Math.abs(hp - st.enemy.hp - power * 0.2) < 0.01, 'glance 20%');
   step(game, inp, 0.35);
   const log = record(game, ['guardBreak']);
-  assert.equal(cast(game, inp, 'arrow'), 'break');
+  assert.equal(cast(game, inp, 'spear'), 'break');
   assert.equal(log.length, 1);
   assert.equal(st.enemy.guard, false);
   assert.ok(Math.abs(st.enemy.vulnerable - TIMING.vulnerable) < 0.02);
   step(game, inp, 0.2);
   resetCombo(st);
   hp = st.enemy.hp;
-  cast(game, inp, 'tri');
+  cast(game, inp, 'flick');
   step(game, inp, 0.4);
   assert.ok(Math.abs(hp - st.enemy.hp - power * TIMING.vulnerableMul) < 0.01, `vulnerable hit ${hp - st.enemy.hp}`);
 });

@@ -32,21 +32,21 @@ for (const el of ELEMENTS) {
       if (shape !== 'circle' && shape !== 'vee') assert.ok(r.dealt > 0, `${el}.${shape} dealt damage`);
       if (shape === 'circle') assert.equal(r.st.lastCast.outcome, 'parry', `${el} parry`);
       if (shape === 'vee') assert.ok(['reflect', 'perfectReflect'].includes(r.st.lastCast.outcome), `${el} reflect`);
-      if (r.G.spell(shape).status && shape === 'tri') assert.ok(r.st.enemy.statuses.length > 0 || r.G.spell(shape).status.dur < 1.5, `${el} status`);
+      if (r.G.spell(shape).status && shape === 'flick') assert.ok(r.st.enemy.statuses.length > 0 || r.G.spell(shape).status.dur < 1.5, `${el} status`);
     }
   });
 }
 
 test('spells: shape = what (role), element = how (distinct status per element)', async () => {
   const { DATA } = await import('./helpers.mjs');
-  const statusOf = ELEMENTS.map((el) => DATA.spells[el].tri.status && DATA.spells[el].tri.status.id);
+  const statusOf = ELEMENTS.map((el) => DATA.spells[el].flick.status && DATA.spells[el].flick.status.id);
   assert.equal(new Set(statusOf).size, ELEMENTS.length);
 });
 
 test('fire: attacks build heat that boosts damage; overheat burns the caster', () => {
   const { game, inp, st } = duel('fire');
   const log = record(game, ['rule']);
-  for (let i = 0; i < 8; i++) { st.player.ink = 100; cast(game, inp, 'tri'); step(game, inp, 0.2); }
+  for (let i = 0; i < 8; i++) { st.player.ink = 100; cast(game, inp, 'flick'); step(game, inp, 0.2); }
   assert.ok(log.some((l) => l.a === 'fire' && l.b === 'overheat'));
   assert.ok(st.player.hp < st.player.maxHp);
 });
@@ -63,21 +63,21 @@ test('ice: a parry freezes the foe', () => {
 test('water: three hits refund ink; wet makes the next hit ×1.5', () => {
   const { game, inp, st } = duel('water');
   const log = record(game, ['rule']);
-  for (let i = 0; i < 3; i++) { cast(game, inp, 'tri'); step(game, inp, 0.4); }
+  for (let i = 0; i < 3; i++) { cast(game, inp, 'flick'); step(game, inp, 0.4); }
   assert.ok(log.some((l) => l.b === 'refund'));
 });
 
 test('wind: short strokes cost less ink', () => {
   const { game, G, inp, st } = duel('wind');
-  cast(game, inp, 'tri', 'good', { size: 50 });
+  cast(game, inp, 'flick', 'good', { size: 50 });
   const spent = 100 - st.player.ink;
-  assert.ok(spent < G.spell('tri').ink * 0.7, `spent ${spent}`);
+  assert.ok(spent < G.spell('flick').ink * 0.7, `spent ${spent}`);
 });
 
 test('lightning: casting on the beat stacks', () => {
   const { game, inp, st } = duel('lightning');
   while (st.time % 0.6 > 0.05) game.update(DT, inp);
-  cast(game, inp, 'tri');
+  cast(game, inp, 'flick');
   assert.equal(st.player.rule.value, 1);
 });
 
@@ -97,13 +97,13 @@ test('light: parries charge radiance; a full gauge makes the next ward heal', ()
 test('shadow: casting without ink pays HP', () => {
   const { game, inp, st } = duel('shadow');
   st.player.ink = 0;
-  assert.equal(cast(game, inp, 'tri'), 'hit');
+  assert.equal(cast(game, inp, 'flick'), 'hit');
   assert.ok(st.player.hp < st.player.maxHp);
 });
 
 test('nature: hits stack poison; curse grows over time', () => {
   const { game, inp, st } = duel('nature');
-  for (let i = 0; i < 3; i++) { cast(game, inp, 'tri'); step(game, inp, 0.4); }
+  for (let i = 0; i < 3; i++) { cast(game, inp, 'flick'); step(game, inp, 0.4); }
   assert.equal(st.enemy.statuses.find((s) => s.id === 'poison').stacks, 3);
   cast(game, inp, 'spiral');
   step(game, inp, 0.6);
@@ -114,11 +114,11 @@ test('nature: hits stack poison; curse grows over time', () => {
 test('arcane: a tap within 3 s echoes the last rune for 2× ink', () => {
   const { game, G, inp, st } = duel('arcane');
   const log = record(game, ['cast']);
-  cast(game, inp, 'tri');
+  cast(game, inp, 'flick');
   step(game, inp, 0.5);
   const ink = st.player.ink;
   inp.push({ type: 'tap', x: 100, y: 100 });
   game.update(DT, inp);
   assert.equal(log.length, 2);
-  assert.ok(Math.abs(ink - st.player.ink - 2 * G.spell('tri').ink) < 0.5);
+  assert.ok(Math.abs(ink - st.player.ink - 2 * G.spell('flick').ink) < 0.5);
 });

@@ -23,7 +23,7 @@ const F = (id, name, floor, el, hp, moves, pattern, phases) => ({
 
 export const FOES_V2 = {
   // ── floor 1 · crypt (tell ≥ 0.9 s, single moves, intent icon shown) ──
-  grave_knight: F('grave_knight', '묘지 기사', 1, 'shadow', 460, [
+  grave_knight: F('grave_knight', '묘지 기사', 1, 'shadow', 560, [
     strike('slash', '내려베기', 1.1, 13),
     heavy('cleave', '대검 가르기', 1.5, 22),
     missile('soulbolt', '영혼탄', 1.1, 11),

@@ -33,23 +33,23 @@ test('every foe can be fought in a single duel without crashing', () => {
   }
 });
 
-test('run mode: rewards, HP carry-over, arrow guaranteed after duel 1, star after the floor-1 boss', () => {
+test('run mode: rewards, HP carry-over, spear guaranteed after duel 1, star after the floor-1 boss', () => {
   const game = createGame({ data: DATA, element: 'fire', mode: 'run', seed: 5 });
   const st = game.state, G = game._G;
   const events = [];
   for (const ev of EVENTS) game.on(ev, () => events.push(ev));
   const idle = { drawing: false, poll: () => [] };
   game.update(0.01, idle);
-  assert.deepEqual(st.shapes, ['tri', 'circle', 'vee', 'line']);
+  assert.deepEqual(st.shapes, ['flick', 'circle', 'vee', 'line']);
   assert.equal(st.enemy.id, 'grave_knight');
-  const win = () => { st.enemy.hp = 0.01; G.bolts.push({ t: 0, life: 0, spell: G.spell('tri'), q: 'good', dmg: 100, mul: 1 }); game.update(0.01, idle); };
+  const win = () => { st.enemy.hp = 0.01; G.bolts.push({ t: 0, life: 0, spell: G.spell('flick'), q: 'good', dmg: 100, mul: 1 }); game.update(0.01, idle); };
   st.player.hp = 60;
   win();
   assert.ok(st.pendingReward && st.pendingReward.length === 3);
-  assert.ok(st.pendingReward.some((c) => c.kind === 'rune' && c.target === 'arrow'));
+  assert.ok(st.pendingReward.some((c) => c.kind === 'rune' && c.target === 'spear'));
   assert.ok(st.pendingReward.every((c) => typeof c.name === 'string' && /[가-힣]/.test(c.name)));
-  game.chooseReward(st.pendingReward.findIndex((c) => c.target === 'arrow'));
-  assert.ok(st.shapes.includes('arrow'));
+  game.chooseReward(st.pendingReward.findIndex((c) => c.target === 'spear'));
+  assert.ok(st.shapes.includes('spear'));
   assert.equal(st.duel, 2);
   assert.equal(st.enemy.id, 'hex_skeleton');
   assert.equal(st.player.hp, 60, 'HP carries over');
