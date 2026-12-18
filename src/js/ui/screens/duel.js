@@ -145,7 +145,7 @@ export function duelScene(app, params) {
 
   const scene = {
     el, input: true,
-    music: () => (mode === 'tutorial' || mode === 'practice' ? 'floor1' : `floor${Math.min(3, game.state.floor || 1)}`),
+    music: () => (mode === 'tutorial' ? 'tutorial' : mode === 'practice' ? 'floor1' : `floor${Math.min(3, game.state.floor || 1)}`),
     enter() {
       if (mode === 'daily' && !cp) app.save.startDaily(element);
       if (showHint) overlay('hint', { element, onClose: () => { app.save.data.hintSeen = true; app.save.flush(); if (flow && !ended) flow.start(); } });

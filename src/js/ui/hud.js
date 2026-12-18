@@ -102,11 +102,10 @@ export function createHud(app, game, { element, onPause, label = null }) {
       floater(`-${Math.round(dmg)}`, 'hurt', ARENA.x + 40 + Math.random() * 20, ARENA.y + ARENA.h - 40);
       flashT = 0.35;
       shake(3, 0.3);
-      app.audio.haptic('hurt');
     },
-    parry: () => { pop(callout, outcomeText('parry'), 900, 'c-parry'); shake(2, 0.15); app.audio.haptic('parry'); },
+    parry: () => { pop(callout, outcomeText('parry'), 900, 'c-parry'); shake(2, 0.15); },
     block: (leak) => pop(callout, leak > 0 ? `막음 (-${Math.round(leak)})` : outcomeText('block'), 700, 'c-block'),
-    reflect: (perfect) => { pop(callout, outcomeText(perfect ? 'perfectReflect' : 'reflect'), 900, perfect ? 'c-perfect' : 'c-reflect'); app.audio.haptic('parry'); },
+    reflect: (perfect) => { pop(callout, outcomeText(perfect ? 'perfectReflect' : 'reflect'), 900, perfect ? 'c-perfect' : 'c-reflect'); },
     interrupt: (perfect) => pop(callout, outcomeText(perfect ? 'perfectInterrupt' : 'interrupt'), 900, perfect ? 'c-perfect' : 'c-interrupt'),
     guardBreak: () => { pop(callout, outcomeText('break'), 900, 'c-break'); shake(2, 0.15); },
     feint: () => pop(callout, (S.BANNERS && S.BANNERS.feint) || '속임수!', 800, 'c-feint'),

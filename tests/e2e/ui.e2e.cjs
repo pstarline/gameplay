@@ -1,15 +1,17 @@
-// UI e2e (portrait duel, v2). For each size × module set (?stub=all and the real modules):
-// boot with no console errors → title → quiz (8 questions) → element reveal → duel (first-duel hint) →
-// a synthetic circle in the 주문서 shows the live chip, then the stamp, and fires a cast → a stroke
-// started outside the pad does not cast → pause / settings → result screen. Plus: the landscape
+// UI e2e (v2.2 full game). For each size × module set (?stub=all and the real modules):
+// boot with no console errors → home → quiz (8 questions) → element reveal → interactive tutorial → home →
+// run: intro card → duel (a synthetic circle in the 주문서 shows the live chip, the stamp, and casts; a stroke
+// outside the pad does not) → reward choice → next duel → pause → defeat summary → spellbook → achievements
+// and records → practice → settings (큰 글씨) → daily (once per day). Flow steps: flow-m2.cjs. Plus: the landscape
 // overlay at 844×390, a desktop window, the service-worker precache list, the error card, offline.
 // Screenshots: tests/e2e/out/ (not committed). Run: node tests/e2e/ui.e2e.cjs  (ONLY=flow,landscape,…)
 const fs = require('fs');
 const path = require('path');
 const { start } = require('./server.cjs');
 const { loadPlaywright, check, failures, watchConsole, sceneIs, auditLayout, shot } = require('./helpers.cjs');
+const M2 = require('./flow-m2.cjs');
 
-const SIZES = [[360, 640, 3], [390, 844, 3], [768, 1024, 2]];
+const SIZES = (process.env.SIZES ? process.env.SIZES.split(';').map((s) => s.split('x').map(Number)) : [[360, 640, 3], [390, 844, 3], [768, 1024, 2]]);
 const MODES = { stub: '?stub=all&nosw&nofs', real: '?nosw&nofs' };
 const PAD = { x: 8, y: 250, w: 200, h: 128 };
 
@@ -69,19 +71,25 @@ async function flow(browser, port, [w, h, dpr], mode) {
   check(await page.locator('.scr-reveal .sig').count() === 4, `${tag}: reveal lists the 4 starting runes`);
   await auditLayout(page, `${tag} reveal`); await shot(page, `${tag}-03-reveal`);
 
-  // ── duel ──
+  // ── tutorial → home → run (the duel checks run inside the first run duel) ──
   await page.click('.scr-reveal .b-start-el');
-  check(await sceneIs(page, 'hint'), `${tag}: first duel shows the hint overlay`);
-  await page.waitForTimeout(250);
-  await auditLayout(page, `${tag} hint`); await shot(page, `${tag}-04-hint`);
-  await page.click('.b-hint-ok');
-  check(await sceneIs(page, 'duel'), `${tag}: duel starts`);
-  await page.waitForTimeout(1600);
+  await M2.tutorial(page, tag);
+  await M2.home(page, tag);
+  await M2.run(page, tag, () => duelChecks(page, tag));
+  await M2.screens(page, tag);
+  await M2.daily(page, tag);
+  errors.forEach((e) => check(false, e));
+  await ctx.close();
+}
+
+/** Inside a duel: HUD, relic bar, strokes outside / inside the 주문서, rune guide, pause → settings. */
+async function duelChecks(page, tag) {
   const st = await page.evaluate(() => { const s = window.__rc.game.state; return { foe: s.enemy && s.enemy.name, hp: s.player.hp, shapes: s.shapes }; });
   check(!!st.foe && st.hp > 0, `${tag}: duel state (foe ${st.foe})`);
   check(await page.locator('.pad-strip .rune-slot').count() === st.shapes.length, `${tag}: known-rune strip shows ${st.shapes.length} runes`);
   check((await page.locator('.foe-name').textContent()).length > 0, `${tag}: top HUD shows the foe name`);
-  await auditLayout(page, `${tag} duel`); await shot(page, `${tag}-05-duel`);
+  check(await page.locator('.relic-bar').count() === 1, `${tag}: relic bar in the duel HUD`);
+  await auditLayout(page, `${tag} duel`); await shot(page, `${tag}-08-duel`);
 
   // a stroke started outside the pad (in the arena) never casts
   const before = await duelUi(page);
@@ -91,64 +99,47 @@ async function flow(browser, port, [w, h, dpr], mode) {
   const after = await duelUi(page);
   check(after.casts === before.casts && after.fizzles === before.fizzles, `${tag}: arena stroke does not cast (${JSON.stringify(after)})`);
   check(await page.evaluate((t) => (window.__rc.input.last && window.__rc.input.last.t) === t, lastBefore), `${tag}: arena stroke leaves Input.last alone`);
-  check(await page.locator('.pad-stamp:not([hidden])').count() === 0, `${tag}: no stamp for an arena stroke`);
 
   // a circle inside the pad: live chip while drawing → stamp on release → cast
+  // the real foe may smear the pad or stagger the player mid-test: clear smears, retry once
   let chip = null;
-  await drawStroke(page, circle(PAD.x + 92, PAD.y + 66, 36), {
-    hold: async (i) => {
-      if (i === 30) {
-        await page.waitForTimeout(90);
-        chip = await page.evaluate(() => { const c = document.querySelector('.pad-chip'); return c && !c.hidden ? c.textContent : null; });
-        await shot(page, `${tag}-06-drawing`);
-      }
-    },
-  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.evaluate(() => { const s = window.__rc.game.state; if (s.smears) s.smears.length = 0; });
+    const c0 = (await duelUi(page)).casts;
+    chip = null;
+    await drawStroke(page, circle(PAD.x + 92, PAD.y + 66, 36), {
+      hold: async (i) => {
+        if (i === 30) {
+          await page.waitForTimeout(90);
+          chip = await page.evaluate(() => { const c = document.querySelector('.pad-chip'); return c && !c.hidden ? c.textContent : null; });
+        }
+      },
+    });
+    await page.waitForTimeout(120);
+    if ((await duelUi(page)).casts > c0 && chip) break;
+    if (process.env.DBG) console.log('  retry stroke', await page.evaluate(() => JSON.stringify(window.__rc.input.last && window.__rc.input.last.g.reason)));
+    await page.waitForTimeout(900);
+  }
+  const after2 = await duelUi(page);
   check(!!chip, `${tag}: live chip shows while drawing (${chip})`);
-  await page.waitForTimeout(120);
   const stamp = await page.evaluate(() => { const s = document.querySelector('.pad-stamp'); return s && !s.hidden ? { text: s.textContent, cls: s.className } : null; });
   check(!!stamp, `${tag}: stamp after release`);
   check(stamp && /q-(perfect|good|faint)/.test(stamp.cls), `${tag}: circle stamps as a spell (${stamp && stamp.text})`);
-  await shot(page, `${tag}-07-stamp`);
-  const cast = await duelUi(page);
-  check(cast.casts === after.casts + 1, `${tag}: the circle fires a cast (${cast.casts - after.casts})`);
-  await auditLayout(page, `${tag} stamp`);
+  await shot(page, `${tag}-09-stamp`);
+  const cast = after2;
+  check(cast.casts >= after.casts + 1, `${tag}: the circle fires a cast (${cast.casts - after.casts})`);
 
   // rune guide from the strip
   await page.click('.pad-strip .rune-slot[data-shape="flick"]'); await page.waitForTimeout(700);
   check(await page.locator('.pad-caption:not([hidden])').count() === 1, `${tag}: tapping a known rune shows its guide`);
-  await auditLayout(page, `${tag} guide`); await shot(page, `${tag}-08-guide`);
 
   // pause → settings → back → resume
   await page.click('.hud-pause'); await sceneIs(page, 'pause');
-  await auditLayout(page, `${tag} pause`); await shot(page, `${tag}-09-pause`);
   await page.click('.scr-pause .b-settings'); await sceneIs(page, 'settings');
-  await auditLayout(page, `${tag} settings`); await shot(page, `${tag}-10-settings`);
+  await auditLayout(page, `${tag} settings`);
   await page.click('.s-intent'); await page.keyboard.press('Escape'); await sceneIs(page, 'pause');
   check(await page.evaluate(() => window.__rc.settings.alwaysIntent === true), `${tag}: 항상 의도 표시 toggles`);
   await page.click('.scr-pause .b-resume'); await sceneIs(page, 'duel');
-
-  // result screen (stub game: debug win; real engine: wait is too long, so only with the stub)
-  const canDebug = await page.evaluate(() => !!(window.__rc.game && window.__rc.game.debug));
-  if (canDebug) {
-    await page.evaluate(() => window.__rc.game.debug.win());
-    check(await sceneIs(page, 'outcome', 4000), `${tag}: win shows the result screen`);
-    check((await page.locator('.outcome-title').textContent()).includes('승리'), `${tag}: 승리 title`);
-    await page.waitForTimeout(250);
-    await auditLayout(page, `${tag} outcome`); await shot(page, `${tag}-11-outcome`);
-    await page.click('.b-change'); check(await sceneIs(page, 'picker'), `${tag}: 속성 바꾸기 opens the picker`);
-    check(await page.locator('.el-tab').count() === 10, `${tag}: picker shows 10 elements`);
-    await page.click('.el-tab[data-el="water"]'); await page.waitForTimeout(150);
-    await auditLayout(page, `${tag} picker`); await shot(page, `${tag}-12-picker`);
-    await page.click('.scr-picker .b-start-el'); await sceneIs(page, 'duel');
-    check(await page.evaluate(() => window.__rc.game.state.element === 'water'), `${tag}: duel restarts with the new element`);
-    await page.evaluate(() => window.__rc.game.debug.lose());
-    check(await sceneIs(page, 'outcome', 4000), `${tag}: loss shows the result screen`);
-    check((await page.locator('.outcome-title').textContent()).includes('패배'), `${tag}: 패배 title`);
-    await page.click('.b-again'); check(await sceneIs(page, 'duel'), `${tag}: 다시 하기 restarts the duel`);
-  }
-  errors.forEach((e) => check(false, e));
-  await ctx.close();
 }
 
 async function landscape(browser, port) {

@@ -61,7 +61,7 @@ export function rewardScene(app, { choices, element, title = '보상을 고르�
     if (done || sel < 0) return;
     done = true;
     cards[sel].classList.add('taken');
-    app.audio.play('reward'); app.juice.buzz('reward');
+    app.cue('reward.pick', null, 'reward'); app.juice.buzz('reward');
     setTimeout(() => { app.scenes.pop(); onPick(sel); }, app.settings.reduceMotion ? 0 : 260);
   }
   detail.hidden = true; take.disabled = true;
@@ -72,7 +72,8 @@ export function rewardScene(app, { choices, element, title = '보상을 고르�
       detail,
       take));
   if (choices.length === 1) select(0);
-  return { el, overlay: true, back() { return true; } };
+  const best = choices.map(rewardRarity).sort((a, b) => ['common', 'rare', 'epic'].indexOf(b) - ['common', 'rare', 'epic'].indexOf(a))[0];
+  return { el, overlay: true, enter() { app.cue('rarity', { rarity: best }, 'ui.reveal'); }, back() { return true; } };
 }
 
 /** Floor clear: banner, the heal, the map toward the next floor. {floor, hpFrom, hpTo, maxHp, run, onNext} */

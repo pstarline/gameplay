@@ -23,7 +23,7 @@ export function showUnlocks(app, list) {
     const t = h('div.toast.frame.achv-toast', app.icon('achv', a.id, 16, 'icon achv-toast-ic'),
       h('div', h('div.small.gold', '업적 달성!'), h('b', a.name)));
     box.appendChild(t);
-    try { app.audio.play('learn'); } catch { /* ignore */ }
+    try { app.cue('achievement', null, 'learn'); } catch { /* ignore */ }
     app.juice && app.juice.buzz('achv');
     setTimeout(() => t.remove(), 2400);
     while (box.children.length > 2) box.firstChild.remove();

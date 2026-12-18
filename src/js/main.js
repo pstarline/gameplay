@@ -38,6 +38,11 @@ app.toast = (text, cls = '') => {
   setTimeout(() => t.remove(), 2500);
   while (box.children.length > 3) box.firstChild.remove();
 };
+/** Plays a cue the audio module may not have yet (feature-detected), else the fallback cue. */
+app.cue = (name, opts, fallback) => {
+  const has = typeof app.audio.has === 'function' ? app.audio.has(name) : false;
+  if (has) app.audio.play(name, opts); else if (fallback) app.audio.play(fallback, opts);
+};
 app.element = (id) => (app.data && app.data.element(id)) || null;
 app.icon = (kind, id, size = 16, cls = 'icon') => {
   try { return iconEl(app.art.icon(kind, id, size), cls); } catch (e) { console.warn('[ui] icon', kind, id, e); return iconEl(null, cls); }

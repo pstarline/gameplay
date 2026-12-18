@@ -39,7 +39,7 @@ export function summaryScene(app, { summary: s, unlocked = [], newAscension = 0,
       onRetry ? btn('다시 도전', onRetry, { kind: 'primary', cls: 'b-retry-run' }) : null,
       btn('홈으로', () => app.go('title'), { kind: onRetry ? '' : 'primary', cls: 'b-home', sound: 'ui.back' }))), s.element);
   return {
-    el, music: 'title',
+    el, music: won ? 'victory' : 'defeat',
     enter() { app.audio.play(won ? 'victory' : 'death'); app.juice.buzz(won ? 'victory' : 'death'); },
     render(ctx, t) { bd.render(ctx, t); },
     back() { app.go('title'); return true; },
