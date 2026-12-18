@@ -120,6 +120,8 @@ section('icons-m2', 10 * 36, 4 * 36 + 8 * 26 + 60, (g) => {
   ELEMENTS.forEach((el, i) => g.drawImage(A.icon('el', el, 64), 2 + (i % 5) * 70, 300 + Math.floor(i / 5) * 0) );
 });
 
+section('keyart', 216 + 8 + 432, 384 + 0, (g, t) => { g.fillStyle = '#000'; g.fillRect(0, 0, 656, 384); A.keyArt(g, 216, 384, t); g.save(); g.translate(224, 0); A.keyArt(g, 432, 240, t); g.restore(); });
+
 section('pad', 380, 140, (g) => {
   g.fillStyle = '#14101c'; g.fillRect(0, 0, 380, 140);
   g.drawImage(A.padArt(200, 128), 4, 6); g.drawImage(A.padArt(160, 96), 214, 6);

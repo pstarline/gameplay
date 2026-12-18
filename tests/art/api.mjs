@@ -143,8 +143,13 @@ const result = await page.evaluate(async () => {
   for (const id of C.FOE_IDS) { const c = Art.icon('enemy', id, 24); ok(c.width === 24, 'enemy icon ' + id); const d = c.getContext('2d').getImageData(0, 0, 24, 24).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; ok(n > 40, 'enemy icon empty ' + id); }
   for (const r of ['shape', 'upgrade', 'maxHp', 'maxInk', 'heal']) ok(Art.icon('reward', r, 16).width === 16, 'reward icon ' + r);
   ok(Art.logo(2).width === 128, 'logo');
-  // M2 icons: relics (any id), achievements, element emblems — sized, non-empty, deterministic, distinct
   const fillOf = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
+  // key art: fills its rect, animates, any size
+  ok(typeof Art.keyArt === 'function', 'missing Art.keyArt');
+  for (const [w, h] of [[216, 384], [216, 200], [432, 768], [100, 60]]) { const kc = document.createElement('canvas'); kc.width = w; kc.height = h; const kg = kc.getContext('2d'); Art.keyArt(kg, w, h, 1.3); ok(fillOf(kc) === w * h, `keyArt ${w}x${h} leaves holes`); }
+  { clear(); Art.keyArt(g, W, H, 0); const a = sig(); clear(); Art.keyArt(g, W, H, 0.7); ok(sig() !== a, 'keyArt does not animate'); }
+  Art.keyArt(null, 1, 1, 0);
+  // M2 icons: relics (any id), achievements, element emblems — sized, non-empty, deterministic, distinct
   const { RELIC_SAMPLES: relicIds } = await import('/src/js/art/preview-data.js');
   const sigs2 = new Set();
   for (const id of [...relicIds, '', '알수없음', 'x'.repeat(80)]) for (const sz of [16, 24, 32, 48]) { const c = Art.icon('relic', id, sz); ok(c.width === sz && c.height === sz, `relic ${id} ${sz}`); ok(fillOf(c) > sz * sz * 0.2, `relic ${id} ${sz} empty`); if (sz === 32) sigs2.add(c.toDataURL()); }
@@ -165,7 +170,7 @@ const result = await page.evaluate(async () => {
 
 // screenshots for eyeballing (1 logical px = 1 image px)
 await mkdir(OUT, { recursive: true });
-const shots = [['duel', 1.0], ['duel', 4.3], ['duel', 8.0], ['duel', 16.3], ['foe', 0.9], ['foes', 0.8], ['arenas', 1.3], ['hands', 0.15], ['vfx', 0.45], ['vfx-misc', 0.35], ['pad', 0], ['icons', 0]];
+const shots = [['keyart', 2.0], ['icons-m2', 0], ['phase', 0], ['die', 0], ['duel', 1.0], ['duel', 4.3], ['duel', 8.0], ['duel', 16.3], ['foe', 0.9], ['foes', 0.8], ['arenas', 1.3], ['hands', 0.15], ['vfx', 0.45], ['vfx-misc', 0.35], ['pad', 0], ['icons', 0]];
 for (const [sec, t] of shots) {
   const extra = sec === 'foe' ? '&foe=grave_knight' : '';
   await page.goto(`http://art.test/src/tools/art-preview.html?only=${sec}&t=${t}&scale=1${extra}`);
