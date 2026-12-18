@@ -24,6 +24,7 @@ function threatForReflect(G) {
 
 function wrong(G, spell, quality, glanceDmg) {
   const p = G.state.player;
+  if (G.sealCast) { pushFx(G, 'label', '봉인 룬!', '#fff4b0', 0, 20); return 'hit'; } // drawing the star seal order is never "wrong"
   if (glanceDmg) damageEnemy(G, glanceDmg * GUARD_GLANCE, { spell, quality, noStatus: true });
   p.recover = Math.max(p.recover, WRONG_RECOVER);
   if (p.combo > 0) { p.combo = 0; G.emit('combo', 0); }
@@ -119,8 +120,10 @@ export function handleCast(G, g, echoed = false) {
   }
   G.stats.casts++;
   if (q === 'perfect') G.stats.perfectCasts++;
+  G.sealCast = !!(st.sequence && g.shape === st.sequence[st.sequenceIndex]);
   if (st.sequence) G.sequenceStep(g.shape);
   const outcome = perform(G, spell, q, spent);
+  G.sealCast = false;
   const rec = spell.params.recover * (G.rule.recoverMul ? G.rule.recoverMul(spell) : 1) * Math.max(0.3, 1 - G.mod('recover'));
   p.recover = Math.max(p.recover, rec);
   const last = { shape: spell.shape, role: spell.role, quality: q, outcome, t: st.time };
