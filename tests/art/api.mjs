@@ -116,7 +116,7 @@ const result = await page.evaluate(async () => {
   const keys = [];
   for (const el of C.ELEMENTS) for (const r of Object.values(C.ROLE_OF)) keys.push(`${el}.${r}`);
   for (const el of C.ELEMENTS) keys.push('foe.missile.' + el, 'hit.' + el);
-  keys.push('clash', 'parry', 'reflect', 'interrupt', 'guardBreak', 'hurt', 'channel', 'smear', 'fizzle', 'stamp');
+  keys.push('perfect', 'clash', 'parry', 'reflect', 'interrupt', 'guardBreak', 'hurt', 'channel', 'smear', 'fizzle', 'stamp');
   const ve = errs();
   for (const key of keys) {
     const v = Art.vfx(key); ok(v && typeof v.draw === 'function', 'vfx missing ' + key);
@@ -132,6 +132,11 @@ const result = await page.evaluate(async () => {
     // t as age when fx.age is missing
     clear(); v.draw(g, { x: 108, y: 120, tx: 108, ty: 100, life: 1 }, 0.3); ok(painted() > 0, `vfx ${key} ignores t without fx.age`);
     try { v.draw(g, {}, 0); v.draw(g, { x: 1, y: 1 }, 0); v.draw(null, {}, 0); } catch (e) { ok(false, `vfx ${key} threw on sparse fx`); }
+  }
+  // perfect variants punctuate with an impact frame (dark arena + speed lines) in the first frames
+  for (const key of ['fire.attack', 'hit.ice', 'perfect', 'parry', 'guardBreak']) {
+    clear(); Art.vfx(key).draw(g, { x: 108, y: 120, tx: 108, ty: 110, life: 1, age: key === 'fire.attack' ? 0.74 : 0.02, perfect: true, seed: 3 }, 0);
+    ok(painted() > 216 * 150, `vfx ${key} perfect has no impact frame (${painted()})`);
   }
   ok(errs() === ve, `vfx internal errors: ${errs() - ve} (${Art.debug.errors.last})`);
   ok(typeof Art.vfx('totally.unknown').draw === 'function', 'unknown vfx key fallback');

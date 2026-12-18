@@ -12,6 +12,10 @@ function frame(g, fx, c, tint, body, dark = false) {
   const fade = clamp01((1 - c.p) / 0.15);
   g.beginPath(); g.rect(A.x, A.y, A.w, A.h); g.clip();
   alpha(g, fade * (dark ? 0.4 : 0.2), () => { if (dark) { g.fillStyle = tint; g.fillRect(A.x, A.y, A.w, A.h); } else additive(g, () => { g.fillStyle = tint; g.fillRect(A.x, A.y, A.w, A.h); }); });
+  // element seal: a giant rune circle sweeps out across the whole arena, and the edges burn in the element colour
+  const R = fx._ramp, sp = phase(c.p, 0.02, 0.3);
+  if (R && sp > 0 && sp < 1) alpha(g, (1 - sp) * 0.9, () => additive(g, () => { const rr = 10 + sp * A.w * 0.9; ring(g, fx0, fy0, Math.round(rr), R[4], 2); ring(g, fx0, fy0, Math.round(rr * 0.8), R[3], 1); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + sp * 2; star(g, fx0 + Math.cos(a) * rr * 0.9, fy0 + Math.sin(a) * rr * 0.9, 2, R[5]); } }));
+  if (R) for (let i = 0; i < 10; i++) { const a = fade * 0.35 * (1 - i / 10) ** 1.5; alpha(g, a, () => additive(g, () => { g.fillStyle = R[3]; g.fillRect(A.x + i, A.y + i, A.w - i * 2, 1); g.fillRect(A.x + i, A.y + A.h - 1 - i, A.w - i * 2, 1); g.fillRect(A.x + i, A.y + i, 1, A.h - i * 2); g.fillRect(A.x + A.w - 1 - i, A.y + i, 1, A.h - i * 2); })); }
   alpha(g, fade, () => body(A, fx0, fy0, c.p));
   if (c.p < 0.1) alpha(g, (1 - c.p / 0.1) * 0.85, () => { g.fillStyle = '#ffffff'; g.fillRect(A.x, A.y, A.w, A.h); });
 }

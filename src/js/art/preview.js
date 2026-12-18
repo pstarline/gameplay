@@ -122,6 +122,15 @@ section('icons-m2', 10 * 36, 4 * 36 + 8 * 26 + 60, (g) => {
 
 section('keyart', 216 + 8 + 432, 384 + 0, (g, t) => { g.fillStyle = '#000'; g.fillRect(0, 0, 656, 384); A.keyArt(g, 216, 384, t); g.save(); g.translate(224, 0); A.keyArt(g, 432, 240, t); g.restore(); });
 
+section('impact', 4 * 220, 5 * 216, (g, t) => { // impact frames + element ult seal, fixed ages
+  const rows = [['perfect', {}], ['parry', {}], ['guardBreak', {}], ['fire.attack', { perfect: true, life: 1 }], [(EL || 'lightning') + '.ult', { life: 1.6 }]];
+  rows.forEach(([k, o], j) => [0.02, 0.07, 0.2, 0.5].forEach((age, i) => {
+    const R = { x: i * 220, y: j * 216, w: 216, h: 212 }; A.drawArena(g, 'tower', 0, R); A.drawFoe(g, 'storm_knight', 'hurt', 0.2, R.x + 108, R.y + 170, {});
+    const off = k === 'fire.attack' ? 0.72 : k.endsWith('.ult') ? age * 2 : 0;
+    A.vfx(k).draw(g, { x: R.x + 108, y: R.y + 110, tx: R.x + 108, ty: R.y + 100, age: age + off, seed: 3, rect: R, ...o }, age); label(g, k + ' ' + age, R.x + 3, R.y + 3);
+  }));
+});
+
 section('pad', 380, 140, (g) => {
   g.fillStyle = '#14101c'; g.fillRect(0, 0, 380, 140);
   g.drawImage(A.padArt(200, 128), 4, 6); g.drawImage(A.padArt(160, 96), 214, 6);
