@@ -30,19 +30,26 @@ dedicated pad called **주문서** that shows the recognised shape immediately.
 - One finger is enough; works in either hand. Desktop: mouse draws in the pad; Esc pauses.
 - **Focus**: while a stroke is in progress, world time runs at 0.5× (gauge 2.5 s, regen 0.5 s/s).
 
-## 3. Runes = roles (8 shapes, shared by all elements)
-| Shape | id | Role | Situation it answers |
+## 3. Runes = roles (8 runes, shared by all elements)
+v2.1 (playtest): the core four are one quick stroke (reflex answers in < 1 s); the other four are
+sigils that look like real spell glyphs. △ attack was too slow for the most frequent action.
+| Rune | id | Role | Situation it answers |
 |---|---|---|---|
-| △ | tri | **공격** — bolt to the enemy | enemy is open (idle / recovering) |
-| ○ | circle | **방패** — ward in front of you, held until the next hit (max 1.6 s) | physical **strike** (lunge, slam, claw) |
-| V | vee | **반사** — reflect stance held until the next missile (max 1.6 s) | incoming **missile** (magic projectile) |
-| — | line | **끊기** — interrupt | enemy **channel** (charging a big spell, bar fills) |
-| ↑ | arrow | **관통** — guard break | enemy **guard** stance / shield |
-| Z | zig | **연타** — multi-hit burst | enemy **staggered** (after parry / interrupt / break) |
-| S | spiral | **저주** — DoT + weaken | anytime; long cast, sets up |
-| ☆ | star | **궁극기** — needs ≥ 80% ink, uses all | anytime; huge, element-specific |
-Start: tri, circle, vee, line. Learned in the run: arrow (guaranteed as a floor-1 reward before the
+| ⇡ 불씨 튕기기 — short upward flick | flick | **공격** — bolt to the enemy | enemy is open (idle / recovering) |
+| ○ 수호 고리 | circle | **방패** — ward, held until the next hit (max 1.6 s) | physical **strike** (lunge, slam, claw) |
+| V 거울 매듭 | vee | **반사** — reflect stance held until the next missile (max 1.6 s) | incoming **missile** |
+| — 가르기 — horizontal stroke | line | **끊기** — interrupt | enemy **channel** (bar fills) |
+| ρ 창 인장 — stem up + loop at the top | spear | **관통** — guard break | enemy **guard** stance / shield |
+| ↯ 번개 인장 — top→bottom lightning zigzag | zig | **연타** — multi-hit burst | enemy **staggered** |
+| @ 소용돌이 인장 | spiral | **저주** — DoT + weaken | anytime; long cast, sets up |
+| ☆ 별의 인장 — one-stroke pentagram | star | **궁극기** — needs ≥ 80% ink, uses all | anytime; huge |
+Start: flick, circle, vee, line. Learned in the run: spear (guaranteed as a floor-1 reward before the
 first guard-heavy enemy), zig, spiral; star from the floor-1 boss.
+
+**Spell feel (v2.1):** ink glows in the element colour; on a successful release the drawn stroke morphs
+into the calligraphic rune (0.15 s), glows and lifts off the page toward the enemy (0.45 s); the stamp
+shows 「spell name」 and an incantation (element word + role word, e.g. 이그니스 볼타!). The first 3 times
+a sigil is the right answer (guard → 창 인장, stagger → 번개 인장) its path is shown dotted on the 주문서.
 
 **Timing = skill.** Cast time is the stroke's release.
 - Ward: once drawn it holds until the next strike lands (max 1.6 s), then drops 0.45 s after the hit,
