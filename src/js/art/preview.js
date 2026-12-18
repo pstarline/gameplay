@@ -2,6 +2,7 @@
 // Params: ?only=<section,...> &t=<seconds> (freeze) &scale=<n> &foe=<id> &el=<element>
 import { loadArt } from './index.js';
 import { ELEMENTS, SHAPES, FOE_IDS, ARENA, PAD } from '../contract.js';
+import { RELIC_SAMPLES, ACHV_SAMPLES } from './preview-data.js';
 
 const q = new URLSearchParams(location.search);
 const ONLY = q.get('only');
@@ -109,6 +110,14 @@ section('vfx-misc', 10 * 96, 3 * 96, (g, t) => {
     A.vfx(k).draw(g, miss ? { x: ox + 48, y: oy + 20, tx: ox + 48, ty: oy + 80, z: Math.min(1, age), life: 1, age } : { x: ox + 48, y: oy + 50, life: 1, age, seed: i, scale: 0.7, rect: { x: ox, y: oy, w: 95, h: 95 } }, t);
     g.restore(); label(g, k, ox + 2, oy + 2);
   });
+});
+
+section('icons-m2', 10 * 36, 4 * 36 + 8 * 26 + 60, (g) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 360, 412);
+  RELIC_SAMPLES.forEach((id, i) => g.drawImage(A.icon('relic', id, 32), 2 + (i % 10) * 36, 2 + Math.floor(i / 10) * 36));
+  ACHV_SAMPLES.forEach((id, i) => g.drawImage(A.icon('achv', id, 32), 2 + (i % 10) * 36, 150 + Math.floor(i / 10) * 36));
+  ELEMENTS.forEach((el, i) => { g.drawImage(A.icon('el', el, 32), 2 + i * 36, 226); g.drawImage(A.icon('el', el, 16), 10 + i * 36, 262); g.drawImage(A.icon('relic', RELIC_SAMPLES[i], 16), 10 + i * 36, 282); });
+  ELEMENTS.forEach((el, i) => g.drawImage(A.icon('el', el, 64), 2 + (i % 5) * 70, 300 + Math.floor(i / 5) * 0) );
 });
 
 section('pad', 380, 140, (g) => {

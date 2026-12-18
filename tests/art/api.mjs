@@ -142,7 +142,16 @@ const result = await page.evaluate(async () => {
   for (const el of C.ELEMENTS) for (const sh of C.SHAPES) ok(Art.icon('spell', `${el}.${sh}`, 24).width === 24, 'spell icon');
   for (const id of C.FOE_IDS) { const c = Art.icon('enemy', id, 24); ok(c.width === 24, 'enemy icon ' + id); const d = c.getContext('2d').getImageData(0, 0, 24, 24).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; ok(n > 40, 'enemy icon empty ' + id); }
   for (const r of ['shape', 'upgrade', 'maxHp', 'maxInk', 'heal']) ok(Art.icon('reward', r, 16).width === 16, 'reward icon ' + r);
-  ok(Art.logo(2).width === 128, 'logo'); ok(Art.palette('nope').main.length === 7, 'palette fallback');
+  ok(Art.logo(2).width === 128, 'logo');
+  // M2 icons: relics (any id), achievements, element emblems — sized, non-empty, deterministic, distinct
+  const fillOf = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
+  const { RELIC_SAMPLES: relicIds } = await import('/src/js/art/preview-data.js');
+  const sigs2 = new Set();
+  for (const id of [...relicIds, '', '알수없음', 'x'.repeat(80)]) for (const sz of [16, 24, 32, 48]) { const c = Art.icon('relic', id, sz); ok(c.width === sz && c.height === sz, `relic ${id} ${sz}`); ok(fillOf(c) > sz * sz * 0.2, `relic ${id} ${sz} empty`); if (sz === 32) sigs2.add(c.toDataURL()); }
+  ok(sigs2.size >= 30, 'relic icons not varied enough: ' + sigs2.size);
+  for (const id of ['first_win', 'boss_slayer', 'perfect_duel', 'combo_20', 'whatever']) { const c = Art.icon('achv', id, 32); ok(c.width === 32 && fillOf(c) > 300, 'achv ' + id); }
+  const els = new Set(); for (const el of C.ELEMENTS) { const c = Art.icon('el', el, 32); ok(c.width === 32 && fillOf(c) > 500, 'el ' + el); els.add(c.toDataURL()); }
+  ok(els.size === 10, 'element emblems not distinct'); ok(Art.icon('el', 'fire', 200).width === 200, 'el big size'); ok(Art.palette('nope').main.length === 7, 'palette fallback');
   // legacy sprites still draw (lazy)
   for (const id of ['wizard.fire', 'enemy.skeleton', 'chest']) if (Art.has(id)) { clear(); Art.drawSprite(g, id, 'idle', 0, 100, 100, {}); ok(painted() > 0, 'legacy sprite ' + id); }
   ok(errs() === e0, `internal errors: ${errs() - e0} (${Art.debug.errors.last || Art.debug.foeErrors.last})`);
