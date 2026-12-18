@@ -1,6 +1,6 @@
 // Run flow (GDD §6): 3 floors × 4 duels, reward pick (1 of 3, with rarity) after each win, HP carries over,
 // heal between floors, spear guaranteed after duel 1, star gifted by the floor-1 boss, relics.
-import { FOES } from '../contract.js';
+import { FOES, ROLE_OF } from '../contract.js';
 import { rebuildMods, healAmount } from './mods.js';
 
 const RANK = { common: 0, rare: 1, epic: 2 };
@@ -32,10 +32,22 @@ function expand(G, entry, target) {
 }
 
 /** Relic ids the player can still be offered (own element or neutral, not owned, min rarity). */
+// Relics that only help a rune the player hasn't learned yet are not offered.
+const MOD_SHAPE = { burstHits: 'zig', curseDur: 'spiral', vuln: 'spear' };
+function relicUsable(G, r) {
+  const shapes = G.state.shapes;
+  for (const k in r.mods || {}) {
+    const role = k.startsWith('dmg_') ? k.slice(4) : null;
+    const shape = role ? Object.keys(ROLE_OF).find((s) => ROLE_OF[s] === role) : MOD_SHAPE[k];
+    if (shape && !shapes.includes(shape)) return false;
+  }
+  return true;
+}
+
 function relicPool(G, minRarity = 'common', exclude = []) {
   const all = G.data.relics || {};
   return Object.values(all).filter((r) => !G.relics.includes(r.id) && !exclude.includes(r.id)
-    && (!r.el || r.el === G.state.element) && RANK[r.rarity] >= RANK[minRarity]);
+    && (!r.el || r.el === G.state.element) && RANK[r.rarity] >= RANK[minRarity] && relicUsable(G, r));
 }
 
 function pickRelic(G, minRarity, exclude) {
