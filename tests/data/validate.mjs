@@ -62,11 +62,14 @@ ok(new Set(ELEMENTS.map((e) => DATA.spells[e].flick.status && DATA.spells[e].fli
 
 // ── foes ──
 ok(FOE_IDS.every((id) => DATA.foes[id]), 'a FoeDef for every FOE_ID');
-ok(Object.keys(DATA.foes).every((id) => FOE_IDS.includes(id)), 'no stray foes');
-for (const id of FOE_IDS) {
+ok(Object.keys(DATA.foes).every((id) => FOE_IDS.includes(id) || id === 'training_golem'), 'no stray foes');
+ok(DATA.foes.training_golem && DATA.foes.training_golem.floor === 1 && !DATA.foes.training_golem.boss, 'tutorial golem');
+for (const id of [...FOE_IDS, 'training_golem']) {
   const f = DATA.foes[id];
   if (!f) continue;
-  const floor = Number(Object.keys(FOES).find((k) => FOES[k].includes(id)));
+  ok(hasKo(f.title) && f.title.length <= 12 && hasKo(f.intro) && f.intro.length <= 48, `foes.${id}: title + intro (Korean, short)`);
+  ok(f.moves.some((m) => m.id === f.sig && m.sig), `foes.${id}: signature move`);
+  const floor = id === 'training_golem' ? 1 : Number(Object.keys(FOES).find((k) => FOES[k].includes(id)));
   ok(f.id === id && f.floor === floor && hasKo(f.name), `foes.${id}: id/floor/name`);
   ok(f.boss === BOSS_IDS.includes(id), `foes.${id}: boss flag`);
   ok(num(f.hp) && f.hp > 0 && ELEMENTS.includes(f.el), `foes.${id}: hp + el`);
@@ -97,7 +100,44 @@ ok(DATA.foes.grave_knight.pattern.weights.fake === 0, 'grave_knight: no feints o
 // ── rewards ──
 const R = DATA.rewards;
 ok(R.choices === 3 && R.pool.length >= 5, 'rewards: 3 choices from a pool');
-for (const e of R.pool) ok(['rune', 'relic', 'heal', 'upgrade'].includes(e.kind) && /[가-힣]/.test(e.name) && /[가-힣]/.test(e.desc), `rewards.${e.id}`);
+for (const e of R.pool) ok(['rune', 'relic', 'heal', 'upgrade'].includes(e.kind) && (e.kind === 'relic' || (/[가-힣]/.test(e.name) && /[가-힣]/.test(e.desc))), `rewards.${e.id}`);
+for (const e of R.pool) ok(e.kind === 'relic' || ['common', 'rare', 'epic'].includes(e.rarity), `rewards.${e.id}: rarity`);
+
+// ── relics ──
+const MOD_KEYS = ['hp', 'ink', 'regen', 'dmg', 'dmg_attack', 'dmg_ward', 'dmg_reflect', 'dmg_interrupt', 'dmg_break', 'dmg_burst',
+  'dmg_curse', 'dmg_ult', 'parry', 'perfect', 'cut', 'parryHeal', 'reflectInk', 'interruptInk', 'winHeal', 'floorHeal', 'first',
+  'lowHp', 'thorns', 'vuln', 'stagger', 'burstHits', 'curseDur', 'combo', 'revive', 'feintInk', 'focus', 'recover', 'rule'];
+const relics = Object.values(DATA.relics);
+ok(relics.length >= 30, `≥ 30 relics (${relics.length})`);
+for (const el of ELEMENTS) ok(relics.some((r) => r.el === el), `relic for ${el}`);
+for (const r of relics) {
+  const w = `relics.${r.id}`;
+  ok(DATA.relics[r.id] === r && hasKo(r.name) && r.name.length <= 10 && hasKo(r.desc) && r.desc.length <= 40, `${w}: name/desc`);
+  ok(['common', 'rare', 'epic'].includes(r.rarity) && (r.el === null || ELEMENTS.includes(r.el)) && r.icon, `${w}: rarity/el/icon`);
+  ok(r.mods && Object.keys(r.mods).length > 0 && Object.keys(r.mods).every((k) => MOD_KEYS.includes(k)), `${w}: known mods`);
+  if (r.mods.rule) {
+    ok(!!r.el, `${w}: rule mods only on element relics`);
+    for (const k of Object.keys(r.mods.rule)) ok(num(DATA.elements[r.el].rule.params[k]), `${w}: rule.${k} is a ${r.el} param`);
+  }
+}
+
+// ── ascension, tutorial, achievements ──
+const AS = DATA.ascension;
+ok(AS.length === 6 && AS.slice(1).every((a) => hasKo(a.name) && hasKo(a.desc) && Object.keys(a.mods).length >= 1), 'ascension 1..5 with mods');
+const T = DATA.tutorial;
+ok(T.map((s) => s.expect).join() === 'flick,circle,vee,line,', 'tutorial order: flick, circle, vee, line, free');
+for (const s of T) {
+  ok(hasKo(s.text) && s.text.length <= 40 && hasKo(s.advice), `tutorial step text ≤ 40 (${s.text})`);
+  ok(s.move === null || DATA.foes.training_golem.moves.some((m) => m.id === s.move), `tutorial move ${s.move}`);
+}
+const AC = DATA.achievements;
+ok(AC.length >= 20 && new Set(AC.map((a) => a.id)).size === AC.length, `≥ 20 achievements, unique ids (${AC.length})`);
+for (const a of AC) {
+  ok(hasKo(a.name) && hasKo(a.desc) && a.icon && typeof a.test === 'function', `achievements.${a.id}`);
+  let r1, r2;
+  try { r1 = a.test(null, null); r2 = a.test({}, {}); } catch (e) { r1 = 'throw'; }
+  ok(r1 === false && r2 === false, `achievements.${a.id}: null-safe and locked by default`);
+}
 ok(R.guarantee.target === 'spear' && R.boss[1].target === 'star', 'spear guaranteed on floor 1, star from the floor-1 boss');
 
 // ── strings ──

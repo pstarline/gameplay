@@ -2,7 +2,11 @@
 // plus cheap animated layers (torch/candle flames, flicker, dust motes, stars, lightning).
 import { Pix, C, mix, toCanvas } from './pix.js';
 import { disc, px, glow, additive, alpha, rnd, star } from './vfx-kit.js';
-import { THEMES } from './arena-themes.js';
+import { THEMES as BASE } from './arena-themes.js';
+import { bossThemes } from './arena-boss.js';
+
+/** Floor themes + their boss-arena variants ('crypt_boss', 'library_boss', 'tower_boss'). */
+export const THEMES = { ...BASE, ...bossThemes(BASE) };
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 export const dither = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];

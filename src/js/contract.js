@@ -174,6 +174,8 @@ export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perf
  * Run flow events (state.floor/duel already exist): 'duelStart'(foe) 'duelWin'(foe) 'reward'(choices) 'floorClear'(floor)
  *   'bossIntro'(foe) 'victory'(stats) 'death'(stats). state.run = { floor, duel, duelsPerFloor, hp, relics:[id], history:[foeId] }
  * Rewards: { id, kind: 'rune'|'relic'|'heal'|'upgrade', target?, name, desc, icon, rarity: 'common'|'rare'|'epic' }
+ *   (kind 'relic' carries target: relicId). duel/index.js also exports dailyElement(seed) → element (home preview).
+ * UI save may hold a resume point: save.run = { mode, element, ascension, seed, cp: Game.checkpoint() }.
  * Data (DUEL): DATA.relics[id] = { id, name, desc, rarity, el?: element|null, icon }  (≥ 30, ≥ 1 per element)
  *   DATA.achievements = [{ id, name, desc, icon, test: (records, lastStats) => boolean }]  (≥ 20)
  *   DATA.ascension = [{ name, desc, mods }] (index 1..5)

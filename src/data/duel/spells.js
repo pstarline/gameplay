@@ -10,11 +10,11 @@ import { NAMES, STATUS_TEXT, ELEMENT_CHANT, ROLE_CHANT } from './spell-text.js';
 
 /** Role defaults (engine TIMING defaults copied into params so data can override per spell). */
 const BASE = {
-  attack: { ink: 10, power: 7, params: { travel: 0.3, recover: 0.15 } }, // flick is fast: light, frequent hits (v2.1)
-  ward: { ink: 10, power: 8, params: { active: 1.6, parry: 0.4, cut: 0.75, recover: 0.2 } },
-  reflect: { ink: 12, power: 1.2, params: { window: 1.6, perfect: 0.35, recover: 0.2 } },
-  interrupt: { ink: 10, power: 8, params: { stagger: 1.2, perfectStagger: 2.2, recover: 0.15 } },
-  break: { ink: 14, power: 10, params: { stagger: 1.0, vulnerable: 2.5, recover: 0.15 } },
+  attack: { ink: 6, power: 6, params: { travel: 0.3, recover: 0.15 } }, // flick is fast: light, frequent hits (v2.1)
+  ward: { ink: 6, power: 8, params: { active: 1.6, parry: 0.4, cut: 0.75, recover: 0.2 } },
+  reflect: { ink: 7, power: 1.2, params: { window: 1.6, perfect: 0.35, recover: 0.2 } },
+  interrupt: { ink: 7, power: 8, params: { stagger: 1.2, perfectStagger: 2.2, recover: 0.15 } },
+  break: { ink: 10, power: 10, params: { stagger: 1.0, vulnerable: 2.5, recover: 0.15 } },
   burst: { ink: 16, power: 6, params: { hits: 4, offMul: 0.5, recover: 0.2 } },
   curse: { ink: 16, power: 3, params: { dur: 6, weak: 0.2, delay: 0.4, recover: 0.2 } },
   ult: { ink: 80, power: 40, params: { recover: 0.4 } },
@@ -23,27 +23,27 @@ const BASE = {
 /** Element "how": status applied by damaging roles + per-role tweaks {pm: power×, ink: +n, params, status}. */
 export const HOW = {
   fire: { status: { id: 'burn', power: 3, dur: 3 },
-    attack: { pm: 1.1 }, ward: { params: { cut: 0.65 } }, curse: { pm: 1.25 }, ult: { pm: 1.1 } },
-  ice: { status: { id: 'chill', power: 0.25, dur: 3 },
-    attack: { pm: 0.95 }, ward: { params: { parry: 0.45 } }, ult: { status: { id: 'freeze', power: 1, dur: 2 } } },
-  water: { status: { id: 'wet', power: 1.5, dur: 4 },
+    attack: { pm: 1.25 }, ward: { params: { cut: 0.85 } }, curse: { pm: 1.25 }, ult: { pm: 1.1 } },
+  ice: { status: { id: 'chill', power: 0.175, dur: 3 },
+    attack: { pm: 0.95 }, ward: { params: { parry: 0.5 } }, ult: { status: { id: 'freeze', power: 1, dur: 2 } } },
+  water: { status: { id: 'wet', power: 1.2, dur: 4 },
     ward: { params: { heal: 3 } }, reflect: { params: { window: 1.9 } }, burst: { pm: 0.9 } },
   wind: { status: { id: 'stun', power: 1, dur: 0.2 },
-    attack: { pm: 0.85, ink: -3, params: { travel: 0.15 } }, burst: { params: { hits: 5 }, pm: 0.8 },
+    attack: { pm: 1.0, ink: -2, params: { travel: 0.15 } }, burst: { params: { hits: 5 }, pm: 0.8 },
     interrupt: { params: { stagger: 1.5 } } },
-  earth: { status: { id: 'root', power: 0.3, dur: 2.5 },
-    attack: { pm: 1.3, ink: 2, params: { travel: 0.45 } }, ward: { pm: 1.5, params: { active: 2.0, cut: 0.95 } },
+  earth: { status: { id: 'root', power: 0.15, dur: 2.5 },
+    attack: { pm: 1.22, params: { travel: 0.45 } }, ward: { pm: 1.5, params: { active: 2.0, cut: 0.85 } },
     break: { pm: 1.2 }, burst: { params: { hits: 3 }, pm: 1.3 } },
   lightning: { status: { id: 'shock', power: 0.3, dur: 3 },
-    attack: { ink: -1 }, ward: { params: { cut: 0.8 } }, interrupt: { params: { stagger: 1.7, perfectStagger: 2.7 } }, burst: { params: { hits: 5 }, pm: 0.85 } },
+    attack: { pm: 1.2, ink: -1 }, ward: { params: { parry: 0.45, cut: 0.85 } }, interrupt: { params: { stagger: 1.7, perfectStagger: 2.7 } }, burst: { params: { hits: 5 }, pm: 0.85 } },
   light: { status: { id: 'blind', power: 0.25, dur: 3 },
-    reflect: { params: { perfect: 0.42 } }, ward: { params: { heal: 4 } }, attack: { pm: 0.95 } },
-  shadow: { status: { id: 'weak', power: 0.1, dur: 3 },
-    attack: { ink: -2 }, curse: { pm: 1.3 }, ward: { params: { cut: 0.7 } } },
-  nature: { status: { id: 'poison', power: 0.8, dur: 5 },
-    curse: { pm: 1.15, params: { dur: 8 } }, interrupt: { status: { id: 'root', power: 0.3, dur: 2.5 } } },
+    reflect: { params: { perfect: 0.42 } }, ward: { params: { heal: 2 } }, attack: { pm: 1.0 } },
+  shadow: { status: { id: 'weak', power: 0.04, dur: 3 },
+    curse: { pm: 1.3 }, ward: { params: { cut: 0.7 } } },
+  nature: { status: { id: 'poison', power: 1.0, dur: 5 },
+    attack: { pm: 1.15 }, ward: { params: { heal: 3 } }, curse: { pm: 1.15, params: { dur: 8 } }, interrupt: { status: { id: 'root', power: 0.3, dur: 2.5 } } },
   arcane: { status: { id: 'curse', power: 1.5, dur: 3 },
-    attack: { pm: 1.2, ink: -1 }, interrupt: { params: { perfectStagger: 2.8 } }, reflect: { pm: 1.1 },
+    attack: { pm: 1.45, ink: -1 }, interrupt: { params: { perfectStagger: 2.8 } }, reflect: { pm: 1.1 },
     ward: { params: { parry: 0.45, cut: 0.8 } } },
 };
 

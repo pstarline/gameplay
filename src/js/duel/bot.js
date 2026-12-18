@@ -7,11 +7,14 @@ import { makeRng } from './util.js';
 
 export const PROFILES = {
   novice: { draw: 1.0, react: 0.6, miss: 0.25, timing: 0.16, wrong: 0.14, feintBite: 0.85,
-    quality: [0.15, 0.5, 0.25, 0.1], late: 0, reserve: 0, beat: 0.1, greed: 0.6, small: 0.2, echo: 0.1, advanced: 0.35 },
+    quality: [0.15, 0.5, 0.25, 0.1], late: 0, reserve: 0, beat: 0.1, greed: 0.6, small: 0.2, echo: 0.1, advanced: 0.35,
+    pickNoise: 6, mirror: [1.35, 0.15, 0.08] },
   decent: { draw: 0.78, react: 0.42, miss: 0.1, timing: 0.085, wrong: 0.06, feintBite: 0.5,
-    quality: [0.3, 0.55, 0.12, 0.03], late: 0.3, reserve: 10, beat: 0.4, greed: 0.2, small: 0.5, echo: 0.6, advanced: 0.8 },
+    quality: [0.3, 0.55, 0.12, 0.03], late: 0.3, reserve: 10, beat: 0.4, greed: 0.2, small: 0.5, echo: 0.6, advanced: 0.8,
+    pickNoise: 3, mirror: [1.25, 0.08, 0.04] },
   expert: { draw: 0.58, react: 0.28, miss: 0.03, timing: 0.05, wrong: 0.02, feintBite: 0.2,
-    quality: [0.55, 0.4, 0.04, 0.01], late: 0.7, reserve: 14, beat: 0.7, greed: 0.05, small: 0.8, echo: 0.7, advanced: 1 },
+    quality: [0.55, 0.4, 0.04, 0.01], late: 0.7, reserve: 14, beat: 0.7, greed: 0.05, small: 0.8, echo: 0.7, advanced: 1,
+    pickNoise: 1.5, mirror: [1.1, 0.03, 0.01] },
 };
 
 /** Relative drawing effort per shape. */
@@ -40,13 +43,35 @@ export function createBot(profile = 'decent', opts = {}) {
     },
   };
 
+  /** Reward pick like a sensible player: new rune (spear > zig > spiral), heal when low, best relic, upgrade. */
   function pickReward(list) {
-    const i = list.findIndex((c) => c.kind === 'rune');
-    return i >= 0 ? i : Math.floor(rng.next() * list.length);
+    const st = lastGame && lastGame.state, p = st && st.player;
+    const RANK = { common: 0, rare: 1, epic: 2 };
+    let best = 0, bestScore = -1;
+    list.forEach((c, i) => {
+      let sc = 1;
+      if (c.kind === 'rune') sc = { spear: 10, zig: 8, spiral: 3 }[c.target] || 5;
+      else if (c.kind === 'heal' && c.stat !== 'maxHp') sc = p && p.hp < p.maxHp * 0.5 ? 9 : p && p.hp < p.maxHp * 0.75 ? 4.5 : 1;
+      else if (c.kind === 'relic') sc = 4 + 1.5 * (RANK[c.rarity] || 0);
+      else if (c.kind === 'upgrade') sc = c.target === 'flick' || c.target === 'circle' ? 4.2 : 3;
+      else if (c.stat === 'maxHp') sc = 3.5;
+      sc += rng.next() * P.pickNoise;
+      if (sc > bestScore) { bestScore = sc; best = i; }
+    });
+    return best;
+  }
+
+  /** Boss handicaps: mirrored pad and ink smears make drawing slower and sloppier. */
+  function handicap() {
+    const st = lastGame && lastGame.state;
+    if (!st) return { slow: 1, fizzle: 0, wrong: 0 };
+    if (st.twist === 'mirror') return { slow: P.mirror[0], fizzle: P.mirror[1], wrong: P.mirror[2] };
+    if (st.smears && st.smears.length) return { slow: 1.15, fizzle: 0.08, wrong: 0 };
+    return { slow: 1, fizzle: 0, wrong: 0 };
   }
 
   function drawTime(shape) {
-    return Math.min(1.6, Math.max(0.35, P.draw * EFFORT[shape] * (1 + 0.15 * rng.gauss())));
+    return Math.min(2, Math.max(0.35, P.draw * EFFORT[shape] * handicap().slow * (1 + 0.15 * rng.gauss())));
   }
 
   /** Sim seconds that pass while drawing for d real seconds. */
@@ -56,7 +81,8 @@ export function createBot(profile = 'decent', opts = {}) {
   }
 
   function gesture(shape) {
-    const r = rng.next(), q = P.quality;
+    const r = rng.next(), q = P.quality, h = handicap();
+    if (h.fizzle && rng.chance(h.fizzle)) return { points: [], center: { x: 108, y: 314 }, size: 80, duration: 0, mirrored: false, shape: null, quality: null, score: 0.3, reason: '모양이 애매해요' };
     const small = rng.chance(P.small);
     const size = small ? 50 + rng.next() * 18 : 80 + rng.next() * 50;
     const base = { points: [], center: { x: 108, y: 314 }, size, duration: 0, mirrored: false };
@@ -69,7 +95,7 @@ export function createBot(profile = 'decent', opts = {}) {
   function start(game, shape, opts2 = {}) {
     const known = game.state.shapes;
     let s = shape;
-    if (opts2.answer && rng.chance(P.wrong)) {
+    if (opts2.answer && rng.chance(P.wrong + handicap().wrong)) {
       const others = known.filter((k) => k !== shape && k !== 'star');
       s = others[Math.floor(rng.next() * others.length)] || shape;
     }
@@ -153,6 +179,11 @@ export function createBot(profile = 'decent', opts = {}) {
       if (!greedy && threat.at < simDuring(st, drawTime('flick') + drawTime(threat.shape)) + 0.35) return;
     }
 
+    // ── boss seal: draw the shown order when nothing needs an answer ──
+    if (st.sequence && !threat && !it && roll < P.advanced) {
+      const want = st.sequence[st.sequenceIndex];
+      if (known.includes(want) && p.ink >= spell(want).ink + 2) { start(game, want); return; }
+    }
     // ── openings ──
     if (e.guard) return;
     const reserve = threat ? 0 : P.reserve;

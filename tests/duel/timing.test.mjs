@@ -3,9 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TIMING } from '../../src/js/contract.js';
-import { duel, step, cast, record, stepIntentTo, resetCombo, DT } from './helpers.mjs';
+import { duel, step, cast, record, stepIntentTo, resetCombo, DT, DATA } from './helpers.mjs';
 
-const SLASH_DMG = 13, BOLT_DMG = 11, TELL = 1.1, FLIGHT = 0.7; // grave_knight slash / soulbolt (floor-1 tell ≥ 1.1 s)
+// grave_knight slash / soulbolt (floor-1 tell ≥ 1.1 s), read from the data so retuning keeps the tests valid
+const GK = Object.fromEntries(DATA.foes.grave_knight.moves.map((m) => [m.id, m]));
+const SLASH_DMG = GK.slash.dmg, BOLT_DMG = GK.soulbolt.dmg, TELL = GK.slash.tell, FLIGHT = GK.soulbolt.flight;
+if (GK.soulbolt.tell !== TELL) throw new Error('timing tests assume slash and soulbolt share a tell');
 
 test('ward released 0.2 s before impact parries: no damage, stagger, counter damage', () => {
   const { game, G, inp, st } = duel('ice');
@@ -56,7 +59,7 @@ test('a ward drawn early in the tell holds until the strike: blocked, then drops
   G.startMove('slash');
   stepIntentTo(game, inp, 0.05);
   cast(game, inp, 'circle');
-  step(game, inp, 1.1);
+  step(game, inp, TELL);
   const cut = G.spell('circle').params.cut;
   assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG * (1 - cut)) < 0.01);
   assert.equal(st.lastCast.outcome, 'block');
@@ -68,7 +71,7 @@ test('unanswered strike deals full damage', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
   step(game, inp, TELL + 0.1);
-  assert.equal(st.player.maxHp - st.player.hp, SLASH_DMG);
+  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG) < 1e-6);
 });
 
 /** Missile launches at tell end (1.1 s) and flies 0.7 s → arrives at 1.8 s; the intent reports impact = 1.8. */
@@ -99,7 +102,7 @@ test('reflect: ≤ 0.35 s before impact is perfect (×2); drawn early in the tel
   assert.deepEqual(early.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [false]);
   const tooEarly = missileAt('ice', impact - 1.7, 'vee');
   assert.equal(tooEarly.log.filter((l) => l.ev === 'reflect').length, 0);
-  assert.equal(tooEarly.st.player.maxHp - tooEarly.st.player.hp, BOLT_DMG);
+  assert.ok(Math.abs(tooEarly.st.player.maxHp - tooEarly.st.player.hp - BOLT_DMG) < 1e-6);
 });
 
 test('a ward stops a missile but only cuts 60% of its damage', () => {
@@ -134,7 +137,7 @@ test('attack into a guard does 20%; guard break makes the foe vulnerable ×1.5 f
   const { game, G, inp, st } = duel('ice');
   const power = G.spell('flick').power;
   G.startMove('shield');
-  step(game, inp, 1.2);
+  step(game, inp, GK.shield.tell + 0.05);
   assert.equal(st.enemy.guard, true);
   let hp = st.enemy.hp;
   assert.equal(cast(game, inp, 'flick'), 'wrong');
@@ -145,7 +148,7 @@ test('attack into a guard does 20%; guard break makes the foe vulnerable ×1.5 f
   assert.equal(log.length, 1);
   assert.equal(st.enemy.guard, false);
   assert.ok(Math.abs(st.enemy.vulnerable - TIMING.vulnerable) < 0.02);
-  step(game, inp, 0.2);
+  step(game, inp, 0.3); // recovery 0.15 s + hitstop
   resetCombo(st);
   hp = st.enemy.hp;
   cast(game, inp, 'flick');
