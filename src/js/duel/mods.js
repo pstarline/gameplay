@@ -15,6 +15,7 @@ export function rebuildMods(G) {
   for (const id of G.relics) add(relics[id] && relics[id].mods);
   const asc = (G.data && G.data.ascension) || [];
   for (let i = 1; i <= G.ascension && i < asc.length; i++) add(asc[i] && asc[i].mods);
+  if (G.easy && G.data && G.data.easy) add(G.data.easy.mods);
   G.mods = m;
   return m;
 }

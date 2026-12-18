@@ -18,7 +18,7 @@ import { FOES_V2 } from './duel/foes.js';
 import { REWARDS_V2, SHAPE_NAMES_V2 } from './duel/rewards.js';
 import { DUEL_STRINGS } from './duel/strings.js';
 import { RELICS, RARITY_WEIGHT, RARITY_NAME } from './duel/relics.js';
-import { ASCENSION, TUTORIAL } from './duel/meta.js';
+import { ASCENSION, EASY, TUTORIAL } from './duel/meta.js';
 import { ACHIEVEMENTS } from './duel/achievements.js';
 
 const quiz = { questions: QUESTIONS, QUESTIONS, scoreQuiz, tieBreak };
@@ -35,6 +35,7 @@ export const DATA = {
   rarityWeight: RARITY_WEIGHT,
   rarityName: RARITY_NAME,
   ascension: ASCENSION,
+  easy: EASY,
   tutorial: TUTORIAL,
   achievements: ACHIEVEMENTS,
   quiz,
