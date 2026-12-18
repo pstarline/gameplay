@@ -28,6 +28,7 @@ function blank() {
     tutorialDone: false,
     lastElement: null,
     lastAscension: 0,
+    easy: null, // 견습 모드 preference (null = not chosen yet: suggested ON for the first run)
     hintSeen: false,
     sigilUses: {}, // shape → successful casts (dotted sigil help for the first 3)
     run: null, // checkpoint of the run in progress: {mode, element, ascension, seed, cp, at}
@@ -76,13 +77,14 @@ export function sanitize(raw) {
   b.tutorialDone = !!raw.tutorialDone;
   if (typeof raw.lastElement === 'string' && ELEMENTS.includes(raw.lastElement)) b.lastElement = raw.lastElement;
   b.lastAscension = Math.min(5, Math.floor(num(raw.lastAscension)));
+  b.easy = raw.easy == null ? null : !!raw.easy;
   b.hintSeen = !!raw.hintSeen;
   if (raw.sigilUses && typeof raw.sigilUses === 'object') {
     for (const [k, v] of Object.entries(raw.sigilUses)) { const n = Number(v); if (/^[a-z]+$/.test(k) && Number.isFinite(n) && n >= 0) b.sigilUses[k] = Math.min(99, n); }
   }
   const run = raw.run;
   if (run && typeof run === 'object' && run.cp && typeof run.cp === 'object' && ELEMENTS.includes(run.element) && (run.mode === 'run' || run.mode === 'daily')) {
-    b.run = { mode: run.mode, element: run.element, ascension: Math.min(5, Math.floor(num(run.ascension))), seed: num(run.seed), cp: run.cp, at: num(run.at), date: run.date || null, ui: run.ui && typeof run.ui === 'object' ? run.ui : null };
+    b.run = { mode: run.mode, element: run.element, ascension: Math.min(5, Math.floor(num(run.ascension))), seed: num(run.seed), easy: !!run.easy, cp: run.cp, at: num(run.at), date: run.date || null, ui: run.ui && typeof run.ui === 'object' ? run.ui : null };
   }
   return b;
 }

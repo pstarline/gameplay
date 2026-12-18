@@ -64,6 +64,10 @@ async function home(page, tag) {
 /** Run: intro → duel → win → reward → next duel → pause (relics) → end → summary → home. */
 async function run(page, tag, duelChecks) {
   await page.click('.b-run');
+  check(await sceneIs(page, 'runSetup'), `${tag}: 모험 시작 opens the run setup`);
+  check(await page.locator('.rs-easy .switch.on').count() === 1, `${tag}: 견습 모드 suggested for the first run`);
+  await auditLayout(page, `${tag} run setup`); await shot(page, `${tag}-06b-setup`);
+  await page.click('.rs-easy'); await page.click('.b-go');
   await closeHint(page);
   check(await sceneIs(page, 'intro'), `${tag}: run starts with the duel intro card`);
   check((await page.locator('.intro-name').textContent()).length > 0, `${tag}: intro shows the foe name`);

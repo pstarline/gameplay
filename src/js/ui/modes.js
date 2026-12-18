@@ -22,13 +22,14 @@ export function dailyElement(app, seed) {
 function unknownMode(e) { return e && /mode/i.test(String(e.message || e)); }
 
 /** createGame for a UI mode. Returns the Game with `uiMode` set; `uiFallback` names a substitute engine path. */
-export function createGameFor(app, { mode, element, ascension = 0, foe, seed, checkpoint }) {
+export function createGameFor(app, { mode, element, ascension = 0, foe, seed, checkpoint, easy = false }) {
   const s = app.settings;
   const always = !!s.alwaysIntent;
   const settings = { uiHud: true, alwaysIntent: always, reduceMotion: !!s.reduceMotion };
   if (always || mode === 'practice' || mode === 'tutorial' || mode === 'm1') settings.showIntent = true;
   const base = { art: app.art, data: app.data.raw, element, mode, ascension, settings };
   if (foe) base.foe = foe;
+  if (easy && mode !== 'tutorial') base.easy = true;
   if (seed != null) base.seed = seed;
   if (checkpoint) base.checkpoint = checkpoint;
   const tries = [base];

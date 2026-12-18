@@ -18,7 +18,7 @@ export function createRunFlow(app, game, ctl) {
     let cp = null;
     try { cp = game.checkpoint ? game.checkpoint() : null; } catch (e) { console.warn('[ui] checkpoint', e); }
     if (!cp || game.uiFallback === 'stub') return;
-    app.save.data.run = { mode, element: s.element || ctl.element, ascension: ctl.ascension || 0, seed: ctl.seed || 0, cp, at: Date.now(),
+    app.save.data.run = { mode, element: s.element || ctl.element, ascension: ctl.ascension || 0, seed: ctl.seed || 0, easy: !!ctl.easy, cp, at: Date.now(),
       date: mode === 'daily' ? String(ctl.seed) : null };
     app.save.commit();
   }
@@ -58,7 +58,7 @@ export function createRunFlow(app, game, ctl) {
       const run = runState(game);
       const acc = st.accuracy != null ? st.accuracy : (ui.casts ? (ui.casts - (ui.wrong || 0)) / Math.max(1, ui.casts + ui.fizzles) : 0);
       return {
-        mode, won, element: s.element || ctl.element, ascension: ctl.ascension || 0, date: mode === 'daily' ? String(ctl.seed) : null,
+        mode, won, easy: !!ctl.easy, element: s.element || ctl.element, ascension: ctl.ascension || 0, date: mode === 'daily' ? String(ctl.seed) : null,
         floor: run.floor, duel: run.duel, time: st.time || ui.time || 0, accuracy: acc,
         bestCombo: Math.max(st.bestCombo || 0, ui.bestCombo || 0), parries: st.parries ?? ui.parries ?? 0,
         perfectReflects: st.perfectReflects ?? ui.perfectReflects ?? 0, perfectInterrupts: st.perfectInterrupts ?? ui.perfectInterrupts ?? 0,

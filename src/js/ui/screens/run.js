@@ -120,14 +120,22 @@ export function runSetupScene(app, { element, onStart }) {
     }
   }
   paint();
+  // 견습 모드: suggested ON for the very first run, then remembered
+  let easy = app.save.data.easy == null ? (rec.runs || 0) === 0 : !!app.save.data.easy;
+  const ed = (app.data.raw && app.data.raw.easy) || {};
+  const sw = h(`button.switch${easy ? '.on' : ''}`, { type: 'button', role: 'switch', 'aria-checked': String(easy), 'aria-label': '견습 모드' }, h('i'));
+  const easyRow = h('div.set-row.toggle.rs-easy', h('div.grow', h('div.set-label', ed.name || '견습 모드'),
+    h('p.small.muted', ed.desc || '적이 덜 아프게 때리고 예고가 길어요. 처음이라면 추천해요.')), sw);
+  easyRow.addEventListener('click', () => { easy = !easy; sw.classList.toggle('on', easy); sw.setAttribute('aria-checked', String(easy)); app.audio.play('ui.select'); });
   const el = h('div.run-setup',
     h('div.rs-card.frame',
       h('h2.rs-title', MODE_NAME.run),
       e ? app.tint(h('div.rs-el', app.icon('element', element, 16, 'icon'), h('span', `${e.name} 속성으로 출발`)), element) : null,
-      h('div.small.gold', '승천 단계'),
-      h('div.scroll.asc-scroll', rows),
+      easyRow,
+      max > 0 ? h('div.small.gold', '승천 단계') : null,
+      max > 0 ? h('div.scroll.asc-scroll', rows) : null,
       h('div.row',
         btn('취소', () => app.scenes.pop(), { cls: 'grow b-cancel', sound: 'ui.back' }),
-        btn('출발', () => { app.save.data.lastAscension = cur; app.save.flush(); onStart(cur); }, { kind: 'primary', cls: 'grow b-go' }))));
+        btn('출발', () => { app.save.data.lastAscension = cur; app.save.data.easy = easy; app.save.flush(); onStart(cur, easy); }, { kind: 'primary', cls: 'grow b-go' }))));
   return { el, overlay: true };
 }

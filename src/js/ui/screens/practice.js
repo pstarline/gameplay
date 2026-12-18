@@ -48,7 +48,7 @@ export function practiceScene(app, { element } = {}) {
       h('div.pr-sel.frame.dark', foeName, foeLine),
       h('div.small.gold', '속성'),
       elTabs),
-    btn('연습 시작', () => app.go('duel', { mode: 'practice', element: el, foe }), { kind: 'primary', cls: 'b-start-practice' }));
+    btn('연습 시작', () => app.go('duel', { mode: 'practice', element: el, foe, easy: !!app.save.data.easy }), { kind: 'primary', cls: 'b-start-practice' }));
   pickFoe(foe); pickEl(el);
   return { el: view, music: 'title', render(ctx, t) { bd.render(ctx, t); } };
 }

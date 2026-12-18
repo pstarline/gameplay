@@ -39,7 +39,8 @@ export function duelScene(app, params) {
   const isRun = mode === 'run' || mode === 'daily';
   const cp = params.resume || null;
   const game = createGameFor(app, { mode, element: params.element || app.save.data.lastElement || 'fire', ascension: params.ascension || 0,
-    foe: params.foe, seed: params.seed, checkpoint: cp });
+    foe: params.foe, seed: params.seed, checkpoint: cp, easy: !!params.easy });
+  const easy = !!params.easy || !!(cp && cp.easy) || !!game.state.easy;
   const element = game.state.element || params.element || 'fire';
   app.game = game;
   let paused = false, ended = false, t = 0;
@@ -52,7 +53,7 @@ export function duelScene(app, params) {
   /** Pushes an overlay over the duel and holds the engine until it closes (scene.resume). */
   function overlay(id, p) { paused = true; game.pause(true); app.scenes.push(id, p); }
 
-  const runLabel = () => { const r = runState(game); return isRun ? `${r.floor}-${r.duel}` : mode === 'practice' ? '연습' : mode === 'tutorial' ? '훈련' : ''; };
+  const runLabel = () => { const r = runState(game); return `${isRun ? `${r.floor}-${r.duel}` : mode === 'practice' ? '연습' : mode === 'tutorial' ? '훈련' : ''}${easy && mode !== 'tutorial' ? ' 견습' : ''}`.trim(); };
   const hud = createHud(app, game, { element, onPause: openPause, label: runLabel });
   const pad = createPad(app, game, { element });
   const relics = isRun ? createRelicBar(app, game) : null;
@@ -62,7 +63,7 @@ export function duelScene(app, params) {
   app.tint(el, element);
   const S = app.data.duelStrings || {};
 
-  const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed: params.seed, overlay, get scene() { return scene; } }) : null;
+  const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed: params.seed, easy, overlay, get scene() { return scene; } }) : null;
 
   // ── events: stats, pad stamp, juice, end of duel ──
   const unbindAudio = app.audio.bindGame(game, element);
@@ -110,10 +111,10 @@ export function duelScene(app, params) {
     app.save.recordRun(mode, sum);
     const after = app.save.data.records.ascensionUnlocked;
     const unlocked = evaluateAchievements(app, sum);
-    const retry = mode !== 'run' ? null : after > 0 ? () => { // pick the ascension level again once one is open
+    const retry = mode !== 'run' ? null : () => { // pick 견습 / ascension again
       app.go('title');
-      app.scenes.push('runSetup', { element: sum.element, onStart: (asc) => app.go('duel', { mode: 'run', element: sum.element, ascension: asc }) });
-    } : () => app.go('duel', { mode: 'run', element: sum.element, ascension: sum.ascension });
+      app.scenes.push('runSetup', { element: sum.element, onStart: (asc, ez) => app.go('duel', { mode: 'run', element: sum.element, ascension: asc, easy: ez }) });
+    };
     setTimeout(() => {
       if (!app.scenes.stack.includes(scene)) return;
       app.go('summary', { summary: sum, unlocked, newAscension: after > before ? after : 0, onRetry: retry });

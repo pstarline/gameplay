@@ -17,13 +17,10 @@ export function homeScene(app) {
   try { logo = iconEl(app.art.logo(2), 'icon title-logo'); } catch { /* optional */ }
   const e = el ? app.element(el) : null;
 
-  const startRun = () => {
-    if (rec.ascensionUnlocked > 0) app.scenes.push('runSetup', { element: el, onStart: (asc) => app.go('duel', { mode: 'run', element: el, ascension: asc }) });
-    else app.go('duel', { mode: 'run', element: el, ascension: 0 });
-  };
+  const startRun = () => app.scenes.push('runSetup', { element: el, onStart: (asc, easy) => app.go('duel', { mode: 'run', element: el, ascension: asc, easy }) });
   const resume = () => {
     const r = save.data.run;
-    app.go('duel', { mode: r.mode, element: r.element, ascension: r.ascension, seed: r.seed || undefined, resume: r.cp });
+    app.go('duel', { mode: r.mode, element: r.element, ascension: r.ascension, seed: r.seed || undefined, easy: !!r.easy, resume: r.cp });
   };
   const seed = dailySeed(app);
   const dEl = dailyElement(app, seed);
@@ -32,7 +29,7 @@ export function homeScene(app) {
     if (daily) { app.toast('오늘의 결투는 하루에 한 번이에요. 내일 다시 만나요!'); return; }
     app.scenes.push('confirm', {
       title: MODE_NAME.daily, text: `오늘은 모두가 ${(app.element(dEl) || {}).name || ''} 속성으로 같은 탑에 올라요. 기회는 하루 한 번!`,
-      ok: '도전', onOk: () => app.go('duel', { mode: 'daily', element: dEl, seed }),
+      ok: '도전', onOk: () => app.go('duel', { mode: 'daily', element: dEl, seed, easy: !!save.data.easy }),
     });
   };
 
