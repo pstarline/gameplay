@@ -35,8 +35,8 @@ const RULES = {
     '공격이 맞으면 독이 쌓여요(최대 5중첩). 저주 피해는 시간이 지날수록 커져요.',
     { poisonDps: 1.0, poisonDur: 5, maxStacks: 5, curseGrow: 0.25 }),
   arcane: R('echo', '메아리',
-    '시전 후 3초 안에 전장을 톡 치면 마지막 룬을 다시 시전해요(잉크 1.6배).',
-    { window: 3, costMul: 1.6 }),
+    '시전 후 3초 안에 전장을 톡 치면 마지막 룬을 다시 시전해요(잉크 1.3배).',
+    { window: 3, costMul: 1.3 }),
 };
 
 export const ELEMENTS_V2 = Object.fromEntries(Object.keys(RULES).map((el) => [el, {

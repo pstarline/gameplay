@@ -58,7 +58,7 @@ const LIST = [
   R('shadow_fang', '그림자 송곳니', 'common', 'shadow', '체력 35% 이하일 때 피해 +30%.', { lowHp: 0.3 }),
   R('elder_seed', '고목의 씨앗', 'rare', 'nature', '독 최대 중첩 +2, 저주가 더 빨리 자라요.', { rule: { maxStacks: 2, curseGrow: 0.1 } }),
   R('vine_band', '덩굴 손목띠', 'common', 'nature', '저주 지속 +3초.', { curseDur: 3 }),
-  R('echo_crystal', '메아리 수정', 'rare', 'arcane', '메아리 잉크 2배 → 1.5배, 대기 +1초.', { rule: { costMul: -0.5, window: 1 } }),
+  R('echo_crystal', '메아리 수정', 'rare', 'arcane', '메아리 잉크 1.3배 → 1배, 대기 +1초.', { rule: { costMul: -0.3, window: 1 } }),
   R('star_inkwell', '별빛 잉크병', 'common', 'arcane', '최대 잉크 +20.', { ink: 20 }),
 ];
 

@@ -195,6 +195,8 @@ export function createGame(opts = {}) {
       return;
     }
     if (G.mod('winHeal')) healPlayer(G, healAmount(G, G.mod('winHeal')));
+    const breath = (data.rewards && data.rewards.winHealMissing) || 0; // catch your breath: part of the missing HP
+    if (breath > 0) healPlayer(G, healAmount(G, (state.player.maxHp - state.player.hp) * breath));
     state.bossGift = bossGift(G);
     if (data.rewards && data.rewards.pool) {
       state.pendingReward = buildRewards(G);

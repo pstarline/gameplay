@@ -71,7 +71,7 @@ test('unanswered strike deals full damage', () => {
   const { game, G, inp, st } = duel('ice');
   G.startMove('slash');
   step(game, inp, TELL + 0.1);
-  assert.equal(st.player.maxHp - st.player.hp, SLASH_DMG);
+  assert.ok(Math.abs(st.player.maxHp - st.player.hp - SLASH_DMG) < 1e-6);
 });
 
 /** Missile launches at tell end (1.1 s) and flies 0.7 s → arrives at 1.8 s; the intent reports impact = 1.8. */
@@ -102,7 +102,7 @@ test('reflect: ≤ 0.35 s before impact is perfect (×2); drawn early in the tel
   assert.deepEqual(early.log.filter((l) => l.ev === 'reflect').map((l) => l.a), [false]);
   const tooEarly = missileAt('ice', impact - 1.7, 'vee');
   assert.equal(tooEarly.log.filter((l) => l.ev === 'reflect').length, 0);
-  assert.equal(tooEarly.st.player.maxHp - tooEarly.st.player.hp, BOLT_DMG);
+  assert.ok(Math.abs(tooEarly.st.player.maxHp - tooEarly.st.player.hp - BOLT_DMG) < 1e-6);
 });
 
 test('a ward stops a missile but only cuts 60% of its damage', () => {

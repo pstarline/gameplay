@@ -123,7 +123,8 @@ test('feint: a ward raised against it is wasted (ink lost) and feint fires', () 
   G.startMove('fake');
   assert.equal(st.enemy.intent.kind, 'strike');
   assert.equal(st.enemy.intent.feint, true);
-  step(game, inp, 0.8);
+  const tell = st.enemy.intent.tell;
+  step(game, inp, tell - 0.3);
   cast(game, inp, 'circle', 'good', gesture('circle'));
   step(game, inp, 0.4);
   assert.ok(log.some((l) => l.ev === 'feint'));

@@ -52,7 +52,7 @@ test('run mode: rewards, HP carry-over, spear guaranteed after duel 1, star afte
   assert.ok(st.shapes.includes('spear'));
   assert.equal(st.duel, 2);
   assert.equal(st.enemy.id, 'hex_skeleton');
-  assert.equal(st.player.hp, 60, 'HP carries over');
+  assert.equal(st.player.hp, 60 + 40 * DATA.rewards.winHealMissing, 'HP carries over (plus the catch-your-breath heal)');
   const pickNoHeal = () => { const i = st.pendingReward.findIndex((c) => c.kind !== 'heal'); game.chooseReward(i < 0 ? 0 : i); };
   win(); pickNoHeal();
   win(); pickNoHeal();
@@ -93,7 +93,7 @@ test('run mode: rewards, HP carry-over, spear guaranteed after duel 1, star afte
 
 test('run mode with bots finishes or dies without exceptions', () => {
   for (const profile of ['decent', 'expert']) {
-    const r = simDuel({ element: 'ice', profile, seed: 9, mode: 'run', maxTime: 900 });
+    const r = simDuel({ element: 'ice', profile, seed: 9, mode: 'run', maxTime: 3000 });
     assert.ok(r.over === 'victory' || r.over === 'death', profile + ' ' + r.over);
   }
 });
@@ -101,7 +101,7 @@ test('run mode with bots finishes or dies without exceptions', () => {
 test('boss twists: smear rects stay inside the pad; sequence shield breaks in order', () => {
   const s = duel('ice', { foe: 'crypt_spider' });
   s.G.startMove('smear');
-  step(s.game, s.inp, 1.4);
+  step(s.game, s.inp, s.st.enemy.intent.tell + 0.2);
   assert.equal(s.st.smears.length, 2);
   for (const r of s.st.smears) assert.ok(r.x >= 8 && r.y >= 250 && r.x + r.w <= 208 && r.y + r.h <= 378);
   const b = duel('ice', { foe: 'star_eater' });

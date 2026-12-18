@@ -8,13 +8,13 @@ import { makeRng } from './util.js';
 export const PROFILES = {
   novice: { draw: 1.0, react: 0.6, miss: 0.25, timing: 0.16, wrong: 0.14, feintBite: 0.85,
     quality: [0.15, 0.5, 0.25, 0.1], late: 0, reserve: 0, beat: 0.1, greed: 0.6, small: 0.2, echo: 0.1, advanced: 0.35,
-    pickNoise: 6, mirror: [1.6, 0.25, 0.15] },
+    pickNoise: 6, mirror: [1.35, 0.15, 0.08] },
   decent: { draw: 0.78, react: 0.42, miss: 0.1, timing: 0.085, wrong: 0.06, feintBite: 0.5,
     quality: [0.3, 0.55, 0.12, 0.03], late: 0.3, reserve: 10, beat: 0.4, greed: 0.2, small: 0.5, echo: 0.6, advanced: 0.8,
-    pickNoise: 3, mirror: [1.35, 0.12, 0.06] },
+    pickNoise: 3, mirror: [1.25, 0.08, 0.04] },
   expert: { draw: 0.58, react: 0.28, miss: 0.03, timing: 0.05, wrong: 0.02, feintBite: 0.2,
     quality: [0.55, 0.4, 0.04, 0.01], late: 0.7, reserve: 14, beat: 0.7, greed: 0.05, small: 0.8, echo: 0.7, advanced: 1,
-    pickNoise: 1.5, mirror: [1.15, 0.05, 0.02] },
+    pickNoise: 1.5, mirror: [1.1, 0.03, 0.01] },
 };
 
 /** Relative drawing effort per shape. */

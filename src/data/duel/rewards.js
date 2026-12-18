@@ -29,6 +29,8 @@ export const REWARDS_V2 = {
     2: { id: 'boss2', kind: 'heal', amount: 1, icon: 'reward', rarity: 'epic', name: '완전 회복', desc: '체력을 모두 회복해요.' },
   },
   bossRarity: 'rare',
+  /** After every won duel: heal this fraction of the missing HP (catch your breath; helps most when low). */
+  winHealMissing: 0.5,
   /** Heal on entering the next floor (fraction of max HP). */
   floorHeal: 0.25,
 };

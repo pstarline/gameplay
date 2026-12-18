@@ -4,6 +4,7 @@ import { applyStatus, findStatus, clearStatus } from './statuses.js';
 import { relicDmgMul } from './mods.js';
 
 const MAX_FX = 24;
+const SEAL_MUL = 0.4;   // star_eater's seal: damage taken until the rune order is drawn
 const CC_IMMUNE = 1.2; // s after a hit-applied stun/freeze before another can land
 
 export function pushFx(G, kind, text, color, x, y) {
@@ -50,7 +51,7 @@ export function damageEnemy(G, base, opts = {}) {
     if (wet) { dmg *= wet.power; clearStatus(e.statuses, 'wet'); }
     const shock = findStatus(e.statuses, 'shock');
     if (shock) { dmg *= 1 + shock.power; clearStatus(e.statuses, 'shock'); pushFx(G, 'chain', '연쇄!', '#ffe14a', 0, -20); }
-    if (G.sequenceShield()) dmg *= 0.2;
+    if (G.sequenceShield()) dmg *= SEAL_MUL;
   }
   dmg = Math.max(0, dmg);
   if (!opts.raw && dmg > 0) G.duelHit = true;

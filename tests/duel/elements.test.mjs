@@ -9,10 +9,11 @@ function answer(element, shape) {
   const ctx = duel(element);
   const { game, G, inp, st } = ctx;
   const role = ROLE_OF[shape];
-  if (role === 'ward') { G.startMove('slash'); stepIntentTo(game, inp, 0.85); }
-  if (role === 'reflect') { G.startMove('soulbolt'); step(game, inp, 1.5); }
-  if (role === 'interrupt') { G.startMove('rite'); step(game, inp, 2.0); }
-  if (role === 'break') { G.startMove('shield'); step(game, inp, 1.0); }
+  // timings relative to the foe's tells, so retuning the data keeps the tests valid
+  if (role === 'ward') { G.startMove('slash'); stepIntentTo(game, inp, st.enemy.intent.tell - 0.25); }
+  if (role === 'reflect') { G.startMove('soulbolt'); step(game, inp, st.enemy.intent.tell + 0.4); }
+  if (role === 'interrupt') { G.startMove('rite'); step(game, inp, st.enemy.intent.tell + 0.8); }
+  if (role === 'break') { G.startMove('shield'); step(game, inp, st.enemy.intent.tell + 0.1); }
   if (role === 'burst') G.stagger(2);
   const hp = st.enemy.hp;
   const outcome = cast(game, inp, shape, 'good');
