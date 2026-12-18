@@ -18,6 +18,10 @@ export const MAGIC = {
   holy: ['#7a5a10', '#d0a030', '#fff090', '#ffffff'],
   star: ['#1a1450', '#5050c0', '#a0a0ff', '#ffffff'],
   venom: ['#1a3a0a', '#5a9a10', '#c0f040', '#f8ffd0'],
+  shatter: ['#3a0a4a', '#a02ac0', '#ff80ff', '#ffffff'],
+  blood: ['#4a0a10', '#b01a2a', '#ff5a3a', '#ffe0b0'],
+  cosmos: ['#2a0a3a', '#8a1a8a', '#ff6ad0', '#ffffff'],
+  rune: ['#0a3a4a', '#1a8aa0', '#6af0ff', '#eaffff'],
 };
 const RED = ['#5a0a10', '#c01a20', '#ff4a3a', '#ffd0a0'];
 const INK = ['#05030a', '#140a22', '#2c1640', '#7a4aa8'];

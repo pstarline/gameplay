@@ -2,9 +2,11 @@
 import { FROST } from './foe-frost.js';
 import { BOOK } from './foe-book.js';
 import { INKS } from './foe-ink.js';
+import { MIRROR } from './foe-mirror.js';
 
 export const BESPOKE = {
   frost_duelist: FROST,
   book_mimic: BOOK,
   ink_sorcerer: INKS,
+  mirror_librarian: MIRROR,
 };
