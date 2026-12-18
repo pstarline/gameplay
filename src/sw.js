@@ -12,6 +12,8 @@ const CORE = [
   'icons/favicon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/main.js', 'js/contract.js',
   'js/audio/index.js', 'js/audio/music.js', 'js/audio/sfx.js',
+  'js/audio/ambience.js', 'js/audio/bind.js', 'js/audio/cast.js', 'js/audio/instruments.js', 'js/audio/mixer.js',
+  'js/audio/score.js', 'js/audio/stingers.js', 'js/audio/synth.js', 'js/audio/tracks.js',
   'js/input/geom.js', 'js/input/gesture.js', 'js/input/index.js', 'js/input/recognizer.js', 'js/input/templates.js',
   'js/input/trail.js', 'js/input/tuning.js',
   'js/ui/data.js', 'js/ui/dom.js', 'js/ui/hud.js', 'js/ui/intent-icons.js', 'js/ui/modules.js', 'js/ui/pad.js',
