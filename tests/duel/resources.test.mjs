@@ -11,6 +11,7 @@ test('a cast spends the spell ink; ink regenerates 12/s up to max', () => {
   const cost = G.spell('flick').ink;
   cast(game, inp, 'flick');
   assert.ok(near(st.player.ink, TIMING.inkMax - cost + TIMING.inkRegen * DT), `ink ${st.player.ink}`);
+  st.player.ink = 50;
   const before = st.player.ink;
   step(game, inp, 0.5);
   assert.ok(near(st.player.ink, before + TIMING.inkRegen * 0.5, 0.1));

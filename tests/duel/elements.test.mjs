@@ -43,12 +43,21 @@ test('spells: shape = what (role), element = how (distinct status per element)',
   assert.equal(new Set(statusOf).size, ELEMENTS.length);
 });
 
-test('fire: attacks build heat that boosts damage; overheat burns the caster', () => {
-  const { game, inp, st } = duel('fire');
+test('fire: attacks build heat that boosts damage; overheat stalls the caster', () => {
+  const { game, G, inp, st } = duel('fire');
   const log = record(game, ['rule']);
-  for (let i = 0; i < 8; i++) { st.player.ink = 100; cast(game, inp, 'flick'); step(game, inp, 0.2); }
+  const p = G.rule.p;
+  let stalled = false;
+  for (let i = 0; i < p.max; i++) {
+    st.player.ink = 100; st.player.recover = 0;
+    if (i === p.max - 1) assert.ok(G.rule.dmgMul(G.spell('flick')) > 1.3, 'heat boosts damage');
+    cast(game, inp, 'flick');
+    if (st.player.recover >= p.stall - 0.05) stalled = true;
+    step(game, inp, 0.2);
+  }
   assert.ok(log.some((l) => l.a === 'fire' && l.b === 'overheat'));
-  assert.ok(st.player.hp < st.player.maxHp);
+  assert.ok(stalled, 'overheat locks casting briefly');
+  assert.equal(st.player.rule.value < 1, true, 'heat resets');
 });
 
 test('ice: a parry freezes the foe', () => {
@@ -71,7 +80,7 @@ test('wind: short strokes cost less ink', () => {
   const { game, G, inp, st } = duel('wind');
   cast(game, inp, 'flick', 'good', { size: 50 });
   const spent = 100 - st.player.ink;
-  assert.ok(spent < G.spell('flick').ink * 0.7, `spent ${spent}`);
+  assert.ok(spent <= G.spell('flick').ink * G.rule.p.costMul + 0.01, `spent ${spent}`);
 });
 
 test('lightning: casting on the beat stacks', () => {
@@ -91,7 +100,7 @@ test('light: parries charge radiance; a full gauge makes the next ward heal', ()
   assert.equal(st.player.rule.value, 3);
   st.player.hp = 50;
   G.startMove('slash'); stepIntentTo(game, inp, st.enemy.intent.tell - 0.25); cast(game, inp, 'circle');
-  assert.ok(st.player.hp >= 64);
+  assert.ok(st.player.hp >= 50 + G.rule.p.heal);
 });
 
 test('shadow: casting without ink pays HP', () => {
@@ -111,7 +120,7 @@ test('nature: hits stack poison; curse grows over time', () => {
   assert.ok(c && c.grow > 0);
 });
 
-test('arcane: a tap within 3 s echoes the last rune for 2× ink', () => {
+test('arcane: a tap within 3 s echoes the last rune for extra ink', () => {
   const { game, G, inp, st } = duel('arcane');
   const log = record(game, ['cast']);
   cast(game, inp, 'flick');
@@ -120,5 +129,5 @@ test('arcane: a tap within 3 s echoes the last rune for 2× ink', () => {
   inp.push({ type: 'tap', x: 100, y: 100 });
   game.update(DT, inp);
   assert.equal(log.length, 2);
-  assert.ok(Math.abs(ink - st.player.ink - 2 * G.spell('flick').ink) < 0.5);
+  assert.ok(Math.abs(ink - st.player.ink - G.rule.p.costMul * G.spell('flick').ink) < 0.5);
 });

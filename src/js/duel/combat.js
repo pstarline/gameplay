@@ -4,6 +4,7 @@ import { applyStatus, findStatus, clearStatus } from './statuses.js';
 import { relicDmgMul } from './mods.js';
 
 const MAX_FX = 24;
+const CC_IMMUNE = 1.2; // s after a hit-applied stun/freeze before another can land
 
 export function pushFx(G, kind, text, color, x, y) {
   if (G.fx.length >= MAX_FX) G.fx.shift();
@@ -15,6 +16,11 @@ export function applySpellStatus(G, spell, quality) {
   const s = spell.status;
   if (!s || quality === 'faint') return;
   const dur = s.dur * (quality === 'perfect' ? 1.5 : 1);
+  // hard control (stun/freeze from hits) has a short immunity so fast spam cannot lock the foe out of acting
+  if (s.id === 'stun' || s.id === 'freeze') {
+    if ((G.state.time || 0) < (G.ccImmune || 0)) return;
+    G.ccImmune = (G.state.time || 0) + dur + CC_IMMUNE;
+  }
   const extra = s.id === 'poison' ? { maxStacks: (G.rule.p && G.rule.p.maxStacks) || 5 } : null;
   applyStatus(G.state.enemy.statuses, s.id, s.power, dur, extra);
   G.emit('status', s.id, 'enemy');

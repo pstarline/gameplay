@@ -30,7 +30,8 @@ const MAKERS = {
       idle = 0; heat += p.perCast;
       if (heat >= p.max) {
         heat = 0;
-        G.hurtPlayer(p.selfDmg, 'overheat', true);
+        if (p.selfDmg) G.hurtPlayer(p.selfDmg, 'overheat', true);
+        if (p.stall) { const pl = G.state.player; pl.recover = Math.max(pl.recover, p.stall); }
         G.emit('rule', 'fire', 'overheat');
       }
     };

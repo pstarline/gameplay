@@ -54,7 +54,7 @@ const LIST = [
   R('lightning_rod', '피뢰침', 'common', 'lightning', '끊기에 성공하면 잉크 10 회복.', { interruptInk: 10 }),
   R('sun_lamp', '성광 등잔', 'rare', 'light', '광휘가 2만 모여도 가득 차요.', { rule: { max: -1 } }),
   R('halo_ring', '후광 고리', 'common', 'light', '광휘 회복량 +8.', { rule: { heal: 8 } }),
-  R('blood_pact', '피의 계약서', 'rare', 'shadow', '흡수 +5%, 대가는 잉크 6당 체력 1.', { rule: { lifesteal: 0.05, inkPerHp: 2 } }),
+  R('blood_pact', '피의 계약서', 'rare', 'shadow', '흡수 +5%, 대가는 잉크 4.5당 체력 1.', { rule: { lifesteal: 0.05, inkPerHp: 2 } }),
   R('shadow_fang', '그림자 송곳니', 'common', 'shadow', '체력 35% 이하일 때 피해 +30%.', { lowHp: 0.3 }),
   R('elder_seed', '고목의 씨앗', 'rare', 'nature', '독 최대 중첩 +2, 저주가 더 빨리 자라요.', { rule: { maxStacks: 2, curseGrow: 0.1 } }),
   R('vine_band', '덩굴 손목띠', 'common', 'nature', '저주 지속 +3초.', { curseDur: 3 }),
