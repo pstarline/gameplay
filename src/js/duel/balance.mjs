@@ -7,13 +7,18 @@ import { createBot } from './bot.js';
 
 const DT = 1 / 30;
 
-export function simDuel({ element, profile, seed, mode = 'm1', foe = M1_FOE, maxTime = 600, data = DATA }) {
-  const game = createGame({ data, element, seed, mode: mode === 'm1' ? 'sim' : mode, foe: mode === 'run' ? undefined : foe });
+export function simDuel({ element, profile, seed, mode = 'm1', foe = M1_FOE, maxTime = 600, data = DATA, ascension = 0, stopFloor = 0 }) {
+  if (mode === 'run' && maxTime === 600) maxTime = 2400;
+  const game = createGame({ data, element, seed, ascension, mode: mode === 'm1' ? 'sim' : mode, foe: mode === 'run' ? undefined : foe });
   const bot = createBot(profile, { seed: seed * 7919 + 13 });
   let t = 0;
-  while (!game.state.over && t < maxTime) { game.update(DT, bot); t += DT; }
+  while (!game.state.over && t < maxTime) {
+    game.update(DT, bot); t += DT;
+    if (stopFloor && game.state.floor > stopFloor) break;
+  }
   const s = game.stats;
-  return { win: game.state.over === 'victory', over: game.state.over, time: s.time, hp: game.state.player.hp,
+  const cleared = stopFloor && game.state.floor > stopFloor;
+  return { win: game.state.over === 'victory' || !!cleared, over: game.state.over, time: s.time, hp: game.state.player.hp,
     floor: game.state.floor, duel: game.state.duel, stats: s };
 }
 
