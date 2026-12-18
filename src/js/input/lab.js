@@ -9,7 +9,7 @@ import { recognize, ghostPath } from './recognizer.js';
 import { drawTrail, rasterize } from './trail.js';
 import { RUNE_GUIDE } from './templates.js';
 
-const NAMES = { tri: '삼각형', line: '직선', circle: '원', zig: '지그재그', vee: '브이', arrow: '화살', spiral: '나선', star: '별' };
+const NAMES = { flick: '튕기기', line: '가로선', circle: '원', zig: '번개', vee: '브이', spear: '창', spiral: '나선', star: '별' };
 const QNAMES = { perfect: '완벽', good: '좋음', faint: '희미', fail: '불발' };
 const PAL = { main: '#a58bff', light: '#f4eeff', glow: '#6b4fd8' };
 const FOG = [{ x: 250, y: 20, w: 90, h: 80 }];

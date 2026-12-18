@@ -1,5 +1,5 @@
 // Corpus report: accuracy, confusion matrix, garbage rejection, quality split, timing.
-//   node tests/input/report.js [--n 300] [--seed 1234] [--shapes tri,line,circle] [--calibrate]
+//   node tests/input/report.js [--n 300] [--seed 1234] [--shapes flick,line,circle,vee] [--calibrate]
 import { SHAPES } from '../../src/js/contract.js';
 import { recognize } from '../../src/js/input/recognizer.js';
 import { corpus } from './corpus.js';

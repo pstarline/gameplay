@@ -39,26 +39,53 @@ test('screenToLogical: portrait canvas, letterboxed canvas, custom view', () => 
   assert.deepEqual(inp2.screenToLogical(36, 30), { x: 10, y: 10 });
 });
 
-test('pad: a triangle drawn in the pad casts tri with a full CastGesture and sets last', () => {
+test('pad: a spear drawn in the pad casts spear with a full CastGesture and sets last', () => {
   const R = rig(createInput);
-  R.stroke(2, place('tri', {}, PX, PY, 40), 10, 'touch', false);
+  const pts = place('spear', {}, PX, PY, 50);
+  R.stroke(2, pts, 10, 'touch', false);
   assert.equal(R.input.drawing, true);
   assert.ok(R.input.stroke.length > 10);
   assert.ok(R.input.preview && R.input.preview.shape, 'live preview while drawing');
-  R.up(2, PX, PY - 40);
+  const e = pts[pts.length - 1];
+  R.up(2, e.x, e.y);
   assert.equal(R.input.drawing, false);
   assert.equal(R.input.stroke, null);
   assert.equal(R.input.preview, null);
   const [g] = casts(R.input.poll());
-  assert.equal(g.shape, 'tri');
+  assert.equal(g.shape, 'spear');
   assert.notEqual(g.quality, 'fail');
   for (const k of ['center', 'start', 'end', 'dir']) assert.ok(Number.isFinite(g[k].x) && Number.isFinite(g[k].y), k);
   assert.ok(g.size > 80 && g.duration > 0.3 && g.mirrored === false);
-  assert.ok(Math.abs(g.center.x - PX) < 3);
+  assert.ok(g.dir.y < -0.9, 'spear aims along its stem');
   assert.equal(R.input.last.g, g);
   assert.equal(R.input.last.t, R.clock.t);
   assert.ok(R.input.last.points.length > 10 && R.input.last.ghost.length > 10, 'stroke + fitted template ghost kept for the pad');
   assert.equal(R.input.poll().length, 0, 'poll drains the queue');
+});
+
+test('pad: a quick short upward flick casts flick; a downward one fizzles with 위로 튕기세요', () => {
+  const R = rig(createInput);
+  // 20 px up in ~0.12 s (8 ms per sample)
+  const up = Array.from({ length: 14 }, (_, i) => ({ x: PX + i * 0.4, y: PY + 10 - i * 1.55 }));
+  R.stroke(1, up, 8);
+  let [g] = casts(R.input.poll());
+  assert.equal(g.shape, 'flick');
+  assert.notEqual(g.quality, 'fail');
+  assert.ok(g.duration < 0.15 && g.dir.y < -0.9);
+  R.stroke(2, up.slice().reverse(), 8);
+  [g] = casts(R.input.poll());
+  assert.deepEqual([g.shape, g.quality, g.reason], [null, 'fail', '위로 튕기세요']);
+});
+
+test('preview: a partial upward stroke may already read as flick', () => {
+  const R = rig(createInput);
+  const pts = place('spear', {}, PX, PY, 50);
+  R.down(1, pts[0].x, pts[0].y);
+  let i = 1;
+  for (; i < pts.length && pts[i].y > pts[0].y - 40; i++) { R.wait(6); R.move(1, pts[i].x, pts[i].y); }
+  R.wait(PREVIEW_MS); R.move(1, pts[i].x, pts[i].y);
+  assert.equal(R.input.preview.shape, 'flick');
+  R.cancel(1, 0, 0);
 });
 
 test('pad rect rule: strokes that start outside the pad are taps, never casts', () => {
@@ -112,7 +139,7 @@ test('preview: live best guess on the partial stroke, throttled to ≤ 1 per 50 
   assert.ok(pv.ok && pv.score > 0.5 && !pv.locked);
   assert.ok(Array.isArray(pv.ghost));
   // the preview reports runes the player has not learned yet as locked
-  R.input.setAllowed(['tri']);
+  R.input.setAllowed(['flick']);
   R.wait(60); R.move(1, pts[pts.length - 1].x + 0.1, pts[pts.length - 1].y + 2);
   assert.equal(R.input.preview.locked, true);
   R.up(1, pts[pts.length - 1].x, pts[pts.length - 1].y);
@@ -178,14 +205,15 @@ test('mirror twist flips the stroke around its centre before recognition', () =>
   assert.ok(g.dir.x < -0.99, 'drawn left→right, cast right→left');
   assert.ok(Math.abs(g.center.x - PX) < 1);
   assert.ok(R.input.last.points[0].x < PX, 'pad keeps the stroke as drawn');
-  R.stroke(2, place('arrow', { side: 1 }, PX, PY, 50));
+  // a flick leaning right is cast leaning left
+  R.stroke(2, place('flick', { tilt: 0.5 }, PX, PY, 30));
   [g] = casts(R.input.poll());
-  assert.equal(g.shape, 'arrow');
-  assert.ok(g.dir.x < -0.95, JSON.stringify(g.dir));
+  assert.equal(g.shape, 'flick');
+  assert.ok(g.dir.x < -0.4 && g.dir.y < -0.8, JSON.stringify(g.dir));
   R.input.setMirror(false);
-  R.stroke(3, place('arrow', { side: 1 }, PX, PY, 50));
+  R.stroke(3, place('flick', { tilt: 0.5 }, PX, PY, 30));
   [g] = casts(R.input.poll());
-  assert.ok(g.dir.x > 0.95 && g.mirrored === false);
+  assert.ok(g.dir.x > 0.4 && g.mirrored === false);
 });
 
 test('one drawing pointer at a time; extra touches are ignored', () => {
@@ -244,7 +272,7 @@ test('strokes auto-release after 2.5 s', () => {
 
 test('allowed shapes: unknown runes fizzle with the shape still reported', () => {
   const R = rig(createInput);
-  R.input.setAllowed(['tri', 'line']);
+  R.input.setAllowed(['flick', 'line']);
   R.stroke(1, place('circle', {}, PX, PY, 30));
   const [g] = casts(R.input.poll());
   assert.equal(g.quality, 'fail');

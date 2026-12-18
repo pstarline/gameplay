@@ -17,9 +17,9 @@ export function buildGesture(points, res, mirrored = false) {
   const b = bbox(points);
   const first = points[0], last = points[points.length - 1];
   const start = { x: first.x, y: first.y }, end = { x: last.x, y: last.y };
-  // dir: arrow → tail→tip (shaft); otherwise start→end (fallback: first tangent, then +x)
+  // dir: spear → tail→head (the stem); otherwise start→end (fallback: first tangent, then +x)
   let dir;
-  if (res.shape === 'arrow' && res.tip) {
+  if (res.shape === 'spear' && res.tip) {
     dir = unit(res.tip.x - start.x, res.tip.y - start.y);
   } else if (dist(start, end) > 2) {
     dir = unit(end.x - start.x, end.y - start.y);

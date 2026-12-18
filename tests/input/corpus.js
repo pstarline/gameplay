@@ -1,5 +1,7 @@
 // Synthetic, seeded stroke corpus for the recogniser: 8 rune shapes + garbage scribbles.
-// Every sample mimics what input/index.js delivers: logical px, ~120 Hz samples, 1.5 px min spacing.
+// Every sample mimics what input/index.js delivers: logical px, 60 or 120 Hz samples, 1.5 px min
+// spacing. Hands vary in jitter, tremor, wobble, speed, size (30–110 px; flicks 14–70 px in
+// 0.08–0.25 s), small rotation and closure; 30% of samples are sloppy.
 import { densify, bbox, pathLength } from '../../src/js/input/geom.js';
 
 export function makeRng(seed) {
@@ -66,27 +68,20 @@ function polygonOrder(verts, s, dir) {
 
 /** Ideal path in unit coords for a shape, with randomised proportions. Returns {pts, rot}. */
 function ideal(shape, r, sloppy) {
-  const S = sloppy ? 1 : 0;
   const round = r.range(0, sloppy ? 0.3 : 0.15);
   switch (shape) {
-    case 'tri': {
-      const lo = sloppy ? 38 : 45, hi = sloppy ? 90 : 80;
-      let a1, a2, a3;
-      do { a1 = r.range(lo, hi); a2 = r.range(lo, hi); a3 = 180 - a1 - a2; } while (a3 < lo || a3 > hi);
-      const A = { x: 0, y: 0 }, B = { x: 1, y: 0 };
-      const C = { x: Math.cos(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R), y: -Math.sin(a1 * D2R) * Math.sin(a2 * D2R) / Math.sin(a3 * D2R) };
-      let verts = polygonOrder([A, B, C], Math.floor(r() * 3), r.sign());
-      if (r() < 0.2) { // start mid-edge
-        const u = r.range(0.25, 0.75), P = { x: verts[0].x + (verts[1].x - verts[0].x) * u, y: verts[0].y + (verts[1].y - verts[0].y) * u };
-        verts = [P, verts[1], verts[2], verts[0]];
-      }
-      return { pts: roundCorners(closeWith(verts, r.range(sloppy ? -0.12 : -0.05, sloppy ? 0.25 : 0.12)), round), rot: r.range(-20, 20) };
+    case 'flick': {
+      // bottom → top, slight bow, tilted; sometimes a release hook
+      const bow = r.range(-1, 1) * (sloppy ? 0.1 : 0.05), pts = [];
+      for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push({ x: 4 * bow * t * (1 - t) * 2, y: 1 - 2 * t }); }
+      if (r() < (sloppy ? 0.4 : 0.15)) { const e = pts[30]; pts.push({ x: e.x + r.sign() * r.range(0.04, 0.1), y: e.y + r.range(0, 0.05) }); }
+      return { pts, rot: r.range(-1, 1) * (sloppy ? 42 : 30), flick: true };
     }
     case 'line': {
       const bow = r.range(-1, 1) * (sloppy ? 0.06 : 0.03), pts = [];
       for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push({ x: t * 2 - 1, y: 4 * bow * t * (1 - t) * 2 }); }
       if (sloppy && r() < 0.3) { const e = pts[40]; pts.push({ x: e.x - 0.03, y: e.y + r.sign() * 0.06 }); }
-      return { pts, rot: r.range(0, 360) };
+      return { pts, rot: r.range(-1, 1) * (sloppy ? 32 : 25) + (r() < 0.5 ? 180 : 0) };
     }
     case 'circle': {
       const sweep = TAU + r.range(sloppy ? -0.7 : -0.35, sloppy ? 0.9 : 0.6), dir = r.sign(), st = r.range(0, TAU);
@@ -99,10 +94,17 @@ function ideal(shape, r, sloppy) {
       return { pts, rot: 0 };
     }
     case 'zig': {
-      const w = r.range(0.7, 1.4), h = r.range(0.7, 1.3), m = r.sign(), j = sloppy ? 0.2 : 0.1;
-      let verts = [{ x: -w * m, y: -h }, { x: w * m, y: -h + r.range(-j, j) }, { x: -w * m + r.range(-j, j), y: h }, { x: w * m, y: h + r.range(-j, j) }];
-      if (r() < 0.5) verts = verts.reverse();
-      return { pts: roundCorners(verts, round), rot: r.range(-20, 20) + (r() < 0.25 ? 90 : 0) };
+      // lightning ϟ top → bottom: 2 turns (down-left, step across, down-left) or 3 (↘↙↘↙)
+      const w = sloppy ? r.range(0.28, 0.55) : r.range(0.3, 0.65), m = r.sign(), j = sloppy ? 0.12 : 0.06;
+      let verts;
+      if (r() < 0.6) {
+        const y1 = r.range(-0.05, 0.3), y2 = y1 + r.range(-0.35, 0.1);
+        verts = [[w, -1], [-w, y1], [w * r.range(0.7, 1.1), y2], [-w * r.range(0.8, 1.2), 1]];
+      } else {
+        verts = [[-w, -1], [w, -0.5], [-w, 0], [w, 0.5], [-w, 1]];
+      }
+      verts = verts.map(([x, y], i) => ({ x: (x + r.range(-j, j)) * m, y: y + (i ? r.range(-j, j) : 0) }));
+      return { pts: roundCorners(verts, round), rot: r.range(-1, 1) * (sloppy ? 20 : 12) };
     }
     case 'vee': {
       const half = r.range(sloppy ? 12 : 16, sloppy ? 55 : 45) * D2R, ratio = sloppy ? r.range(0.62, 1.6) : r.range(0.78, 1.28);
@@ -110,11 +112,19 @@ function ideal(shape, r, sloppy) {
       if (r() < 0.5) verts = verts.reverse();
       return { pts: roundCorners(verts, round * 0.7), rot: r.pick([0, 90, 180, 270]) + r.range(-20, 20) };
     }
-    case 'arrow': {
-      const barb = r.range(sloppy ? 15 : 22, sloppy ? 55 : 45) * D2R, bl = r.range(sloppy ? 0.16 : 0.2, sloppy ? 0.45 : 0.4) * 2;
-      const a = Math.PI + r.sign() * barb;
-      const verts = [{ x: -1, y: 0 }, { x: 0, y: r.range(-1, 1) * 0.04 * (1 + S) }, { x: 1, y: 0 }, { x: 1 + Math.cos(a) * bl, y: Math.sin(a) * bl }];
-      return { pts: roundCorners(verts, round * 0.6), rot: r.range(0, 360) };
+    case 'spear': {
+      // stem up (slightly bent), then ~one loop at the top: tangent bowl (P) or a ring after a corner
+      const L = sloppy ? r.range(0.8, 2.6) : r.range(1, 2.2), side = r.sign(), ring = r() < 0.3;
+      const sweep = sloppy ? r.range(0.8, 1.22) : r.range(0.92, 1.12), asp = r.range(0.8, 1.25), bend = r.range(-1, 1) * 0.06 * L;
+      const pts = [];
+      for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push({ x: bend * 4 * t * (1 - t), y: -L * t }); }
+      const n = Math.round(72 * sweep), w1 = r.range(0, sloppy ? 0.1 : 0.05), ph = r.range(0, TAU);
+      for (let i = 1; i <= n; i++) {
+        const a = TAU * sweep * i / n, k = 0.5 * (1 + w1 * Math.sin(2 * a + ph));
+        const p = ring ? { x: k * Math.sin(a), y: -L - k * asp * (1 - Math.cos(a)) } : { x: k * (1 - Math.cos(a)), y: -L - k * asp * Math.sin(a) };
+        pts.push({ x: p.x * side, y: p.y });
+      }
+      return { pts, rot: r.range(-1, 1) * (sloppy ? 20 : 12) };
     }
     case 'spiral': {
       const turns = r.range(sloppy ? 1.5 : 1.7, sloppy ? 3 : 2.8), r0 = r.range(0, 0.25), dir = r.sign(), pts = [];
@@ -140,9 +150,9 @@ function ideal(shape, r, sloppy) {
   }
 }
 
-/** Garbage scribbles that are none of the 8 runes. */
+/** Garbage scribbles that are none of the 8 runes (incl. downward strokes). */
 function garbage(r) {
-  const kind = r.pick(['poly', 'scribble', 'eight', 'arc', 'square', 'scurve', 'hatch']);
+  const kind = r.pick(['poly', 'scribble', 'eight', 'arc', 'square', 'scurve', 'hatch', 'drop']);
   let pts = [];
   if (kind === 'poly') {
     const n = 4 + Math.floor(r() * 4), v = [];
@@ -164,6 +174,11 @@ function garbage(r) {
     pts = roundCorners(closeWith(polygonOrder([{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: 1 }, { x: 0, y: 1 }], Math.floor(r() * 4), r.sign()), r.range(-0.03, 0.08)), r.range(0, 0.12));
   } else if (kind === 'scurve') {
     for (let i = 0; i <= 100; i++) { const t = i / 100; pts.push({ x: 0.5 * Math.sin(TAU * t), y: 2 * t - 1 }); }
+  } else if (kind === 'drop') {
+    // a downward stroke (not a rune: flicks go up), straight or slightly bowed
+    const bow = r.range(-0.08, 0.08);
+    for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push({ x: 8 * bow * t * (1 - t), y: 2 * t - 1 }); }
+    return { pts, rot: r.range(-40, 40), kind };
   } else {
     const n = 5 + Math.floor(r() * 4), v = [];
     for (let i = 0; i < n; i++) v.push({ x: i % 2 ? 1 : -1, y: i * 0.3 + r.range(-0.08, 0.08) });
@@ -173,12 +188,13 @@ function garbage(r) {
 }
 
 /** Turn a unit path into a realistic touch stroke. */
-function realise(path, rot, r, sloppy) {
+function realise(path, rot, r, sloppy, flick = false) {
   const asp = sloppy ? r.range(0.75, 1.33) : r.range(0.85, 1.18);
   const cr = Math.cos(rot * D2R), sr = Math.sin(rot * D2R);
   let pts = path.map((p) => ({ x: p.x * asp, y: p.y / asp })).map((p) => ({ x: p.x * cr - p.y * sr, y: p.x * sr + p.y * cr }));
   const bb = bbox(pts), diag = Math.hypot(bb.w, bb.h) || 1;
-  const size = r.range(25, 140), k = size / diag;
+  // flicks are short and fast (14–70 px in 0.08–0.25 s); other runes 30–110 px
+  const size = flick ? (r() < 0.5 ? r.range(14, 40) : r.range(40, 70)) : r.range(30, 110), k = size / diag;
   const ox = r.range(170, 300), oy = r.range(40, 170);
   pts = pts.map((p) => ({ x: (p.x - bb.x - bb.w / 2) * k + ox, y: (p.y - bb.y - bb.h / 2) * k + oy }));
   // low-frequency wobble perpendicular to the path
@@ -195,7 +211,8 @@ function realise(path, rot, r, sloppy) {
     return { x: p.x - (q.y - o.y) / dl * (w + tr), y: p.y + (q.x - o.x) / dl * (w + tr) };
   });
   // time it: variable speed, 120 Hz sampling, jitter, 1.5 px min spacing
-  const speed = r.range(140, 650), vph = r.range(0, TAU), vf = r.range(0.5, 2.5);
+  const hz = r() < 0.3 ? 60 : 120;
+  const speed0 = flick ? size / r.range(0.08, 0.25) : r.range(140, 650), vph = r.range(0, TAU), vf = r.range(0.5, 2.5);
   const sigma = sloppy ? r.range(0.3, 0.9) : r.range(0.15, 0.5);
   const out = [];
   let t = 0, s = 0, seg = 1;
@@ -213,8 +230,8 @@ function realise(path, rot, r, sloppy) {
     const l = out[out.length - 1];
     if (!l || Math.hypot(q.x - l.x, q.y - l.y) >= 1.5) out.push(q);
     if (s >= total) break;
-    const v = speed * (1 + 0.45 * Math.sin(vf * TAU * s / total + vph));
-    t += 1 / 120; s += v / 120;
+    const v = speed0 * (1 + 0.45 * Math.sin(vf * TAU * s / total + vph));
+    t += 1 / hz; s += v / hz;
   }
   return out;
 }
@@ -226,7 +243,7 @@ export function sample(shape, r, sloppy = false) {
     return { shape: null, sloppy, kind: g.kind, points: realise(g.pts, g.rot, r, sloppy) };
   }
   const id = ideal(shape, r, sloppy);
-  return { shape, sloppy, points: realise(id.pts, id.rot, r, sloppy) };
+  return { shape, sloppy, points: realise(id.pts, id.rot, r, sloppy, !!id.flick) };
 }
 
 /** Full corpus: per shape `n` samples (30% sloppy) + `n` garbage. */
