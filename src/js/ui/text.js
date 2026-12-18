@@ -1,5 +1,5 @@
 // Shared Korean UI strings and helpers.
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 
 export const SHAPE_NAME = { tri: '세모', line: '가로선', circle: '동그라미', zig: '지그재그', vee: 'V자', arrow: '화살표', spiral: '나선', star: '별' };
 /** One-character glyphs for chips and hints (the art icon is preferred where a canvas fits). */
