@@ -36,7 +36,7 @@ class FakeNode {
   }
   connect(dst) {
     if (!dst) throw new TypeError('connect to nothing');
-    if (dst instanceof FakeParam) { this.outs.add(dst); return dst; }
+    if (dst instanceof FakeParam) { this.outs.add(dst); this.modulator = true; return dst; }
     this.outs.add(dst); if (dst.ins) dst.ins.add(this);
     return dst;
   }
@@ -88,11 +88,17 @@ export class FakeAudioContext {
       for (const s of [...this._sources]) if (s.stopT <= this.currentTime) { this._sources.delete(s); s._end(); }
     }
   }
+  /** Highest value any amplitude gain (not an LFO depth feeding a param) ever reached. */
+  gainPeak() { let m = 0; for (const x of this._nodes) if (x.kind === 'gain' && !x.modulator) m = Math.max(m, x.gain.max); return m; }
   liveNodes() { let n = 0; for (const x of this._nodes) if (x !== this.destination && x.live) n++; return n; }
   liveSources() { return this._sources.size; }
   _osc() { const n = new FakeSource(this, 'osc'); n.frequency = new FakeParam(this, 440, n); n.detune = new FakeParam(this, 0, n); n.type = 'sine'; n.setPeriodicWave = (w) => { if (!w) throw new TypeError('wave'); n.type = 'custom'; }; return n; }
   createOscillator() { return this._osc(); }
-  createBufferSource() { const n = new FakeSource(this, 'buffer'); n.buffer = null; n.loop = false; n.playbackRate = new FakeParam(this, 1, n); n.start = ((orig) => (t = 0, off = 0) => { if (!Number.isFinite(off)) throw new TypeError('offset'); orig.call(n, t); })(n.start); return n; }
+  createBufferSource() { const n = new FakeSource(this, 'buffer'); n.buffer = null; n.loop = false; n.playbackRate = new FakeParam(this, 1, n); n.start = ((orig) => (t = 0, off = 0) => {
+      if (!Number.isFinite(off)) throw new TypeError('offset');
+      orig.call(n, t);
+      if (n.buffer && !n.loop) n.stopT = Math.min(n.stopT, t + n.buffer.duration); // one-shot buffers end by themselves
+    })(n.start); return n; }
   createGain() { const n = new FakeNode(this, 'gain'); n.gain = new FakeParam(this, 1, n); return n; }
   createBiquadFilter() { const n = new FakeNode(this, 'filter'); n.type = 'lowpass'; n.frequency = new FakeParam(this, 350, n); n.Q = new FakeParam(this, 1, n); n.gain = new FakeParam(this, 0, n); return n; }
   createDynamicsCompressor() {

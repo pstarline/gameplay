@@ -119,8 +119,10 @@ export const TRACKS = {
     sections: {
       A: { chords: 'I V vi IV I V IV V',
         mel: "5, - 1 - 3 - 5 - | 7, - 2 - 5 - 4 - | 3 - 1 - 6, - 3 - | 4 - 6 - 1' - 6 - | 5 - - 3 1' - 5 - | 4 - 2 - 7, - 2 - | 6 - 5 - 4 - 6 - | 5 - - - 7 - 2' -" },
+      B: { chords: 'vi IV I V vi IV V V',
+        mel: "6, - 1 - 3 - 6 - | 1' - 6 - 4 - 6 - | 5 - 3 - 5 - 1' - | 7 - 5 - 2' - - - | 1' - 7 - 6 - 3 - | 4 - 6 - 1' - 4' - | 2' - 7 - 5 - 7 - | 2' - - - 5 - 7 -" },
     },
-    form: ['A', 'A~'],
+    form: ['A', 'B', 'A~', 'B~'],
   },
 
   // 패배 — defeat (results): slow, sparse, gentle. A minor, 66 bpm.
