@@ -59,6 +59,8 @@ export function createHud(app, game, { element, onPause, label = null }) {
   // ── arena overlays ──
   const intentCap = h('div.intent-cap', { hidden: true, style: { top: lp(INTENT_Y + 19) } });
   const tags = h('div.foe-tags', { style: { top: lp(ARENA.y + ARENA.h - 54) } });
+  // boss 'sequence' twist (star_eater's seal): the rune order to draw, with progress
+  const seq = h('div.seq-row', { hidden: true, style: { top: lp(ARENA.y + ARENA.h - 74) } });
   const floaters = h('div.floaters', { style: box(ARENA) });
   const callout = h('div.callout', { style: { top: lp(ARENA.y + 82) } });
   const banner = h('div.banner', { style: { top: lp(ARENA.y + 96) } });
@@ -74,7 +76,7 @@ export function createHud(app, game, { element, onPause, label = null }) {
   const combo = h('div.combo', { hidden: true }, comboN, h('span', '콤보'));
   const pbar = h('div.player-bar', { style: box(PLAYER_BAR) }, hp.el, ink.el, rule, combo);
 
-  const el = h('div.duel-hud', top, intentCap, tags, floaters, callout, banner, pbar);
+  const el = h('div.duel-hud', top, intentCap, tags, seq, floaters, callout, banner, pbar);
   app.tint(el, element);
 
   // ── effects ──
@@ -117,7 +119,7 @@ export function createHud(app, game, { element, onPause, label = null }) {
   };
   for (const [k, f] of Object.entries(ev)) game.on(k, f);
 
-  let comboShown = 0, nameShown = '', pipKey = '', tagKey = '', capKey = '';
+  let comboShown = 0, nameShown = '', pipKey = '', tagKey = '', capKey = '', seqKey = '';
   return {
     el,
     events: ev,
@@ -155,6 +157,15 @@ export function createHud(app, game, { element, onPause, label = null }) {
       const tg = [E.guard ? '가드' : '', E.staggered > 0 ? '경직' : '', E.vulnerable > 0 ? '취약' : ''].filter(Boolean);
       const tk = tg.join(',');
       if (tk !== tagKey) { tagKey = tk; clear(tags); tg.forEach((x) => tags.appendChild(h(`span.tag-${{ 가드: 'guard', 경직: 'stagger', 취약: 'vuln' }[x]}`, x))); }
+      const sl = s.twist === 'sequence' && Array.isArray(s.sequence) ? s.sequence : null;
+      const sk = sl ? `${sl.join(',')}|${s.sequenceIndex || 0}` : '';
+      if (sk !== seqKey) {
+        seqKey = sk; seq.hidden = !sl; clear(seq);
+        if (sl) {
+          const done = Number(s.sequenceIndex) || 0;
+          seq.append(h('span.seq-l', '봉인 순서'), ...sl.map((sh, i) => h(`span.seq-slot${i < done ? '.done' : ''}${i === done ? '.next' : ''}`, app.icon('shape', sh, 12, 'icon'))));
+        }
+      }
       // intent caption (only with the icon)
       const it = this.showIntent() ? incoming(s) : null;
       const ck = it ? it.kind : '';
