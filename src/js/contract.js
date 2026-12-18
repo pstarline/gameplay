@@ -25,10 +25,17 @@ export const PLAYER_BAR = Object.freeze({ x: 0, y: 232, w: 216, h: 16 });
 export const PAD = Object.freeze({ x: 8, y: 250, w: 200, h: 128 });
 
 export const ELEMENTS = Object.freeze(['fire', 'ice', 'water', 'wind', 'earth', 'lightning', 'light', 'shadow', 'nature', 'arcane']);
-export const SHAPES = Object.freeze(['tri', 'line', 'circle', 'zig', 'vee', 'arrow', 'spiral', 'star']);
-export const START_SHAPES = Object.freeze(['tri', 'circle', 'vee', 'line']);
+// v2.1 (playtest): △ attack → upward flick; ↑ arrow guard break → 창 인장 (stem up + loop at the top); Z → 번개 인장 ϟ.
+export const SHAPES = Object.freeze(['flick', 'line', 'circle', 'zig', 'vee', 'spear', 'spiral', 'star']);
+export const START_SHAPES = Object.freeze(['flick', 'circle', 'vee', 'line']);
+/** Player-facing rune names (Korean). Core four are one quick stroke; the other four are sigils. */
+export const RUNE_NAME = Object.freeze({ flick: '불씨 튕기기', circle: '수호 고리', vee: '거울 매듭', line: '가르기',
+  spear: '창 인장', zig: '번개 인장', spiral: '소용돌이 인장', star: '별의 인장' });
+/** How to draw each rune, one line, Korean. */
+export const RUNE_HOW = Object.freeze({ flick: '위로 짧게 휙 튕기기', circle: '원 한 바퀴', vee: 'V 한 획', line: '가로로 긋기',
+  spear: '위로 그은 뒤 꼭대기에서 작은 고리', zig: '위에서 아래로 번개 모양 지그재그', spiral: '안에서 밖으로 소용돌이', star: '한 획 오망성' });
 /** Duel role by shape (shape = what, element = how). */
-export const ROLE_OF = Object.freeze({ tri: 'attack', circle: 'ward', vee: 'reflect', line: 'interrupt', arrow: 'break', zig: 'burst', spiral: 'curse', star: 'ult' });
+export const ROLE_OF = Object.freeze({ flick: 'attack', circle: 'ward', vee: 'reflect', line: 'interrupt', spear: 'break', zig: 'burst', spiral: 'curse', star: 'ult' });
 export const ROLE_NAME = Object.freeze({ attack: '공격', ward: '방패', reflect: '반사', interrupt: '끊기', break: '관통', burst: '연타', curse: '저주', ult: '궁극기' });
 export const QUALITY_MUL = Object.freeze({ perfect: 1.3, good: 1.0, faint: 0.7 });
 
