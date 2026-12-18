@@ -9,11 +9,12 @@ const FIXED_T = q.has('t') ? parseFloat(q.get('t')) : null;
 const SCALE = parseInt(q.get('scale') || '2', 10);
 const FOE = q.get('foe') || 'grave_knight';
 const EL = q.get('el');
+const PHASE = parseInt(q.get('phase') || '1', 10);
 export const FOE_ANIMS = ['idle', 'tell.strike', 'tell.heavy', 'tell.missile', 'tell.volley', 'tell.channel', 'tell.curse', 'guard', 'attack', 'cast', 'hurt', 'stagger', 'die', 'phase'];
 export const HAND_ANIMS = ['idle', 'draw', 'cast', 'ward', 'reflect', 'hurt', 'ult'];
 export const ROLES = ['attack', 'ward', 'reflect', 'interrupt', 'break', 'burst', 'curse', 'ult'];
 export const MISC = ['clash', 'parry', 'reflect', 'interrupt', 'guardBreak', 'hurt', 'channel', 'smear', 'fizzle', 'stamp'];
-const ANIM_LEN = { attack: 0.8, hurt: 0.6, cast: 0.6, die: 2.6, phase: 1.4 };
+const ANIM_LEN = { attack: 0.8, hurt: 0.6, cast: 0.6, die: 2.6, phase: 0.9 };
 
 let A = null;
 const sections = [];
@@ -49,7 +50,7 @@ section('foe', 5 * 176, 3 * 196, (g, t) => {
   g.fillStyle = '#2a2436'; g.fillRect(0, 0, 5 * 176, 3 * 196);
   FOE_ANIMS.forEach((a, i) => {
     const x = (i % 5) * 176, y = Math.floor(i / 5) * 196, len = ANIM_LEN[a] || 1.6;
-    A.drawFoe(g, FOE, a, t % (len + 0.6), x + 88, y + 186, {});
+    A.drawFoe(g, FOE, a, t % (len + 0.6), x + 88, y + 186, { phase: PHASE });
     label(g, a, x + 4, y + 4);
   });
 });
