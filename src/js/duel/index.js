@@ -238,6 +238,7 @@ export function createGame(opts = {}) {
       G.started = true;
       if (G.foe.boss) em.emit('bossIntro', G.foe);
       em.emit('duelStart', G.foe);
+      if (state.tutorial) em.emit('tutorial', state.tutorial.step);
     }
     if (state.paused || state.over || state.pendingReward) { state.timeScale = 0; decayFx(dt); return; }
     const p = state.player, drawing = !!(input && input.drawing);

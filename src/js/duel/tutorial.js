@@ -13,10 +13,10 @@ export function installTutorial(G) {
   st.tutorial = { step: 0, steps: steps.length, text: '', expect: null, advice: null, count: 0, need: 1, done: false };
   const T = st.tutorial;
 
-  function show(i) {
+  function show(i, quiet) {
     const s = steps[i] || {};
     T.step = i; T.text = s.text || ''; T.expect = s.expect ?? null; T.advice = null; T.count = 0; T.need = s.count || 1;
-    G.emit('tutorial', i);
+    if (!quiet) G.emit('tutorial', i);
   }
   function free() { return !steps[T.step] || steps[T.step].expect == null; }
   function progress(shape) {
@@ -54,5 +54,5 @@ export function installTutorial(G) {
   G.on('interrupt', () => progress('line'));
   G.on('hurt', () => advise());
   G.on('fizzle', () => { if (!T.done && steps[T.step]) T.advice = '모양이 흐려요. 천천히 크게 그려 보세요.'; });
-  show(0);
+  show(0, true); // step 0 is announced on the first update, with duelStart
 }
