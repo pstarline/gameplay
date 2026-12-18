@@ -1,12 +1,18 @@
 // Element-free duel VFX: clash, parry, reflect, interrupt, guardBreak, hurt, channel, smear, fizzle, stamp.
 import { rnd, TAU, px, line, disc, ring, star, glow, alpha, additive } from './vfx-kit.js';
 import { clock, env, shards } from './vfx-duel.js';
+import { impactFrame } from './vfx-impact.js';
 
 const AREA = { x: 0, y: 20, w: 216, h: 212 };
 const C = (fx, dx = 108, dy = 120) => [fx.x ?? dx, fx.y ?? dy];
 const INK = ['#05030a', '#140a22', '#2c1640', '#5a3a7a'];
 
 export const DMISC = {
+  perfect(g, fx, t) { // generic perfect-cast punctuation (fx.x/y = where it landed)
+    const c = clock(fx, t), [x, y] = C(fx, 108, 110);
+    impactFrame(g, x, y, c.age, ['#d0a030', '#fff4b0'], fx.rect, c.seed);
+    if (c.age >= 0.045) alpha(g, 1 - c.p, () => { ring(g, x, y, Math.round(10 + c.p * 50), '#fff4b0', 2); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, d = 12 + c.p * 40; star(g, x + Math.cos(a) * d, y + Math.sin(a) * d, 2, '#ffffff'); } });
+  },
   clash(g, fx, t) { // two forces meet: white-gold starburst, ring, sparks
     const c = clock(fx, t), [x, y] = C(fx), k = c.p, s = c.s;
     if (k < 0.2) additive(g, () => glow(g, x, y, 26 * s, '#ffe080', 0.9 * (1 - k / 0.2)));
@@ -18,7 +24,9 @@ export const DMISC = {
   },
   parry(g, fx, t) { // bright spark ring
     const c = clock(fx, t), [x, y] = C(fx, 108, 170), k = c.p, s = c.s;
-    if (k < 0.12) alpha(g, 0.5 * (1 - k / 0.12), () => { g.fillStyle = '#ffffff'; g.fillRect(x - 108, y - 120, 216, 240); });
+    impactFrame(g, x, y, c.age, ['#4a8ad0', '#c8e8ff'], fx.rect, c.seed);
+    if (c.age < 0.11) return;
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5, l = (30 + 40 * k) * s; alpha(g, (1 - k) * 0.9, () => line(g, x + Math.cos(a) * l * 0.4, y + Math.sin(a) * l * 0.4, x + Math.cos(a) * l, y + Math.sin(a) * l, '#ffffff', 2)); }
     additive(g, () => glow(g, x, y, (14 + k * 20) * s, '#c8e8ff', 0.8 * (1 - k)));
     alpha(g, 1 - k, () => { ring(g, x, y, Math.round((8 + k * 44) * s), '#ffffff', k < 0.3 ? 3 : 2); ring(g, x, y, Math.round((4 + k * 30) * s), '#9ad0ff', 1); });
     for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, d = (8 + k * 48) * s; alpha(g, 1 - k, () => star(g, x + Math.cos(a) * d, y + Math.sin(a) * d, i % 2 ? 1 : 2, i % 4 ? '#ffffff' : '#ffe060')); }
@@ -40,6 +48,8 @@ export const DMISC = {
   },
   guardBreak(g, fx, t) { // shield shards + crack flash
     const c = clock(fx, t), [x, y] = C(fx, 108, 110), k = c.p;
+    impactFrame(g, x, y, c.age, ['#c49446', '#fff0c0'], fx.rect, c.seed, 1.2);
+    if (c.age < 0.045) return;
     if (k < 0.15) additive(g, () => glow(g, x, y, 28 * c.s, '#ffffff', 0.9 * (1 - k / 0.15)));
     alpha(g, Math.max(0, 1 - k * 2), () => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3; let px0 = x, py0 = y; for (let s = 1; s <= 3; s++) { const nx = x + Math.cos(a + (rnd(c.seed, i * 3 + s) - 0.5) * 0.6) * s * 9 * c.s, ny = y + Math.sin(a + (rnd(c.seed, i * 3 + s) - 0.5) * 0.6) * s * 9 * c.s; line(g, px0, py0, nx, ny, '#ffffff', 1); px0 = nx; py0 = ny; } } });
     shards(g, x, y, k, c.seed, ['#a8b6c8', '#6a7890', '#e6f0f8', '#c49446'], 16, 1.2 * c.s);

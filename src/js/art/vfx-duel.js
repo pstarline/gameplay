@@ -5,6 +5,7 @@ import { E, rnd, TAU, clamp01, px, line, disc, ring, arc, zig, star, glow, spr, 
 import { BOLT } from './vfx-bolt.js';
 import { WARDS } from './vfx-dward.js';
 import { ULTS } from './vfx-ult.js';
+import { impactFrame } from './vfx-impact.js';
 
 /** Particle sprites + accents per element. */
 export const ELS = {
@@ -52,7 +53,7 @@ function attack(el) {
       }
       bolt(g, { x, y, angle: Math.atan2(y2 - y, x2 - x), radius: Math.max(2, Math.round((3 + 5 * (1 - q)) * c.s)), seed: c.seed }, t);
       if (q < 0.15) additive(g, () => glow(g, a[0], a[1], 10 * c.s, E(el).r[4], 0.8 * (1 - q / 0.15)));
-    } else impact(g, el, b[0], b[1], (c.p - F) / (1 - F), 1.1 * c.s, c.seed);
+    } else { if (fx.perfect) { impactFrame(g, b[0], b[1], c.age - F * c.L, [E(el).r[2], E(el).r[4]], fx.rect, c.seed); if (c.age - F * c.L < 0.045) return; } impact(g, el, b[0], b[1], (c.p - F) / (1 - F), (fx.perfect ? 1.5 : 1.1) * c.s, c.seed); }
   };
 }
 
@@ -164,13 +165,13 @@ function curse(el) {
 }
 
 function wrapWard(el) { const f = WARDS[el] || WARDS.arcane; return (g, fx, t) => { const c = clock(fx, t); f(g, fx.x ?? 108, fx.y ?? 172, c, t, E(el).r, el); }; }
-function wrapUlt(el) { const f = ULTS[el] || ULTS.arcane; return (g, fx, t) => { const c = clock(fx, t); f(g, fx, c, t, E(el).r, el); }; }
+function wrapUlt(el) { const f = ULTS[el] || ULTS.arcane; return (g, fx, t) => { const c = clock(fx, t); f(g, { ...fx, _ramp: E(el).r }, c, t, E(el).r, el); }; }
 
 const MAKERS = { attack, ward: wrapWard, reflect, interrupt, break: pierce, burst: burstFx, curse, ult: wrapUlt };
 /** Resolve a duel role effect for an element (null if the role is unknown). */
 export function duelRole(el, role) { const m = MAKERS[role]; return m ? m(el) : null; }
 
-export function duelHit(el) { return (g, fx, t) => { const c = clock(fx, t); impact(g, el, fx.x ?? 108, fx.y ?? 110, c.p, 1.2 * c.s, c.seed); }; }
+export function duelHit(el) { return (g, fx, t) => { const c = clock(fx, t), x = fx.x ?? 108, y = fx.y ?? 110; if (fx.perfect) { impactFrame(g, x, y, c.age, [E(el).r[2], E(el).r[4]], fx.rect, c.seed); if (c.age < 0.045) return; } impact(g, el, x, y, c.p, (fx.perfect ? 1.6 : 1.2) * c.s, c.seed); }; }
 
 /** Enemy projectile flying toward the camera: z 0 (far, at x,y) → 1 (at camera, tx,ty). */
 export function foeMissile(el) {

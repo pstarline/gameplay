@@ -200,6 +200,7 @@ const tower = {
     sky: ['#05040e', '#0a0820', '#120e34', '#1c164a', '#2a1e60', '#3a2a74', '#4e3a88'],
     stone: ['#0c0a16', '#1a1628', '#28223c', '#383052', '#4c446a', '#686088', '#9088b0'],
     rune: ['#1a1450', '#3a3aa0', '#6a7ae0', '#a8c0ff', '#e8f0ff'],
+    neb: ['#120a2a', '#2a1450', '#4a2070', '#7a3a90', '#a85aa8'],
   },
   warm: '#a0b8ff',
   setup(w, h) {
@@ -211,9 +212,12 @@ const tower = {
   mat(x, y, S) {
     const { w, h, hz } = S, a = x < S.pillar ? x / S.pillar : (w - 1 - x) / S.pillar;
     if ((x < S.pillar || x >= w - S.pillar) && y > h * (x < S.pillar ? 0.12 : 0.2)) return ['stone', 0.2 + Math.sin(a * Math.PI) * 0.16 + (y % 12 === 11 ? -0.1 : 0)];
-    if (y < hz - 14) { // night sky with a nebula band
-      const band = Math.exp(-(((y - h * 0.18) - (x - S.cx) * 0.3) ** 2) / 300);
-      return ['sky', 0.15 + (y / hz) * 0.35 + band * 0.25];
+    if (y < hz - 14) { // night sky: nebula bands + distant peaks
+      const band = Math.exp(-(((y - h * 0.18) - (x - S.cx) * 0.3) ** 2) / 300), band2 = Math.exp(-(((y - h * 0.3) + (x - S.cx) * 0.2) ** 2) / 120);
+      const peak = hz - 16 - Math.abs(Math.sin(x * 0.035 + 0.6) * 22 + Math.sin(x * 0.11 + 1) * 6);
+      if (y > peak) return ['stone', 0.13 - (y - peak) * 0.003 + (y === Math.ceil(peak) ? 0.14 : 0)];
+      if (band2 > 0.2) return ['neb', 0.05 + band2 * 0.45 + (H2(x >> 3, y >> 2) - 0.5) * 0.12];
+      return ['sky', 0.15 + (y / hz) * 0.35 + band * 0.25 + (H2(x >> 2, y >> 2) > 0.7 ? band * 0.12 : 0)];
     }
     if (y < hz) { // battlements
       const k = Math.floor(x / 12) % 2, top = k ? hz - 14 : hz - 8;
@@ -222,8 +226,11 @@ const tower = {
     }
     // round platform with a rune ring
     const d = y - S.yh, ex = (x - S.cx) / (w * 0.5), ey = (y - (hz + (h - hz) * 0.42)) / ((h - hz) * 0.5), rr = Math.sqrt(ex * ex + ey * ey);
+    if (rr > 0.97 && rr < 1.06) return ['stone', rr < 0.99 ? 0.5 : 0.32 - (rr - 0.99) * 2];
     if (Math.abs(rr - 0.78) < 0.025) return ['rune', 0.5];
     if (Math.abs(rr - 0.7) < 0.015) return ['rune', 0.35];
+    if (rr > 0.71 && rr < 0.765) { const g = Math.atan2(ey, ex) * 24 / Math.PI, f = frac(g); if (Math.floor(g) % 2 === 0 && f > 0.3 && f < 0.7 && H2(Math.floor(g), 3) > 0.3) return ['rune', 0.28]; }
+    if (Math.abs(rr - 0.3) < 0.012) return ['rune', 0.22];
     const ang = Math.atan2(ey, ex), seg = Math.floor(ang * 5), ring = Math.floor(rr * 5);
     const m = Math.floor((Math.atan2(ey, ex + 1 / (w * 0.5))) * 5) !== seg || Math.floor(Math.sqrt((ex) ** 2 + ((y + 1 - (hz + (h - hz) * 0.42)) / ((h - hz) * 0.5)) ** 2) * 5) !== ring;
     return ['stone', m ? 0.08 : 0.2 + H2(seg, ring) * 0.1 - (d / h) * 0.05];
@@ -245,6 +252,9 @@ const tower = {
       disc(g, x, y, 2, '#4c446a'); px(g, x - 1, y - 1, '#a8c0ff', 1);
       additive(g, () => glow(g, x, y, 4, '#6a7ae0', 0.3));
     }
+    // the platform's rune ring breathes; a bright arc runs round it
+    const cy = S.hz + (S.h - S.hz) * 0.42, rx = S.w * 0.5 * 0.78, ry = (S.h - S.hz) * 0.5 * 0.78;
+    additive(g, () => { for (let i = 0; i < 40; i++) { const a = t * 0.6 + i * 0.02; alpha(g, (1 - i / 40) * 0.8, () => px(g, S.cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, '#e8f0ff', 1)); } alpha(g, 0.05 + 0.03 * Math.sin(t * 1.5), () => disc(g, S.cx, cy, ry * 0.9, '#6a7ae0')); });
     motes(g, t, S, 14, '#a8c0ff', [0, S.hz, S.w, S.h]);
   },
 };

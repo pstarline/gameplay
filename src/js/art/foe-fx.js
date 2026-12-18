@@ -18,6 +18,10 @@ export const MAGIC = {
   holy: ['#7a5a10', '#d0a030', '#fff090', '#ffffff'],
   star: ['#1a1450', '#5050c0', '#a0a0ff', '#ffffff'],
   venom: ['#1a3a0a', '#5a9a10', '#c0f040', '#f8ffd0'],
+  shatter: ['#3a0a4a', '#a02ac0', '#ff80ff', '#ffffff'],
+  blood: ['#4a0a10', '#b01a2a', '#ff5a3a', '#ffe0b0'],
+  cosmos: ['#2a0a3a', '#8a1a8a', '#ff6ad0', '#ffffff'],
+  rune: ['#0a3a4a', '#1a8aa0', '#6af0ff', '#eaffff'],
 };
 const RED = ['#5a0a10', '#c01a20', '#ff4a3a', '#ffd0a0'];
 const INK = ['#05030a', '#140a22', '#2c1640', '#7a4aa8'];
@@ -132,10 +136,7 @@ export function frontFx(g, a, t, S, o) {
     const hd = A.head && pt(S, A.head); if (!hd) return;
     for (let i = 0; i < 3; i++) { const ang = t * 4 + (i / 3) * TAU; star(g, hd[0] + Math.cos(ang) * 12, hd[1] - 16 + Math.sin(ang) * 3, 1 + (i === 0 ? 1 : 0), i % 2 ? '#ffe060' : '#ffffff'); }
     alpha(g, 0.5, () => ellipse(g, hd[0], hd[1] - 16, 12, 3, '#ffe060', 1));
-  } else if (a === 'die' && t > 0.7) {
-    const c = A.chest ? pt(S, A.chest) : [S.X, S.Y - 20];
-    for (let i = 0; i < 8; i++) { const ph = (t - 0.7) * 0.6 + rnd(11, i) * 0.4; if (ph > 1) continue; alpha(g, 1 - ph, () => additive(g, () => disc(g, c[0] + (rnd(12, i) - 0.5) * 30 + Math.sin(ph * 8 + i) * 4, S.Y - 8 - ph * 70, 2 - ph * 1.5, m[2]))); }
-  } else if (a === 'phase') {
+  } else if (a === 'die') dieFx(g, t, S); else if (a === 'phase') {
     const hd = A.head && pt(S, A.head); if (hd && t < 0.5) additive(g, () => alpha(g, 1 - t * 2, () => ring(g, hd[0], hd[1], 10 + t * 80, m[2], 2)));
   }
 }
@@ -192,4 +193,63 @@ function glyph(g, x, y, i, c) {
   else if (k === 1) { g.fillRect(x - 1, y - 1, 1, 3); g.fillRect(x + 1, y - 1, 1, 3); g.fillRect(x, y, 1, 1); }
   else if (k === 2) { g.fillRect(x - 1, y - 2, 3, 1); g.fillRect(x - 1, y + 1, 3, 1); g.fillRect(x, y - 1, 1, 2); }
   else { g.fillRect(x, y - 2, 1, 1); g.fillRect(x - 1, y - 1, 3, 1); g.fillRect(x, y, 1, 2); }
+}
+
+/** Death: landing dust when the body hits the floor, then the dissolve lifts off as rising motes + a soul wisp. */
+function dieFx(g, t, S) {
+  const m = S.mag, w = S.size.w * S.sc, h = S.size.h * S.sc;
+  if (t > 0.6 && t < 1.5) { // dust puffs rolling out from the heap
+    const k = (t - 0.6) / 0.9;
+    for (let i = 0; i < 10; i++) {
+      const s = i % 2 ? 1 : -1, d = (0.3 + rnd(21, i) * 0.7) * w * 0.6 * (1 - (1 - k) ** 2);
+      alpha(g, (1 - k) * 0.7, () => { disc(g, S.X + s * d, S.Y - 2 - k * 6 * rnd(22, i), 3 + 3 * k * rnd(23, i), '#4a4058'); disc(g, S.X + s * d - 1, S.Y - 3 - k * 6 * rnd(22, i), 2 + 2 * k, '#6a6078'); });
+    }
+  }
+  if (t < 0.95) return;
+  additive(g, () => {
+    for (let i = 0; i < 40; i++) {
+      const tb = 1.0 + rnd(31, i) * 1.0, age = t - tb; if (age < 0 || age > 1.1) continue;
+      const k = age / 1.1, x0 = S.X + (rnd(32, i) - 0.5) * w * 0.85, y0 = S.Y - h * Math.max(0.05, 1 - (tb - 1.0) * 0.95) * (0.6 + 0.4 * rnd(33, i));
+      const x = x0 + Math.sin(age * 6 + i) * 3, y = y0 - age * (22 + 20 * rnd(34, i));
+      alpha(g, 1 - k, () => { px(g, x, y, i % 4 === 0 ? m[3] : m[2], k < 0.4 && i % 3 === 0 ? 2 : 1); if (i % 5 === 0) glow(g, x, y, 3, m[1], 0.4); });
+    }
+    if (t > 1.5 && t < 2.6) { // the soul wisp leaves
+      const k = (t - 1.5) / 1.1, x = S.X + Math.sin(k * 7) * 4, y = S.Y - h * 0.55 - k * 70;
+      alpha(g, Math.min(1, (1 - k) * 2), () => { glow(g, x, y, 8, m[1], 0.6); disc(g, x, y, 2, m[2]); px(g, x, y, m[3], 1); for (let j = 1; j < 6; j++) px(g, x + Math.sin(k * 7 - j * 0.5) * 4 - Math.sin(k * 7) * 4, y + j * 3, m[2], 1); });
+    }
+  });
+}
+
+/** Boss phase change (t 0..0.9): energy is sucked in, bursts white at 0.45, rings + rays + shards fly out. */
+export function phaseFx(g, t, S) {
+  const m = S.mag, A = S.anchors, c = A.chest ? pt(S, A.chest) : [S.X, S.Y - S.size.h * 0.5], h = S.size.h * S.sc, w = S.size.w * S.sc;
+  const cut = 0.45;
+  additive(g, () => {
+    if (t < cut) {
+      const k = t / cut;
+      for (let i = 0; i < 16; i++) { // inward streaks
+        const ang = rnd(41, i) * TAU, ph = (t * 2.4 + rnd(42, i)) % 1, d = (1 - ph) * (40 + 40 * rnd(43, i));
+        alpha(g, ph * k, () => line(g, c[0] + Math.cos(ang) * d, c[1] + Math.sin(ang) * d, c[0] + Math.cos(ang) * (d + 6), c[1] + Math.sin(ang) * (d + 6), i % 2 ? m[2] : m[3], 1));
+      }
+      for (let i = 0; i < 5; i++) { // crackling arcs over the body
+        if (rnd(Math.floor(t * 20), i) > 0.5 + 0.4 * (1 - k)) continue;
+        const a0 = rnd(Math.floor(t * 20) + 9, i) * TAU, r0 = 6 + rnd(44, i) * h * 0.35;
+        const x0 = c[0] + Math.cos(a0) * r0 * 0.7, y0 = c[1] + Math.sin(a0) * r0;
+        line(g, x0, y0, x0 + (rnd(45, i + t * 20) - 0.5) * 16, y0 + (rnd(46, i + t * 20) - 0.5) * 16, m[3], 1);
+      }
+      glow(g, c[0], c[1], 6 + 16 * k, m[1], 0.3 + 0.4 * k);
+    } else {
+      const k = Math.min(1, (t - cut) / 0.45), e = 1 - k;
+      if (t < cut + 0.12) alpha(g, (1 - (t - cut) / 0.12) * 0.55, () => { g.fillStyle = m[2]; g.fillRect(S.X - 140, S.Y - 240, 280, 260); });
+      alpha(g, e, () => {
+        ring(g, c[0], c[1], 8 + k * 90, m[3], 2); ring(g, c[0], c[1], 4 + k * 60, m[2], 1);
+        for (let i = 0; i < 14; i++) { const ang = (i / 14) * TAU + 0.2, r0 = 10 + k * 30, r1 = r0 + 14 + 30 * k * rnd(47, i); line(g, c[0] + Math.cos(ang) * r0, c[1] + Math.sin(ang) * r0, c[0] + Math.cos(ang) * r1, c[1] + Math.sin(ang) * r1, i % 2 ? m[2] : m[3], 1); }
+        for (let i = 0; i < 12; i++) { const ang = rnd(48, i) * TAU, d = k * (50 + 50 * rnd(49, i)); disc(g, c[0] + Math.cos(ang) * d, c[1] + Math.sin(ang) * d + k * k * 30, 1.5 * e + 0.5, m[3]); }
+        glow(g, c[0], c[1], h * 0.5, m[1], 0.5);
+      });
+    }
+    // ground shock ellipse
+    const gk = Math.max(0, (t - cut) / 0.5);
+    if (gk > 0 && gk < 1) alpha(g, 1 - gk, () => ellipse(g, S.X, S.Y - 1, w * 0.4 + gk * w * 0.8, (w * 0.4 + gk * w * 0.8) * 0.22, m[2], 2));
+  });
 }

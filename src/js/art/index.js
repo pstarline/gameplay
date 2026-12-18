@@ -18,6 +18,7 @@ import { createFoes } from './foes.js';
 import { drawArena, arenaPlate } from './arena.js';
 import { drawHands, warmHands, staffTip, HAND_ANIMS } from './hands.js';
 import { padArt } from './pad.js';
+import { keyArt } from './keyart.js';
 import { makeCanvas, ctx2d } from './pix.js';
 
 const ENEMY_DEFS = { ...CRYPT_ENEMIES, ...LIB, ...TOWER };
@@ -73,6 +74,8 @@ export async function loadArt() {
     foeSize: (id) => foes.size(id),
     drawHands(ctx, element, anim, t, rect) { if (ctx) guard(() => drawHands(ctx, element, anim, +t || 0, rect)); },
     padArt: (w, h) => padArt(w, h),
+    /** Animated title illustration filling (0,0,w,h). */
+    keyArt(ctx, w, h, t) { if (ctx) guard(() => keyArt(ctx, w, h, t, foes)); },
     vfx,
     // ── duel helpers (not in the contract yet) ──
     foeIds: () => foes.ids.slice(),

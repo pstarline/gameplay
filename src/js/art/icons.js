@@ -3,6 +3,7 @@ import { Pix, toCanvas, makeCanvas, ctx2d } from './pix.js';
 import { RAMPS, OUT, GOLD, WOOD, WHITE, RED } from './palette.js';
 import { STAFF_HEADS } from './wizard-parts.js';
 import { legendFor } from './wizard.js';
+import { relicPix, achvPix, elPix } from './icon-gen.js';
 
 const SHAPE_PTS = {
   flick: [[[5, 14], [7, 9], [10, 2]], [[6, 4], [10, 2], [12, 6]]],   // upward flick with a spark
@@ -85,6 +86,11 @@ export function createIcons(bank) {
     let c = cache.get(key);
     if (c) return c;
     let base;
+    if (kind === 'relic' || kind === 'achv' || kind === 'el') { // native-resolution generators (crisp at any size ≤ 64)
+      const n = Math.max(8, Math.round(size)), up = Math.ceil(n / 128), bs = Math.floor(n / up);
+      const fn = kind === 'relic' ? relicPix : kind === 'achv' ? achvPix : elPix;
+      c = scaleTo(toCanvas(fn(id, bs)), n); cache.set(key, c); return c;
+    }
     if (kind === 'element') base = toCanvas(elementIcon(id));
     else if (kind === 'shape') base = toCanvas(shapeIcon(id));
     else if (kind === 'spell') base = toCanvas(spellIcon(id));
