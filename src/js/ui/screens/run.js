@@ -3,7 +3,10 @@
 import { h, btn, clear } from '../dom.js';
 import { runMap, foePortrait } from '../run-map.js';
 import { rewardIcon, rewardRarity, RARITY_NAME, ascensionList, MODE_NAME } from '../modes.js';
-import { SHAPE_GLYPH } from '../text.js';
+import { SHAPE_GLYPH, josa } from '../text.js';
+
+// data templates write '{spell}을(를)': pick the right particle for the filled-in word
+const particles = (t) => String(t).replace(/([가-힣A-Za-z0-9]+)(을\(를\)|이\(가\)|은\(는\)|과\(와\))/g, (_, w, p) => josa(w, `${p[0]}/${p[2]}`));
 import { RUNE_HOW } from '../../contract.js';
 
 /** Intro card before each duel: {foe (foeInfo), run, mode, onGo}. Tap anywhere to fight. */
@@ -52,7 +55,7 @@ export function rewardScene(app, { choices, element, title = '보상을 고르�
     sel = i;
     cards.forEach((c, k) => c.classList.toggle('on', k === i));
     const ch = choices[i];
-    clear(detail).append(h('b', ch.name || ''), h('p.small', ch.desc || ''));
+    clear(detail).append(h('b', ch.name || ''), h('p.small', particles(ch.desc || '')));
     if (ch.kind === 'rune' && ch.target) detail.append(h('p.small.muted', `${SHAPE_GLYPH[ch.target] || ''} ${RUNE_HOW[ch.target] || ''}`));
     detail.hidden = false;
     take.disabled = false;
