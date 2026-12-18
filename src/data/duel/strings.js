@@ -25,7 +25,7 @@ export const INTENT_TEXT = {
 
 export const STATUS_NAME = {
   burn: '화상', chill: '둔화', freeze: '빙결', wet: '젖음', shock: '감전', stun: '멈칫', poison: '독',
-  root: '속박', blind: '눈부심', curse: '저주', weak: '약화', vulnerable: '취약',
+  root: '속박', blind: '눈부심', curse: '저주', weak: '약화', vulnerable: '취약', smear: '먹물', revive: '부활',
 };
 
 export const DUEL_BANNERS = {
