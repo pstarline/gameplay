@@ -116,7 +116,7 @@ export function templateVariants(shape) {
   const both = (o) => { V.push({ ...o, dir: 1 }); V.push({ ...o, dir: -1 }); };
   switch (shape) {
     case 'flick': case 'line': V.push({}); break; // straight strokes are classified structurally
-    case 'circle': for (const aspect of [1, 1.3]) for (const start of [0, Math.PI / 2]) both({ aspect, start }); break;
+    case 'circle': for (const aspect of [1, 1.3, 1.65]) for (const start of [0, Math.PI / 2]) both({ aspect, start }); break;
     case 'zig':
       for (const mirror of [false, true]) {
         for (const w of [0.4, 0.6, 0.85]) V.push({ mirror, w, turns: 2 });

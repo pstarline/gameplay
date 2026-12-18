@@ -127,6 +127,14 @@ export function features(P, S, bb) {
   }
   const ci = best ? best.i : (S.length >> 1);
   const ratio = (S.length - 1 - ci) / Math.max(1, ci);
+  // apex = farthest point from the start→end chord; arm ratio measured there (robust for blunt V's)
+  const zx = S[S.length - 1].x - S[0].x, zy = S[S.length - 1].y - S[0].y;
+  let ia = ci, ad = -1;
+  for (let i = 1; i < S.length - 1; i++) {
+    const d = Math.abs(zx * (S[i].y - S[0].y) - zy * (S[i].x - S[0].x));
+    if (d > ad) { ad = d; ia = i; }
+  }
+  const apexRatio = (S.length - 1 - ia) / Math.max(1, ia);
   // straightness of the two arms either side of that corner (vee: both straight; arcs: both bent)
   const arms = Math.min(straightness(S.slice(0, ci + 1)), straightness(S.slice(ci)));
   // radial trend (spiral)
@@ -152,9 +160,12 @@ export function features(P, S, bb) {
   const idx = simplify(S, PARAMS.polyTol * maxDim);
   let nSeg = idx.length - 1;
   // polygon turns (|angle| > ~50° at a simplified vertex) and how often their sign alternates (zig)
-  let pTurns = 0, pAlt = 0, pSign = 0;
-  for (let j = 1; j < idx.length - 1; j++) {
-    const a = wrap(heading(S[idx[j]], S[idx[j + 1]]) - heading(S[idx[j - 1]], S[idx[j]]));
+  // (tolerance from the shorter bbox side too, so a narrow zigzag keeps its turns)
+  const idz = simplify(S, PARAMS.polyTol * Math.min(maxDim, 2 * Math.min(bb.w, bb.h)));
+  let pTurns = 0, pAlt = 0, pSign = 0, pMax = 0;
+  for (let j = 1; j < idz.length - 1; j++) {
+    const a = wrap(heading(S[idz[j]], S[idz[j + 1]]) - heading(S[idz[j - 1]], S[idz[j]]));
+    pMax = Math.max(pMax, Math.abs(a));
     if (Math.abs(a) < 0.87) continue;
     pTurns++;
     if (pSign && Math.sign(a) !== pSign) pAlt++;
@@ -172,9 +183,11 @@ export function features(P, S, bb) {
     elev, dev: dev, back, dy: (z.y - S[0].y) / maxDim, aspect: bb.h / Math.max(bb.w, 1e-6),
     sy: (S[0].y - bb.y) / h, ey: (z.y - bb.y) / h,
     straight, peak: best ? Math.abs(best.a) : 0, gap: chord / maxDim, turn: Math.abs(total), absTurn: abs,
-    corners: corners.length, cornerMean, nSeg, alternating, pTurns, pAlt, arms, ratio, cornerIdx: ci, radial,
+    corners: corners.length, cornerMean, nSeg, alternating, pTurns, pAlt, pMax, arms, ratio, apexRatio, cornerIdx: ci, radial,
   };
 }
+
+const armsEven = (r) => smoothstep(0.5, 0.58, r) * smoothstep(2.8, 2.2, r);
 
 /** Soft structural plausibility of each template shape given the features. */
 function gates(f) {
@@ -184,16 +197,19 @@ function gates(f) {
   const notSpiral = 1 - smoothstep(0.22, 0.38, f.radial) * smoothstep(7, 8.5, T);
   return {
     circle: Math.max(closed, smoothstep(5.3, 5.9, T) * smoothstep(0.6, 0.45, f.gap)) * smoothstep(4.0, 5.0, T) * smoothstep(9.2, 8.2, T) * smoothstep(2.6, 1.6, nC) * notSpiral
-      * smoothstep(1.55, 1.25, f.peak),
+      * smoothstep(1.9, 1.5, f.peak),
     star: closed * smoothstep(7.8, 9.2, T) * smoothstep(15, 13.5, T) * smoothstep(2, 3.2, nC) * (f.nSeg >= 5 && f.nSeg <= 7 ? 1 : 0.3),
     spiral: smoothstep(7.4, 8.6, T) * smoothstep(0.2, 0.34, f.radial) * smoothstep(0.1, 0.2, f.gap),
     // ϟ: open, drawn downward, taller than wide, 2–3 sharp alternating turns
-    zig: open * smoothstep(0.2, 0.45, f.dy) * smoothstep(0.75, 1.05, f.aspect) * smoothstep(1.2, 1.8, Math.max(nC, f.pTurns))
-      * smoothstep(4.6, 3.6, Math.max(nC, f.pTurns)) * smoothstep(0.9, 1.3, f.peak) * smoothstep(3.9, 3.1, T) * (f.alternating >= 1 || f.pAlt >= 1 ? 1 : 0.35),
-    vee: open * smoothstep(0.45, 0.75, f.peak) * smoothstep(0.84, 0.92, f.arms) * smoothstep(0.45, 0.8, T) * smoothstep(4.0, 3.5, T) * smoothstep(0.5, 0.58, f.ratio)
-      * smoothstep(2.8, 2.2, f.ratio) * smoothstep(2.6, 1.6, nC),
+    zig: open * smoothstep(0.2, 0.45, f.dy) * smoothstep(0.62, 0.88, f.aspect) * smoothstep(1.2, 1.8, Math.max(nC, f.pTurns))
+      * smoothstep(4.6, 3.6, Math.max(nC, f.pTurns)) * smoothstep(0.9, 1.3, f.peak)
+      * (f.pAlt >= 1 ? 1 : smoothstep(3.9, 3.1, T) * (f.alternating >= 1 ? 1 : 0.35)),
+    // two straight arms of similar length and a clear bend: a sharp apex (arm ratio at that corner) or
+    // a wide-open V's bulge off its chord (arm ratio at the farthest point)
+    vee: open * Math.max(smoothstep(0.45, 0.75, f.peak) * smoothstep(0.45, 0.8, T) * armsEven(f.ratio), smoothstep(0.17, 0.24, f.dev) * armsEven(f.apexRatio))
+      * smoothstep(0.84, 0.92, f.arms) * smoothstep(4.0, 3.5, T) * smoothstep(2.6, 1.6, Math.min(nC, f.pTurns)),
     // stem drawn upward from the bottom, then about one loop at the top
-    spear: smoothstep(0.18, 0.3, f.gap) * smoothstep(-0.2, -0.4, f.dy) * smoothstep(0.65, 0.85, f.sy) * smoothstep(0.75, 0.55, f.ey)
+    spear: smoothstep(0.18, 0.3, f.gap) * smoothstep(-0.12, -0.3, f.dy) * smoothstep(0.65, 0.85, f.sy) * smoothstep(0.85, 0.65, f.ey)
       * smoothstep(2.8, 3.6, T) * smoothstep(9.0, 8.0, T),
   };
 }
@@ -205,11 +221,13 @@ function lineScore(st) {
 function flickScore(st, elev) {
   return lineScore(st) * (1 - PARAMS.flickTiltCost * smoothstep(90 - PARAMS.flickTiltFree, 40, elev));
 }
-/** A slightly bowed upward stroke (below lineMin straightness, no corner) is still a weaker flick. */
-function bowedFlick(f) {
-  if (f.straight < PARAMS.flickBowMin || f.elev < PARAMS.splitElev || f.dev > PARAMS.flickBowDev || f.back > 0.1) return 0;
-  const k = (f.straight - PARAMS.flickBowMin) / (PARAMS.lineMin - PARAMS.flickBowMin);
-  return (0.32 + 0.12 * k) * (1 - PARAMS.flickTiltCost * smoothstep(90 - PARAMS.flickTiltFree, 40, f.elev));
+/** A slightly bowed stroke (below lineMin straightness, little bulge, no backtracking) is still a
+ *  weaker flick (upward) or line (sideways); scores stay just above minScore. */
+function bowed(f) {
+  if (f.straight < PARAMS.bowMin || f.dev > PARAMS.bowDev || f.back > 0.1 || f.elev <= -PARAMS.splitElev) return null;
+  const k = (f.straight - PARAMS.bowMin) / (PARAMS.lineMin - PARAMS.bowMin);
+  if (f.elev < PARAMS.splitElev) return { shape: 'line', score: 0.335 + 0.11 * k };
+  return { shape: 'flick', score: 0.335 + 0.11 * k - 0.03 * smoothstep(90 - PARAMS.flickTiltFree, 40, f.elev) };
 }
 
 function grade(shape, score) {
@@ -249,8 +267,9 @@ export function recognize(points, allowed = SHAPES, opts = {}) {
     else scores.line = lineScore(f.straight);
   } else if (diag < PARAMS.minSize) {
     // too small for a sigil; only a (bowed) flick is possible
-    scores.flick = bowedFlick(f);
-    if (!scores.flick) return fail(REASONS.small);
+    const b = bowed(f);
+    if (!b || b.shape !== 'flick') return fail(REASONS.small);
+    scores.flick = b.score;
   } else {
     const cand = vectorize(smooth(P, 1));
     const bestBy = {};
@@ -265,7 +284,8 @@ export function recognize(points, allowed = SHAPES, opts = {}) {
       scores[s] = clamp(1 - d / (PARAMS.angleScaleBy[s] || PARAMS.angleScale), 0, 1) * g[s];
       if (opts.debug) (out0.dists ||= {})[s] = d;
     }
-    scores.flick = bowedFlick(f);
+    const b = bowed(f);
+    if (b) scores[b.shape] = b.score;
     m = { bestBy, cand };
   }
   let best = null, second = 0;

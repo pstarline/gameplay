@@ -150,9 +150,9 @@ function ideal(shape, r, sloppy) {
   }
 }
 
-/** Garbage scribbles that are none of the 8 runes. */
+/** Garbage scribbles that are none of the 8 runes (incl. downward strokes). */
 function garbage(r) {
-  const kind = r.pick(['poly', 'scribble', 'eight', 'arc', 'square', 'scurve', 'hatch']);
+  const kind = r.pick(['poly', 'scribble', 'eight', 'arc', 'square', 'scurve', 'hatch', 'drop']);
   let pts = [];
   if (kind === 'poly') {
     const n = 4 + Math.floor(r() * 4), v = [];
@@ -174,6 +174,11 @@ function garbage(r) {
     pts = roundCorners(closeWith(polygonOrder([{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: 1 }, { x: 0, y: 1 }], Math.floor(r() * 4), r.sign()), r.range(-0.03, 0.08)), r.range(0, 0.12));
   } else if (kind === 'scurve') {
     for (let i = 0; i <= 100; i++) { const t = i / 100; pts.push({ x: 0.5 * Math.sin(TAU * t), y: 2 * t - 1 }); }
+  } else if (kind === 'drop') {
+    // a downward stroke (not a rune: flicks go up), straight or slightly bowed
+    const bow = r.range(-0.08, 0.08);
+    for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push({ x: 8 * bow * t * (1 - t), y: 2 * t - 1 }); }
+    return { pts, rot: r.range(-40, 40), kind };
   } else {
     const n = 5 + Math.floor(r() * 4), v = [];
     for (let i = 0; i < n; i++) v.push({ x: i % 2 ? 1 : -1, y: i * 0.3 + r.range(-0.08, 0.08) });

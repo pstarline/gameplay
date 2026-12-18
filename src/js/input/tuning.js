@@ -6,8 +6,8 @@ export const PARAMS = Object.freeze({
   splitElev: 37.5,    // straight stroke elevation (deg): ≥ up → flick, ≤ −down → '위로 튕기세요', else line
   flickTiltFree: 12,  // flick: tilt from vertical (deg) with no quality cost …
   flickTiltCost: 0.3, // … rising to this score cost at 50° tilt
-  flickBowMin: 0.82,  // an upward stroke this straight (< lineMin) …
-  flickBowDev: 0.16,  // … bulging at most this far from its chord (× chord) is a weaker flick
+  bowMin: 0.82,       // a stroke this straight (< lineMin) …
+  bowDev: 0.18,       // … bulging at most this far from its chord (× chord) is a weaker flick / line
   lineMin: 0.93,      // chord / path above this → straight (flick / line / down)
   straightStep: 4,    // px between straightness samples on short strokes (jitter robustness)
   angleScale: 0.9,    // template angular distance (rad) mapped to similarity 0
