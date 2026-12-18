@@ -66,6 +66,19 @@ section('foes', 6 * 140, 2 * 190, (g, t) => {
   FOE_IDS.forEach((id, i) => { const x = (i % 6) * 140, y = Math.floor(i / 6) * 190; A.drawFoe(g, id, FOE_ANIMS[Math.floor(t / 1.6) % 8], t % 1.6, x + 70, y + 178, {}); label(g, id, x + 4, y + 4); });
 });
 
+section('phase', 7 * 150, 3 * 200, (g) => { // boss phase transitions + die sequence, fixed times
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 1050, 600);
+  ['crypt_spider', 'mirror_librarian', 'star_eater'].forEach((id, j) => [0.1, 0.3, 0.44, 0.5, 0.6, 0.75, 0.95].forEach((tt, i) => {
+    g.save(); g.beginPath(); g.rect(i * 150, j * 200, 150, 200); g.clip();
+    A.drawFoe(g, id, 'phase', tt, i * 150 + 75, j * 200 + 190, { scale: 0.8 }); g.restore(); label(g, id.slice(0, 6) + ' ' + tt, i * 150 + 2, j * 200 + 2);
+  }));
+});
+
+section('die', 7 * 150, 200, (g) => {
+  g.fillStyle = '#2a2436'; g.fillRect(0, 0, 1050, 200);
+  [0.05, 0.4, 0.8, 1.2, 1.5, 1.8, 2.2].forEach((tt, i) => { A.drawFoe(g, FOE, 'die', tt, i * 150 + 75, 190, { scale: 0.8 }); label(g, 'die ' + tt, i * 150 + 2, 2); });
+});
+
 section('arenas', 3 * 220, 212, (g, t) => {
   ['crypt', 'library', 'tower'].forEach((th, i) => { A.drawArena(g, th, t, { x: i * 220, y: 0, w: 216, h: 212 }); label(g, th, i * 220 + 4, 4); });
 });

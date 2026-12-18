@@ -4,11 +4,15 @@ import { Fig, limb, orb, plate } from './fig.js';
 import { FW, FH, GX, GY } from './foe-rig.js';
 import { OUT } from './palette.js';
 
-const CHITIN = ['#0c0812', '#1c1226', '#2e1e3c', '#463058', '#644a7a', '#8a70a0'];
-const LEG = ['#0a0610', '#181020', '#281a36', '#3c2a50', '#5a4472'];
+const CH1 = ['#0c0812', '#1c1226', '#2e1e3c', '#463058', '#644a7a', '#8a70a0'];
+const LG1 = ['#0a0610', '#181020', '#281a36', '#3c2a50', '#5a4472'];
 const BONE = ['#4a3a3a', '#8a7a6e', '#c8bca4', '#eee6cc', '#ffffff'];
 const FANG = ['#2a1a1a', '#6a5a50', '#b8a890', '#e8e0c8'];
-const EYE = ['#9aff60', '#f4ffd8'];
+const EY1 = ['#9aff60', '#f4ffd8'];
+// phase 2 (blood moon): reddened chitin, bone spikes burst from the abdomen, the skull mark's sockets burn
+const CHITIN2 = ['#120608', '#2a0e16', '#441a26', '#64283a', '#883e50', '#b06070'];
+const LEG2 = ['#0e0408', '#200a12', '#34121e', '#4c1e2e', '#6e3044'];
+const EYE2 = ['#ff5a3a', '#ffe0c0'];
 const P = (x, h) => [GX + x, GY - h];
 
 /** Default leg i (0 = front) on side s: [root, knee, foot] in (x, h). */
@@ -19,7 +23,8 @@ function leg(i, s, lift, spread) {
   return [root, knee, foot];
 }
 
-function frame(pose) {
+function frame(pose, ph = 1) {
+  const two = ph >= 2, CHITIN = two ? CHITIN2 : CH1, LEG = two ? LEG2 : LG1, EYE = two ? EYE2 : EY1;
   const f = new Fig(FW, FH), lift = pose.lift || 0, sp = pose.spread || 1, A = {};
   const front = (s) => { const d = leg(0, s, lift, sp), o = s < 0 ? pose.L : pose.R; return o ? [d[0], o.k, o.f] : d; };
   const drawLeg = ([r, k, ft], thick = 1) => (p) => {
@@ -33,10 +38,11 @@ function frame(pose) {
     orb(p, ...P(0, 84 + lift), 30, 26, CHITIN);
     const [x, y] = P(0, 90 + lift);
     orb(p, x, y, 9, 8, BONE.slice(0, 4), false); plate(p, [[x - 5, y + 5], [x + 5, y + 5], [x + 3, y + 10], [x - 3, y + 10]], BONE.slice(0, 4));
-    for (const dx of [-4, 3]) orb(p, x + dx, y + 1, 2.4, 2.6, [OUT, OUT, OUT]);
+    for (const dx of [-4, 3]) orb(p, x + dx, y + 1, 2.4, 2.6, two ? [OUT, '#c01a20', '#ff6a3a'] : [OUT, OUT, OUT]);
     p.set(x, y + 5, OUT); for (let i = -3; i <= 3; i += 2) p.set(x + i, y + 9, OUT);
     for (let i = 0; i < 7; i++) { p.set(...P(-26 + i * 9, 70 + lift - (i % 2) * 3), CHITIN[5]); }
   });
+  if (two) f.part((p) => { for (let i = 0; i < 7; i++) { const a = Math.PI * (0.12 + i * 0.127), [bx, by] = P(Math.cos(a) * 26, 84 + lift + Math.sin(a) * 22); limb(p, bx, by, bx + Math.cos(a) * 10, by - Math.sin(a) * 12, 2.4, 0.5, BONE); } });
   for (let i = 3; i >= 1; i--) for (const s of [-1, 1]) f.part(drawLeg(leg(i, s, lift, sp), 1 - i * 0.08));
   // cephalothorax + head
   f.part((p) => orb(p, ...P(0, 52 + lift), 22, 16, CHITIN));
@@ -47,7 +53,7 @@ function frame(pose) {
   // eyes: two big, six small (drawn dark here, glow added at runtime)
   f.draw((p) => {
     for (const [ex, eh, r] of [[-5, 43, 2.6], [5, 43, 2.6], [-11, 46, 1.5], [11, 46, 1.5], [-2, 48, 1.3], [2, 48, 1.3], [-8, 39, 1.2], [8, 39, 1.2]]) {
-      orb(p, ...P(ex, eh + lift), r, r, ['#1a3a10', '#3a7a20', EYE[0], EYE[1]]);
+      orb(p, ...P(ex, eh + lift), r, r, two ? ['#3a0a10', '#8a1a20', EYE[0], EYE[1]] : ['#1a3a10', '#3a7a20', EYE[0], EYE[1]]);
     }
   });
   A.eyes = [P(-5, 43 + lift), P(5, 43 + lift)];
@@ -60,7 +66,7 @@ function frame(pose) {
   const open = pose.fangs || 0;
   for (const s of [-1, 1]) f.part((p) => { limb(p, ...P(s * 5, 34 + lift), ...P(s * (6 + open), 22 + lift), 2.6, 1.2, FANG); p.set(...P(s * (6 + open), 21 + lift), BONE[4]); });
   A.handL = P(0, 26 + lift); A.handR = P(...fl[2]); A.head = P(0, 104 + lift); A.chest = P(0, 60 + lift);
-  f.finish('#a088c8');
+  f.finish(two ? '#e08090' : '#a088c8');
   return { pix: f.p, masks: f.masks, anchors: A };
 }
 
@@ -80,4 +86,4 @@ const POSES = {
   phaseA: { lift: 14, L: up(-40, 120, -52, 148), R: up(40, 120, 52, 148), fangs: 4 },
 };
 
-export const SPIDER = { name: '묘지기 거미', magic: 'venom', poses: POSES, frame };
+export const SPIDER = { name: '묘지기 거미', magic: 'venom', magic2: 'blood', phase2: true, poses: POSES, frame };
