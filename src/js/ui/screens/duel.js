@@ -127,7 +127,7 @@ export function duelScene(app, params) {
   function quit() {
     if (flow && !ended) {
       ended = true; flow.stop(); app.input.setEnabled(false);
-      finishRun(flow.summary(false, { ...ui, time: t }), 0);
+      finishRun({ ...flow.summary(false, { ...ui, time: t }), gaveUp: true }, 0);
       return;
     }
     if (mode === 'tutorial') { skipTutorial(); return; }
