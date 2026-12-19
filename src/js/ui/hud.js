@@ -100,6 +100,7 @@ export function createHud(app, game, { element, onPause, label = null }) {
   const shake = (amp, sec) => { if (app.settings.reduceMotion) return; shakeAmp = Math.max(shakeAmp, amp); shakeT = Math.max(shakeT, sec); };
   const foeX = () => ARENA.x + ARENA.w / 2;
 
+  let curseShownFor = null;
   const ev = {
     hit: (dmg, crit) => floater(String(Math.round(dmg)), `${crit ? 'crit' : 'dmg'}${dmg >= 30 ? '.big' : ''}`, foeX() + (Math.random() * 40 - 20), ARENA.y + 70 + Math.random() * 20),
     hurt: (dmg) => {
@@ -125,7 +126,11 @@ export function createHud(app, game, { element, onPause, label = null }) {
       pop(needMark, '', 1200, 'ink-need');
       ink.el.classList.remove('short'); void ink.el.offsetWidth; ink.el.classList.add('short');
     },
-    status: (id, who) => { if (who === 'enemy' && id === 'curse') pop(callout, '저주! 적이 약해져요', 1000, 'c-curse'); },
+    // only the first curse on each foe gets the callout (re-applies/refreshes stay quiet; the 저주 tag shows the rest)
+    status: (id, who) => {
+      const E = game.state.enemy;
+      if (who === 'enemy' && id === 'curse' && E && E !== curseShownFor) { curseShownFor = E; pop(callout, '저주! 적이 약해져요', 1000, 'c-curse'); }
+    },
     dot: (n) => { if (n > 0) floater(String(n), 'dot', foeX() + (Math.random() * 30 - 15), ARENA.y + 96); },
   };
   for (const [k, f] of Object.entries(ev)) game.on(k, f);

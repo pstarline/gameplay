@@ -1,6 +1,6 @@
 // 룬 캐스터 service worker: offline play. Bump VERSION on every release (keep in sync with
 // js/ui/text.js VERSION); the new worker precaches into a fresh cache and drops the old ones.
-const VERSION = '2.2.2-1';
+const VERSION = '2.2.3-1';
 const CACHE = `rune-caster-${VERSION}`;
 // The app shell the UI team owns: every file is listed (tests/e2e checks the list against the tree).
 // Other teams' modules (data/, js/art/, js/duel/) are cached from the page's resource list after the
