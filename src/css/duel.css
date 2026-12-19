@@ -115,3 +115,22 @@ body.lefty .pad-strip { right: auto; left: calc(var(--u) * 1); }
 .seq-slot { display: inline-flex; padding: 0.1em; border: 1px solid var(--edge); background: #2a2140; }
 .seq-slot.done { opacity: 0.35; }
 .seq-slot.next { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); animation: blink 0.8s steps(2) infinite; }
+
+/* ink shortage: callout, ink bar shake + red flash, marker for what the rune needs */
+.c-noink { color: #ff7a6a; } .c-curse { color: #d890ff; }
+.ink-need { position: absolute; top: calc(var(--u) * -2); bottom: calc(var(--u) * -2); width: max(2px, calc(var(--u) * 1.5)); background: #ff5a4a; box-shadow: 0 0 0 1px var(--edge); opacity: 0; pointer-events: none; }
+.ink-need.show { animation: inkNeed 1.2s steps(12) forwards; }
+@keyframes inkNeed { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.bar-ink.short { animation: inkShort 0.6s steps(6); }
+@keyframes inkShort { 0%, 50% { box-shadow: 0 0 0 calc(var(--p) * 2) #ff4a3a; transform: translateX(calc(var(--p) * 2)); } 25%, 75% { transform: translateX(calc(var(--p) * -2)); } 100% { box-shadow: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bar-ink.short { animation: none; box-shadow: 0 0 0 calc(var(--p) * 2) #ff4a3a; } }
+/* foe statuses */
+.foe-tags .tag-st { background: #3a2a4a; color: #e8d8ff; }
+.foe-tags .st-curse { background: #5a2a8a; color: #f0d8ff; }
+.foe-tags .st-burn { background: #a0401a; color: #fff; } .foe-tags .st-chill, .foe-tags .st-freeze { background: #2a6a9a; color: #fff; }
+.floater.dot { color: #d890ff; }
+/* rune strip: runes the current ink can't pay for are dimmed, with their cost */
+.rune-slot { position: relative; }
+.rune-slot .rune-cost { position: absolute; right: 1px; bottom: 0; font-size: max(8px, calc(var(--u) * 4.5)); line-height: 1; color: #fff3d0; text-shadow: 0 1px 0 #1d1209; pointer-events: none; }
+.rune-slot.poor .icon { opacity: 0.35; filter: grayscale(1); }
+.rune-slot.poor .rune-cost { color: #ff7a6a; }

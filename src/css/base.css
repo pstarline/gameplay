@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; }
 canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 [hidden] { display: none !important; }
 
-#app { position: fixed; inset: 0; overflow: hidden; background: #07040b; }
+#app { position: fixed; inset: 0; overflow: hidden; background: #140c1c; }
 #game { position: absolute; display: block; background: #000; touch-action: none; }
 /* The portrait game frame (216×384 logical, integer-scaled): every DOM layer lives inside it, so
    positions in logical px are calc(var(--u) * N). The safe area is already applied by view.js. */

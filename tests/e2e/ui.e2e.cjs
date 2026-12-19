@@ -53,7 +53,7 @@ async function flow(browser, port, [w, h, dpr], mode) {
   await page.waitForTimeout(300);
   const v = await page.evaluate(() => ({ k: window.__rc.view.k, integer: window.__rc.view.integer, rect: window.__rc.view.rect, stubs: window.__rc.mods.stubs }));
   console.log(`  view k=${v.k} integer=${v.integer} frame ${Math.round(v.rect.w)}×${Math.round(v.rect.h)} stubs=[${v.stubs}]`);
-  check(v.integer, `${tag}: integer pixel scale (k=${v.k})`);
+  check(v.rect.w >= 0.95 * (await page.evaluate(() => innerWidth)) || v.rect.h >= 0.95 * (await page.evaluate(() => innerHeight)), `${tag}: game fills the screen (k=${v.k})`);
   check(v.rect.x >= -0.5 && v.rect.y >= -0.5 && v.rect.x + v.rect.w <= w + 0.5 && v.rect.y + v.rect.h <= h + 0.5, `${tag}: frame inside the viewport`);
   await auditLayout(page, `${tag} title`); await shot(page, `${tag}-01-title`);
 

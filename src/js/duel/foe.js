@@ -163,7 +163,12 @@ export function updateFoe(G, dt) {
   if (ai.smearT > 0) { ai.smearT -= dt; if (ai.smearT <= 0) st.smears = []; }
   if (!e || e.hp <= 0 || st.over) return;
   const dot = tickStatuses(e.statuses, dt);
-  if (dot > 0) { damageEnemy(G, dot, { raw: true }); if (st.over) return; }
+  if (dot > 0) {
+    // DoT (curse/burn/poison) shows up as a number once per second (UI 'dot' event)
+    ai.dotAcc = (ai.dotAcc || 0) + dot; ai.dotT = (ai.dotT || 0) + dt;
+    if (ai.dotT >= 1) { G.emit('dot', Math.round(ai.dotAcc), e.statuses.map((x) => x.id)); ai.dotAcc = 0; ai.dotT = 0; }
+    damageEnemy(G, dot, { raw: true }); if (st.over) return;
+  }
   checkPhase(G);
   if (e.vulnerable > 0) e.vulnerable = Math.max(0, e.vulnerable - dt);
   if (ai.animT > 0) ai.animT -= dt;

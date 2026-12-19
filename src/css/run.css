@@ -146,7 +146,7 @@ html.text-large { font-size: clamp(13px, calc(var(--u) * 7.2), 22px); }
 .top-name { min-width: 0; display: flex; align-items: baseline; overflow: hidden; }
 
 /* ── tutorial panel ── */
-.tut-panel { position: absolute; padding: 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; background: rgba(42, 29, 61, 0.92); pointer-events: auto; }
+.tut-panel { position: absolute; padding: 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; background: rgba(42, 29, 61, 0.88); pointer-events: auto; }
 .tut-panel.bump { animation: pop 0.25s steps(3); }
 .tut-panel.done { box-shadow: inset 0 0 0 var(--p) var(--gold-d), inset 0 calc(var(--p) * 2) 0 var(--p) var(--gold); }
 .tut-head { display: flex; align-items: center; gap: 0.4rem; }

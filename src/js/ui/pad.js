@@ -2,7 +2,7 @@
 // faint live-guess ghost, released stroke + template ghost (0.4 s), focus gauge.
 // DOM (crisp text, positioned on the same logical grid): "주문서" label, live guess chip, release stamp,
 // known-rune strip (tap → drawing guide), guide caption.
-import { PAD, SHAPES, ROLE_OF, ROLE_NAME } from '../contract.js';
+import { PAD, SHAPES, ROLE_OF, ROLE_NAME, TIMING } from '../contract.js';
 import { drawInk, drawGhost, fillPixels, rasterize } from '../input/trail.js';
 import { shapePath, RUNE_GUIDE } from '../input/templates.js';
 import { h, clear } from './dom.js';
@@ -97,6 +97,7 @@ export function createPad(app, game, { element }) {
 
   let t = 0, lastSeen = null, stampT = 0, guide = null, chipKey = '', shapesKey = '', drew = false;
   let released = null; // {points, ghost, at (s), fail}
+  let fizzled = null;  // {t, reason}: the engine's fizzle for the stroke released at input.last.t
   let ward = null;     // {kind: 'block'|'reflect', t} while a raised ward waits for its real result
   const blots = new Map();
 
@@ -132,7 +133,8 @@ export function createPad(app, game, { element }) {
     const slot = Math.min(20, Math.floor((PAD.h - 14) / Math.max(1, list.length)));
     strip.style.setProperty('--slot', String(slot));
     for (const s of list) {
-      const b = h('button.rune-slot', { type: 'button', 'aria-label': `${SHAPE_NAME[s]} 그리는 법`, dataset: { shape: s } }, iconFor(s, 16));
+      const cost = s === 'star' ? TIMING.ultInk : Math.ceil((data.spell(element, s) || {}).ink || 0);
+      const b = h('button.rune-slot', { type: 'button', 'aria-label': `${SHAPE_NAME[s]} 그리는 법 (잉크 ${cost})`, dataset: { shape: s, cost } }, iconFor(s, 16), h('span.rune-cost', String(cost)));
       b.addEventListener('click', () => { app.audio.play('ui.click'); showGuide(s); });
       strip.appendChild(b);
     }
@@ -187,6 +189,9 @@ export function createPad(app, game, { element }) {
     /** Engine fizzle right after a release (no ink, unknown rune…): the stamp shows the engine's reason. */
     onFizzle(reason) {
       const last = app.input && app.input.last;
+      // the engine may fizzle this stroke before update() has stamped it: remember the reason so the
+      // release shows 불발 + reason (e.g. 잉크 부족) instead of a success stamp
+      fizzled = { t: last ? last.t : null, reason: reason || '불발' };
       showStamp({ shape: last && last.g ? last.g.shape : null, quality: 'fail', reason: reason || '불발' });
       if (released) released.fail = true;
     },
@@ -218,15 +223,18 @@ export function createPad(app, game, { element }) {
       el.classList.toggle('mirror', s.twist === 'mirror');
       el.classList.toggle('drawing', !!input.drawing);
       el.classList.toggle('recover', ((s.player && s.player.recover) || 0) > 0);
+      const inkNow = (s.player && s.player.ink) || 0;
+      for (const n of strip.children) n.classList.toggle('poor', inkNow + 1e-6 < Number(n.dataset.cost));
       if (input.drawing) { if (!drew) { drew = true; hint.hidden = true; } if (guide) hideGuide(); }
       updateChip(input);
       const last = input.last;
       if (last && last.t !== lastSeen) {
         lastSeen = last.t;
         const g = last.g || {};
-        released = { points: last.points || g.points || [], ghost: g.quality !== 'fail' ? last.ghost : null, at: t, fail: g.quality === 'fail' };
-        if (g.quality !== 'fail' && SIGILS.has(g.shape)) countSigil(g.shape);
-        showStamp({ shape: g.shape, quality: g.quality, reason: g.quality === 'fail' ? g.reason : null });
+        const fz = fizzled && fizzled.t === last.t ? fizzled.reason : null;
+        released = { points: last.points || g.points || [], ghost: g.quality !== 'fail' && !fz ? last.ghost : null, at: t, fail: g.quality === 'fail' || !!fz };
+        if (g.quality !== 'fail' && !fz && SIGILS.has(g.shape)) countSigil(g.shape);
+        showStamp({ shape: g.shape, quality: fz ? 'fail' : g.quality, reason: fz || (g.quality === 'fail' ? g.reason : null) });
       }
       if (ward && (ward.t += dt) > 6) ward = null;
       if (stampT > 0) { stampT -= dt; if (stampT <= 0) stamp.hidden = true; }

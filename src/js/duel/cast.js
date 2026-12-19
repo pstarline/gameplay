@@ -111,12 +111,13 @@ export function handleCast(G, g, echoed = false) {
   const q = g.quality || 'good';
   let spent;
   if (spell.role === 'ult') {
-    if (p.ink < p.maxInk * TIMING.ultInk / TIMING.inkMax - 1e-6) return fizzle(G, FIZ.ultInk);
+    const need = p.maxInk * TIMING.ultInk / TIMING.inkMax;
+    if (p.ink < need - 1e-6) { fizzle(G, FIZ.ultInk); G.emit('noInk', Math.ceil(need), Math.floor(p.ink), g.shape); return null; }
     spent = p.ink; p.ink = 0;
   } else {
     const cost = spell.ink * G.rule.costMul(spell, g) * (echoed ? (G.rule.p.costMul || 2) : 1);
     if (p.ink >= cost) { p.ink -= cost; spent = cost; } else if (G.rule.shortfall(cost)) spent = cost;
-    else return fizzle(G, FIZ.noInk);
+    else { fizzle(G, FIZ.noInk); G.emit('noInk', Math.ceil(cost), Math.floor(p.ink), g.shape); return null; }
   }
   G.stats.casts++;
   if (q === 'perfect') G.stats.perfectCasts++;

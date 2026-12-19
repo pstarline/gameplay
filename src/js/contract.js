@@ -68,7 +68,9 @@ export const STATUSES = Object.freeze(['burn', 'chill', 'freeze', 'wet', 'shock'
 
 export const EVENTS = Object.freeze(['cast', 'fizzle', 'hit', 'hurt', 'parry', 'block', 'reflect', 'interrupt', 'guardBreak',
   'feint', 'telegraph', 'stagger', 'status', 'rule', 'combo', 'duelStart', 'duelWin', 'reward', 'learn', 'bossPhase',
-  'floorClear', 'death', 'victory']);
+  'floorClear', 'death', 'victory',
+  // v2.2.2: 'noInk' (need, have, shape) after an ink fizzle; 'dot' (damage, statusIds) once a second while a DoT ticks
+  'noInk', 'dot']);
 /** `cast` outcomes. */
 export const OUTCOMES = Object.freeze(['hit', 'parry', 'block', 'reflect', 'perfectReflect', 'interrupt', 'perfectInterrupt',
   'break', 'burst', 'curse', 'ult', 'wasted', 'wrong']);

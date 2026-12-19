@@ -150,6 +150,21 @@ function placeholderHands(G, ctx, t) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(STAFF.x, STAFF.y - 4 + bob, 5, 0, Math.PI * 2); ctx.fill();
 }
 
+// Curse: dark-violet motes orbiting the foe and drifting up, so a landed 소용돌이 인장 is plain to see.
+function curseAura(ctx, t) {
+  if (typeof ctx.fillRect !== 'function') return;
+  const cy = FOOT_Y - 62;
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const a = t * 1.6 + (i * Math.PI * 2) / 14, r = 46 + Math.sin(t * 3 + i) * 6;
+    const x = Math.round(CX + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.55 - ((t * 18 + i * 7) % 22));
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 5 + i);
+    ctx.fillStyle = i % 3 ? '#8a3ad0' : '#d890ff';
+    ctx.fillRect(x, y, i % 4 ? 2 : 3, i % 4 ? 2 : 3);
+  }
+  ctx.restore();
+}
+
 function texts(G, ctx) {
   ctx.textAlign = 'center'; ctx.font = '10px Galmuri11, monospace';
   for (const f of G.fx) {
@@ -176,10 +191,14 @@ export function renderArena(G, ctx) {
     const it = e.intent;
     const opts = {
       // 움직임 줄이기 also promises less flashing: no full-white hit flash (art keeps its own brief one)
-      flash: e.anim === 'hurt' && !(G.settings && G.settings.reduceMotion), tint: e.vulnerable > 0 ? '#ff8a8a' : undefined, shake: e.staggered > 0 ? 2 : 0,
+      flash: e.anim === 'hurt' && !(G.settings && G.settings.reduceMotion), shake: e.staggered > 0 ? 2 : 0,
+      tint: e.vulnerable > 0 ? '#ff8a8a' : e.statuses.some((s) => s.id === 'curse') ? '#b47aff' : undefined,
       phase: e.phase, p: it ? Math.min(1, it.t / Math.max(0.01, it.tell)) : undefined,
     };
     if (!tryArt(G, 'drawFoe', [ctx, e.id, e.anim, at, CX, FOOT_Y, opts])) placeholderFoe(G, ctx, e, t);
+    // status overlays (curse skulls, burn flames, …) on the foe's body
+    for (const s of e.statuses) tryArt(G, 'drawStatus', [ctx, s.id, CX, FOOT_Y - 20, t, 90]);
+    if (e.statuses.some((s) => s.id === 'curse')) curseAura(ctx, t);
     telegraph(G, ctx, e, t);
   }
   missiles(G, ctx, t);

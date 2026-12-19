@@ -69,6 +69,8 @@ export function createHud(app, game, { element, onPause, label = null }) {
   const hp = bar('bar-hp', '체력');
   const ink = bar('bar-ink', '잉크');
   ink.el.appendChild(h('i.ult-mark', { style: { left: `${TIMING.ultInk}%` }, title: '궁극기 80' }));
+  const needMark = h('i.ink-need');
+  ink.el.appendChild(needMark);
   const ruleName = h('span.rule-name', e0 ? e0.ruleName : '');
   const ruleFill = h('div.fill');
   const rule = h('div.rule', ruleName, h('div.rule-bar', ruleFill));
@@ -116,6 +118,15 @@ export function createHud(app, game, { element, onPause, label = null }) {
     bossPhase: (n, twist) => pop(banner, twist && TWIST_TEXT[twist] ? TWIST_TEXT[twist] : `${n}단계!`, 2000, 'b-phase'),
     learn: (shape) => pop(banner, `새 룬: ${SHAPE_GLYPH[shape] || ''} ${data.spell(element, shape).name}`, 1600, 'b-learn'),
     rule: (el, what) => { if (what === 'overheat') pop(callout, (S.BANNERS && S.BANNERS.overheat) || '과열!', 900, 'c-hot'); },
+    // not enough ink: say so loudly, flash the ink bar and mark how much the rune needs
+    noInk: (need, have) => {
+      pop(callout, `잉크 부족! ${have}/${need}`, 1100, 'c-noink');
+      needMark.style.left = `${Math.min(100, need)}%`;
+      pop(needMark, '', 1200, 'ink-need');
+      ink.el.classList.remove('short'); void ink.el.offsetWidth; ink.el.classList.add('short');
+    },
+    status: (id, who) => { if (who === 'enemy' && id === 'curse') pop(callout, '저주! 적이 약해져요', 1000, 'c-curse'); },
+    dot: (n) => { if (n > 0) floater(String(n), 'dot', foeX() + (Math.random() * 30 - 15), ARENA.y + 96); },
   };
   for (const [k, f] of Object.entries(ev)) game.on(k, f);
 
@@ -155,8 +166,15 @@ export function createHud(app, game, { element, onPause, label = null }) {
       if (c !== comboShown) { comboShown = c; combo.hidden = c < 2; comboN.textContent = `${c}`; }
       // foe state tags
       const tg = [E.guard ? '가드' : '', E.staggered > 0 ? '경직' : '', E.vulnerable > 0 ? '취약' : ''].filter(Boolean);
-      const tk = tg.join(',');
-      if (tk !== tagKey) { tagKey = tk; clear(tags); tg.forEach((x) => tags.appendChild(h(`span.tag-${{ 가드: 'guard', 경직: 'stagger', 취약: 'vuln' }[x]}`, x))); }
+      // the foe's statuses (저주 5초 …), so a landed curse/burn/chill is visible with its time left
+      const SN = S.STATUS || {};
+      const sts = (E.statuses || []).filter((x) => SN[x.id] && x.t > 0).map((x) => [x.id, `${SN[x.id]} ${Math.ceil(x.t)}초`]);
+      const tk = tg.join(',') + '|' + sts.map((x) => x[1]).join(',');
+      if (tk !== tagKey) {
+        tagKey = tk; clear(tags);
+        tg.forEach((x) => tags.appendChild(h(`span.tag-${{ 가드: 'guard', 경직: 'stagger', 취약: 'vuln' }[x]}`, x)));
+        sts.forEach(([id, txt]) => tags.appendChild(h(`span.tag-st.st-${id}`, txt)));
+      }
       const sl = s.twist === 'sequence' && Array.isArray(s.sequence) ? s.sequence : null;
       const sk = sl ? `${sl.join(',')}|${s.sequenceIndex || 0}` : '';
       if (sk !== seqKey) {

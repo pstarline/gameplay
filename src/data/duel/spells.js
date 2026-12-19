@@ -16,7 +16,7 @@ const BASE = {
   interrupt: { ink: 7, power: 8, params: { stagger: 1.2, perfectStagger: 2.2, recover: 0.15 } },
   break: { ink: 10, power: 10, params: { stagger: 1.0, vulnerable: 2.5, recover: 0.15 } },
   burst: { ink: 16, power: 6, params: { hits: 4, offMul: 0.5, recover: 0.2 } },
-  curse: { ink: 16, power: 3, params: { dur: 6, weak: 0.2, delay: 0.4, recover: 0.2 } },
+  curse: { ink: 16, power: 5, params: { dur: 6, weak: 0.3, delay: 0.4, recover: 0.2 } },
   ult: { ink: 80, power: 40, params: { recover: 0.4 } },
 };
 

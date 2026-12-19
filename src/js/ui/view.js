@@ -19,12 +19,13 @@ function safeInsets() {
   return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
 }
 
-/** Pure fit: integer device-pixel scale unless that wastes > 20% of a small low-DPR screen. */
+/** Pure fit: fill the screen (largest scale that fits). Snaps to an integer device-pixel scale only when
+ *  that costs < 3% of the size, so pixel art stays crisp without leaving bands around the game. */
 export function fitView(W, H, dpr, safe = { t: 0, r: 0, b: 0, l: 0 }) {
   const aw = Math.max(1, W - safe.l - safe.r), ah = Math.max(1, H - safe.t - safe.b);
   const fit = Math.min((aw * dpr) / VIEW_W, (ah * dpr) / VIEW_H);
   const ki = Math.max(1, Math.floor(fit));
-  const k = ki / fit >= 0.8 ? ki : fit;
+  const k = ki / fit >= 0.97 ? ki : fit;
   const gw = VIEW_W * k, gh = VIEW_H * k;
   const dx = Math.round((safe.l + (aw - gw / dpr) / 2) * dpr), dy = Math.round((safe.t + (ah - gh / dpr) / 2) * dpr);
   return { k, dx, dy, integer: k === ki, rect: { x: dx / dpr, y: dy / dpr, w: gw / dpr, h: gh / dpr } };
@@ -60,7 +61,8 @@ export function createView(canvas) {
   /** Clears the letterbox and returns ctx transformed to logical pixels (optionally clipped). Call end() after. */
   view.begin = (clip = true) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#07040b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // bands around the game use the game's own base colour, so tall/wide screens read as one screen
+    ctx.fillStyle = '#140c1c'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy);
     if (clip) { ctx.beginPath(); ctx.rect(0, 0, VIEW_W, VIEW_H); ctx.clip(); }
