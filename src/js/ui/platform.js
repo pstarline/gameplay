@@ -7,14 +7,13 @@ export function isPhoneLandscape(W, H, touch) {
 }
 
 export function installPlatform(app) {
-  const body = document.body;
   const touch = () => matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
 
   // ── landscape on a phone → "세로로 돌려주세요" ──
   const checkOrientation = () => {
     const block = isPhoneLandscape(innerWidth, innerHeight, touch());
-    if (block !== body.classList.contains('landscape-block')) {
-      body.classList.toggle('landscape-block', block);
+    if (block !== !!app.landscapeBlock) {
+      app.landscapeBlock = block; // the canvas UI draws "세로로 돌려주세요" over everything
       if (block) autoPause(app);
     }
   };

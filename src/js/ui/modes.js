@@ -85,15 +85,15 @@ export function relicInfo(app, id) {
   return r ? { rarity: 'common', ...r } : { id, name: id, desc: '', rarity: 'common', icon: id };
 }
 
-/** Icon canvas element for a reward choice. */
+/** Icon canvas (art, cached) for a reward choice. */
 export function rewardIcon(app, ch, element, size = 24) {
   const k = ch.icon && typeof ch.icon === 'object' ? ch.icon : null;
-  if (k) return app.icon(k.kind, k.id, size, 'icon');
-  if (ch.kind === 'relic' && ch.target && relicTable(app)[ch.target]) return app.icon('relic', ch.target, size, 'icon');
-  if (ch.kind === 'rune' || ch.icon === 'shape') return app.icon('shape', ch.target, size, 'icon');
-  if (ch.kind === 'upgrade' || ch.icon === 'spell') return app.icon('spell', `${element}.${ch.target}`, size, 'icon');
-  if (ch.icon === 'element') return app.icon('element', element, size, 'icon');
-  return app.icon('reward', ch.kind === 'heal' ? 'heal' : (ch.icon || ch.kind), size, 'icon');
+  if (k) return app.ui.iconOf(k.kind, k.id, size);
+  if (ch.kind === 'relic' && ch.target && relicTable(app)[ch.target]) return app.ui.iconOf('relic', ch.target, size);
+  if (ch.kind === 'rune' || ch.icon === 'shape') return app.ui.iconOf('shape', ch.target, size);
+  if (ch.kind === 'upgrade' || ch.icon === 'spell') return app.ui.iconOf('spell', `${element}.${ch.target}`, size);
+  if (ch.icon === 'element') return app.ui.iconOf('element', element, size);
+  return app.ui.iconOf('reward', ch.kind === 'heal' ? 'heal' : (ch.icon || ch.kind), size);
 }
 export function rewardRarity(ch) {
   if (ch.rarity) return ch.rarity;

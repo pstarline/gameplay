@@ -5,7 +5,7 @@ import { createSave } from './ui/save.js';
 import { createScenes } from './ui/scenes.js';
 import { loadModules } from './ui/modules.js';
 import { createDataView } from './ui/data.js';
-import { setClickSound, iconEl, h } from './ui/dom.js';
+import { createUI } from './ui/cui/core.js';
 import { installPlatform } from './ui/platform.js';
 import { registerScenes } from './ui/screens/index.js';
 import { createAudio } from './audio/index.js';
@@ -23,47 +23,25 @@ app.view = createView(document.getElementById('game'));
 app.save = createSave();
 app.settings = app.save.data.settings;
 app.audio = createAudio(app.settings);
-setClickSound((k) => { app.audio.play(k); if (app.juice) app.juice.buzz('tap'); });
-app.hud = document.getElementById('hud');
-app.scenes = createScenes(app, document.getElementById('screens'));
+app.scenes = createScenes(app);
 app.juice = createJuice(app);
+app.ui = createUI(app, app.view.canvas);
 /** Replace the whole scene stack with a pixel-wipe transition. */
 app.go = (id, params) => { app.juice.wipe(); return app.scenes.go(id, params); };
 registerScenes(app.scenes);
 
-app.toast = (text, cls = '') => {
-  const box = document.getElementById('toasts');
-  const t = h(`div.toast.frame${cls ? `.${cls}` : ''}`, text);
-  box.appendChild(t);
-  setTimeout(() => t.remove(), 2500);
-  while (box.children.length > 3) box.firstChild.remove();
-};
+app.toast = (text, cls = '') => app.ui.toast(text, cls);
 /** Plays a cue the audio module may not have yet (feature-detected), else the fallback cue. */
 app.cue = (name, opts, fallback) => {
   const has = typeof app.audio.has === 'function' ? app.audio.has(name) : false;
   if (has) app.audio.play(name, opts); else if (fallback) app.audio.play(fallback, opts);
 };
 app.element = (id) => (app.data && app.data.element(id)) || null;
-app.icon = (kind, id, size = 16, cls = 'icon') => {
-  try { return iconEl(app.art.icon(kind, id, size), cls); } catch (e) { console.warn('[ui] icon', kind, id, e); return iconEl(null, cls); }
-};
-app.portrait = (el, size = 64, cls = 'icon portrait') => {
-  try { return iconEl(app.art.portrait(el, size), cls); } catch (e) { console.warn('[ui] portrait', el, e); return iconEl(null, cls); }
-};
-/** Sets --el/--el-l/--el-d CSS vars on a node from the element palette. */
-app.tint = (node, el) => {
-  const e = app.element(el); if (!e) return node;
-  const c = e.colors;
-  node.style.setProperty('--el', c.main); node.style.setProperty('--el-l', c.light || c.glow); node.style.setProperty('--el-d', c.dark);
-  return node;
-};
 app.applySettings = () => {
   const s = app.settings;
   app.audio.setVolumes({ sfx: s.sfx, music: s.music });
   app.audio.setHaptics(s.haptics);
-  document.body.classList.toggle('lefty', !!s.lefty);
-  document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
-  document.documentElement.classList.toggle('text-large', s.textSize === 'large');
+  app.ui.textScale = s.textSize === 'large' ? 1.15 : 1;
 };
 app.startDuel = (element, opts = {}) => {
   app.save.data.lastElement = element; app.save.flush();
@@ -82,7 +60,8 @@ function frame(now) {
     app.scenes.update(dt);
     const ctx = app.view.begin(true);
     ctx.fillStyle = '#140c1c'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    try { app.scenes.render(ctx, now / 1000); } finally { app.view.end(); }
+    app.ui.begin(ctx, now / 1000);
+    try { app.scenes.render(ctx, now / 1000); app.ui.end(); } finally { app.view.end(); }
   } catch (err) {
     running = false;
     window.__rcFatal(err);
@@ -102,12 +81,7 @@ async function boot() {
   app.data = createDataView(app.mods.DATA, app.art);
   if (app.mods.stubs.length) console.info(`[rune-caster] stubs in use: ${app.mods.stubs.join(', ')}`);
   progress(0.85, '글꼴을 불러오는 중');
-  try {
-    await Promise.race([
-      Promise.all(['400 12px Galmuri11', '700 12px Galmuri11', '400 12px Galmuri9'].map((f) => document.fonts.load(f, '룬캐스터'))),
-      new Promise((r) => setTimeout(r, 2500)),
-    ]);
-  } catch { /* system font fallback */ }
+  try { await Promise.race([app.ui.fontsReady, new Promise((r) => setTimeout(r, 2500))]); } catch { /* system font fallback */ }
   app.input = app.mods.createInput(app.view.canvas, { view: app.view.inputView, pad: PAD });
   app.input.setEnabled(false);
   app.applySettings();

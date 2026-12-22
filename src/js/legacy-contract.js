@@ -9,7 +9,7 @@
 //   src/js/art/**      art team       procedural pixel sprites, tiles, VFX, icons, palettes
 //   src/data/**        design team    elements, spells, enemies, bosses, floors, rewards, combos,
 //                                     reactions, quiz, strings
-//   src/js/ui/**, src/js/main.js, src/index.html, src/css/**, src/sw.js, src/manifest.webmanifest,
+//   src/js/ui/**, src/js/main.js, src/index.html, src/sw.js, src/manifest.webmanifest,
 //   src/js/audio/**, src/fonts/**     ui team: scenes, menus, quiz, HUD, settings, save, audio, PWA
 //   tests/<team>/**    each team's own tests; tests/e2e/** is the ui team's.
 //

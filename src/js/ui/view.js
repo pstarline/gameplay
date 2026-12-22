@@ -1,8 +1,6 @@
 // Canvas view. The canvas covers the whole viewport (letterbox bars included); the logical 216×384
 // portrait game is drawn inside the safe area at an integer device-pixel scale, centred.
-// Sets CSS vars on <html>: --u (CSS px per logical px), --gx/--gy/--gw/--gh (game rect), --p.
-// The DOM layer (#frame: HUD, 주문서 labels, screens) is positioned on the same rect, so DOM and
-// canvas share one coordinate system: logical px × var(--u).
+// Every pixel of UI is drawn into this canvas (js/ui/cui); pointer input maps back through inputView().
 import { VIEW_W, VIEW_H } from '../contract.js';
 
 /** Reads env(safe-area-inset-*) through a probe element (CSS px). */
@@ -51,11 +49,6 @@ export function createView(canvas) {
     view.W = W; view.H = H;
     // visible logical extent of the whole canvas (letterbox included), for full-bleed backdrops
     view.ext = { x0: -view.dx / f.k, y0: -view.dy / f.k, x1: (bw - view.dx) / f.k, y1: (bh - view.dy) / f.k };
-    const root = document.documentElement.style;
-    root.setProperty('--u', `${view.cssScale}px`);
-    root.setProperty('--gx', `${view.rect.x}px`); root.setProperty('--gy', `${view.rect.y}px`);
-    root.setProperty('--gw', `${view.rect.w}px`); root.setProperty('--gh', `${view.rect.h}px`);
-    root.setProperty('--p', `${Math.max(1, Math.round(view.cssScale))}px`);
     view.listeners.forEach((fn) => fn(view));
   }
   /** Clears the letterbox and returns ctx transformed to logical pixels (optionally clipped). Call end() after. */
@@ -72,7 +65,7 @@ export function createView(canvas) {
   view.end = () => ctx.restore();
   /** For createInput(opts.view): CSS px per logical px and the game origin inside the canvas rect. */
   view.inputView = () => ({ scale: view.cssScale, ox: view.rect.x, oy: view.rect.y });
-  /** Logical point → client (CSS) px (e2e, DOM anchoring). */
+  /** Logical point → client (CSS) px (e2e). */
   view.toClient = (x, y) => ({ x: view.rect.x + x * view.cssScale, y: view.rect.y + y * view.cssScale });
   view.onResize = (fn) => view.listeners.push(fn);
   view.resize = resize;

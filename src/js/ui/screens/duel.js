@@ -2,7 +2,6 @@
 // HUD / 주문서 / relic bar / tutorial panel / audio / juice; run modes hand the flow to run-flow.js.
 // Render order: arena (game.render, clipped, shaken) → HUD canvas layer → 주문서.
 import { ARENA, VIEW_W, VIEW_H } from '../../contract.js';
-import { h } from '../dom.js';
 import { createHud } from '../hud.js';
 import { createPad } from '../pad.js';
 import { OUTCOME_TEXT } from '../text.js';
@@ -61,8 +60,6 @@ export function duelScene(app, params) {
   const relics = isRun ? createRelicBar(app, game) : null;
   const tut = mode === 'tutorial' ? createTutorialPanel(app, game, { element, onSkip: () => skipTutorial(), onDone: () => tutorialDone() }) : null;
   const proxy = inputProxy(app.input, openPause, (reason) => pad.onBlocked(reason));
-  const el = h('div.duel.pass', hud.el, relics && relics.el, tut && tut.el, pad.el);
-  app.tint(el, element);
   const S = app.data.duelStrings || {};
 
   const flow = isRun ? createRunFlow(app, game, { mode, element, ascension: params.ascension || 0, seed, easy, overlay, get scene() { return scene; } }) : null;
@@ -155,7 +152,7 @@ export function duelScene(app, params) {
   }
 
   const scene = {
-    el, input: true,
+    input: true,
     music: () => (mode === 'tutorial' ? 'tutorial' : mode === 'practice' ? 'floor1' : `floor${Math.min(3, game.state.floor || 1)}`),
     enter() {
       if (mode === 'daily' && !cp) app.save.startDaily(element);
@@ -194,7 +191,7 @@ export function duelScene(app, params) {
       if (relics) relics.update();
       if (tut) tut.update(dt);
     },
-    render(ctx, time) {
+    render(ctx, time, cui) {
       const sh = hud.shake, fx = fxOf(game);
       let ox = sh.x, oy = sh.y;
       if (fx && fx.shake > 0.02 && !app.settings.reduceMotion) { const a = fx.shake * 4; ox += Math.round((Math.random() * 2 - 1) * a); oy += Math.round((Math.random() * 2 - 1) * a); }
@@ -207,8 +204,11 @@ export function duelScene(app, params) {
         ctx.globalAlpha = Math.min(app.settings.reduceMotion ? 0.12 : 0.35, fx.flash * 0.4); ctx.fillStyle = fx.flashColor;
         ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.globalAlpha = 1;
       }
-      hud.render(ctx, time);
-      pad.render(ctx, time);
+      hud.render(ctx, time, cui);
+      if (relics) relics.render(ctx, time, cui);
+      pad.render(ctx, time, cui);
+      if (tut) tut.render(ctx, time, cui);
+      hud.renderTop(ctx, time, cui);
     },
     debug: { pad, hud, ui, mode },
   };

@@ -1,5 +1,5 @@
 // Shared Korean UI strings and helpers.
-export const VERSION = '2.2.3';
+export const VERSION = '2.3.0';
 
 export const SHAPE_NAME = { flick: '불씨 튕기기', line: '가르기', circle: '수호 고리', zig: '번개 인장', vee: '거울 매듭', spear: '창 인장', spiral: '소용돌이 인장', star: '별의 인장' }; // = contract RUNE_NAME
 /** One-character glyphs for chips and hints (the art icon is preferred where a canvas fits). */
@@ -29,4 +29,10 @@ export function josa(word, pair) {
     has = pair === '으로/로' ? jong !== 0 && jong !== 8 : jong !== 0;
   } else has = /[013678LMNR]$/i.test(ch);
   return word + (has ? withB : without);
+}
+
+export function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(s / 60);
+  return m ? `${m}분 ${String(s % 60).padStart(2, '0')}초` : `${s}초`;
 }

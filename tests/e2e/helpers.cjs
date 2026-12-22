@@ -40,43 +40,41 @@ function watchConsole(page, tag) {
 
 async function sceneIs(page, id, timeout = 6000) {
   try {
-    await page.waitForFunction((s) => document.body.dataset.scene === s, id, { timeout });
+    await page.waitForFunction((s) => window.__rc && window.__rc.scenes && window.__rc.scenes.id === s, id, { timeout });
     return true;
-  } catch { return check(false, `scene ${id} expected, got ${await page.evaluate(() => document.body.dataset.scene)}`); }
+  } catch { return check(false, `scene ${id} expected, got ${await page.evaluate(() => window.__rc && window.__rc.scenes && window.__rc.scenes.id)}`); }
 }
 
-/**
- * Text clipping + overflow audit of the visible top screen.
- * - every element with its own text: scrollWidth ≤ clientWidth (no horizontal clipping)
- * - interactive/text elements outside scroll containers stay inside the viewport
- * - the document itself never scrolls
- */
+// ── canvas UI (js/ui/cui): widgets are found by id through window.__rc.ui ──
+const frames = (page, n = 2) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+/** Waits for a widget id to be drawn (reachable). */
+async function hasWidget(page, id, timeout = 3000) {
+  try { await page.waitForFunction((x) => window.__rc.ui.ids().includes(x), id, { timeout }); return true; } catch { return false; }
+}
+/** Taps a canvas widget by id like a player: scrolls it into view, then clicks its centre. */
+async function tap(page, id, { timeout = 4000 } = {}) {
+  if (!(await hasWidget(page, id, timeout))) { check(false, `widget ${id} not on screen (scene ${await page.evaluate(() => window.__rc.scenes.id)}; ids ${await page.evaluate(() => window.__rc.ui.ids().join(','))})`); return false; }
+  for (let i = 0; i < 40 && !(await page.evaluate((x) => window.__rc.ui.reveal(x), id)); i++) await frames(page, 2);
+  await frames(page, 2);
+  const c = await page.evaluate((x) => window.__rc.ui.center(x), id);
+  if (!c) return check(false, `widget ${id} vanished`);
+  await page.mouse.click(c.x, c.y);
+  await frames(page, 2);
+  return true;
+}
+/** Number of reachable widgets whose id starts with prefix. */
+const countWidgets = (page, prefix) => page.evaluate((p) => window.__rc.ui.ids().filter((x) => x.startsWith(p)).length, prefix);
+/** True when a drawn string (last frame) contains s. */
+const hasText = (page, s) => page.evaluate((x) => window.__rc.ui.hasText(x), s);
+
+/** Layout audit of the canvas UI: no text or widget drawn outside the logical screen; the page never scrolls. */
 async function auditLayout(page, label) {
+  await frames(page, 2);
   const issues = await page.evaluate(() => {
-    const out = [];
-    const W = innerWidth, H = innerHeight;
-    if (document.documentElement.scrollWidth > W + 1 || document.documentElement.scrollHeight > H + 1) out.push(`document overflows (${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight})`);
-    const roots = [...document.querySelectorAll('#screens > .screen:not(.under), #rotate, #toasts, #fatal')];
-    const visible = (el) => { const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-    const inScroll = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; } return null; };
-    for (const root of roots) {
-      if (!visible(root)) continue;
-      for (const el of root.querySelectorAll('*')) {
-        if (!visible(el)) continue;
-        const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-        if (hasText && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) out.push(`clipped text "${el.textContent.trim().slice(0, 30)}" (${el.scrollWidth}>${el.clientWidth}) .${el.className}`);
-        if ((hasText || el.matches('button, .btn, input')) && !el.closest('.banner')) {
-          const r = el.getBoundingClientRect();
-          const sc = inScroll(el);
-          if (sc) {
-            const s = sc.getBoundingClientRect();
-            if (r.left < s.left - 1 || r.right > s.right + 1) out.push(`overflows scroll box horizontally "${el.textContent.trim().slice(0, 30)}"`);
-          } else if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) {
-            out.push(`outside viewport "${el.textContent.trim().slice(0, 30)}" [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] .${el.className}`);
-          }
-        }
-      }
-    }
+    const out = window.__rc.ui.audit();
+    if (document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1) out.push('document overflows');
+    if (document.querySelectorAll('body *:not(canvas):not(script):not(noscript):not(noscript *):not(#safe-probe)').length > 0) out.push('HTML elements besides the game canvas');
     return out;
   });
   issues.slice(0, 8).forEach((i) => check(false, `${label}: ${i}`));
@@ -87,4 +85,4 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 }
 
-module.exports = { loadPlaywright, check, failures, watchConsole, sceneIs, auditLayout, shot, SHOTS };
+module.exports = { loadPlaywright, check, failures, watchConsole, sceneIs, auditLayout, shot, SHOTS, tap, hasWidget, countWidgets, hasText, frames };

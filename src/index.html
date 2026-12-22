@@ -15,11 +15,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/screens.css">
-<link rel="stylesheet" href="css/menus.css">
-<link rel="stylesheet" href="css/duel.css">
-<link rel="stylesheet" href="css/run.css">
+<style>
+  /* The whole game, UI included, is drawn on one canvas (js/ui/cui). This only makes it fill the screen. */
+  html, body { margin: 0; height: 100%; background: #140c1c; overflow: hidden; overscroll-behavior: none; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #game { position: fixed; left: 0; top: 0; display: block; touch-action: none; image-rendering: pixelated; }
+</style>
 <script>
   // Error boundary that works even if a module fails to load: a friendly card, never a blank screen.
   (function () {
@@ -30,10 +31,22 @@
       if (ignorable(msg)) return;
       console.error('[rune-caster]', err);
       if (shown) return; shown = true;
-      var show = function () {
-        var el = document.getElementById('fatal'); if (!el) return;
-        el.hidden = false;
-        var d = el.querySelector('pre'); if (d) d.textContent = String(msg).slice(0, 600);
+      var show = function () { // canvas error card (no HTML UI): tap to restart
+        var c = document.getElementById('game'); if (!c) return;
+        var g = c.getContext('2d'); if (!g) return;
+        var W = c.width = innerWidth * (devicePixelRatio || 1), H = c.height = innerHeight * (devicePixelRatio || 1);
+        c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
+        var k = Math.max(1, Math.floor(Math.min(W / 216, H / 384)));
+        g.setTransform(k, 0, 0, k, (W - 216 * k) / 2, (H - 384 * k) / 2);
+        g.fillStyle = '#140c1c'; g.fillRect(-W, -H, W * 3, H * 3);
+        g.fillStyle = '#0b0612'; g.fillRect(17, 129, 182, 126); g.fillStyle = '#2a1d3d'; g.fillRect(18, 130, 180, 124);
+        g.textAlign = 'center'; g.textBaseline = 'top';
+        g.fillStyle = '#f6c84c'; g.font = '700 10px Galmuri11, sans-serif'; g.fillText('앗, 마법이 꼬였어요', 108, 142);
+        g.fillStyle = '#b3a6cc'; g.font = '6px Galmuri11, sans-serif';
+        g.fillText('예상하지 못한 문제가 생겼어요.', 108, 162); g.fillText('설정과 성향 테스트 결과는 저장돼 있어요.', 108, 171);
+        g.fillStyle = '#7d6f99'; g.fillText(String(msg).split('\n')[0].slice(0, 40), 108, 184);
+        g.fillStyle = '#f6c84c'; g.fillRect(48, 214, 120, 26); g.fillStyle = '#2a1a08'; g.font = '700 8px Galmuri11, sans-serif'; g.fillText('다시 시작', 108, 222);
+        window.addEventListener('pointerup', function () { location.reload(); });
         try { window.__rcOnFatal && window.__rcOnFatal(); } catch (e) { /* ignore */ }
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
@@ -47,27 +60,7 @@
 </script>
 </head>
 <body>
-<div id="app">
-  <canvas id="game" width="216" height="384" aria-label="게임 화면"></canvas>
-  <div id="frame">
-    <div id="hud"></div>
-    <div id="screens"></div>
-  </div>
-</div>
-<div id="toasts"></div>
-<div id="rotate" role="alert">
-  <div class="phone"></div>
-  <b>세로로 돌려주세요</b>
-  <span>룬 캐스터는 휴대폰을 세로로 들고 주문서에 룬을 그리는 게임이에요.</span>
-</div>
-<div id="fatal" hidden>
-  <div class="card frame">
-    <h3>앗, 마법이 꼬였어요</h3>
-    <p>예상하지 못한 문제가 생겼어요. 설정과 성향 테스트 결과는 저장돼 있어요.</p>
-    <button class="btn btn-primary" type="button" onclick="location.reload()">다시 시작</button>
-    <details><summary>자세한 정보</summary><pre></pre></details>
-  </div>
-</div>
+<canvas id="game" width="216" height="384" aria-label="룬 캐스터 게임 화면"></canvas>
 <noscript><p style="padding:2rem">룬 캐스터를 즐기려면 자바스크립트를 켜 주세요.</p></noscript>
 <script type="module" src="js/main.js"></script>
 </body>

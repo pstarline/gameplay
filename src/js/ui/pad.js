@@ -1,11 +1,10 @@
-// 주문서 — the spell pad. Canvas (logical px): parchment, ink smears, rune guide, live ink trail,
-// faint live-guess ghost, released stroke + template ghost (0.4 s), focus gauge.
-// DOM (crisp text, positioned on the same logical grid): "주문서" label, live guess chip, release stamp,
-// known-rune strip (tap → drawing guide), guide caption.
+// 주문서 — the spell pad, all canvas (logical px): parchment, ink smears, rune guide, live ink trail,
+// faint live-guess ghost, released stroke + template ghost (0.4 s), focus gauge, "주문서" label, live guess
+// chip, release stamp, known-rune strip (tap → drawing guide; taps never reach the rune input), guide caption.
 import { PAD, SHAPES, ROLE_OF, ROLE_NAME, TIMING } from '../contract.js';
 import { drawInk, drawGhost, fillPixels, rasterize } from '../input/trail.js';
 import { shapePath, RUNE_GUIDE } from '../input/templates.js';
-import { h, clear } from './dom.js';
+import { C, T } from './cui/theme.js';
 import { SHAPE_NAME, SHAPE_GLYPH, QUALITY_NAME } from './text.js';
 import { mixHex } from './data.js';
 
@@ -19,8 +18,6 @@ const RELEASE_S = 0.7;               // released stroke fade
 const STAMP_S = 1.1;                 // stamp on screen
 const GUIDE_S = 2.6;                 // rune guide on screen
 const CHIP_SURE = 0.6;               // below this the chip is dimmed
-
-const lp = (v) => `calc(var(--u) * ${v})`;
 
 /** n evenly spaced points along a polyline (for the release morph). */
 function resampleN(pts, n) {
@@ -80,91 +77,44 @@ export function createPad(app, game, { element }) {
   try { parchment = app.art.padArt ? app.art.padArt(PAD.w, PAD.h) : null; } catch (e) { console.warn('[pad] padArt', e); }
   if (!parchment || !parchment.width) parchment = fallbackParchment(PAD.w, PAD.h);
 
-  // ── DOM ──
-  const chipIcon = h('span.chip-icon');
-  const chipText = h('span.chip-text');
-  const chip = h('div.pad-chip', { hidden: true }, chipIcon, chipText);
-  const stampIcon = h('span.stamp-icon'); const stampName = h('b.stamp-name'); const stampQ = h('span.stamp-q'); const stampSub = h('span.stamp-sub');
-  const stampChant = h('i.stamp-chant');
-  const stamp = h('div.pad-stamp', { hidden: true }, h('div.stamp-row', stampIcon, stampName), stampChant, stampQ, stampSub);
-  const strip = h('div.pad-strip.pe');
-  const caption = h('div.pad-caption', { hidden: true });
-  const hint = h('div.pad-hint', '여기에 룬을 그려요');
-  const twist = h('div.pad-twist', { hidden: true }, '거울');
-  const el = h('div.pad', { style: { left: lp(PAD.x), top: lp(PAD.y), width: lp(PAD.w), height: lp(PAD.h) } },
-    h('div.pad-label', '주문서'), twist, hint, chip, stamp, caption, strip);
-  app.tint(el, element);
+  // text-layer state (drawn in render)
+  let stamp = null;   // { shape, quality, name, chant, q, sub, warn, fizzle, t0 }
+  let chip = null;    // { shape, text, dim, locked }
+  let strip = [];     // [{ shape, cost }]
+  let drewOnce = false;
+  const STAMP_C = { perfect: ['#b8860b', '#d89a10'], good: ['#2e7d32', '#2e7d32'], faint: ['#6d6475', '#7d7486'], fizzle: ['#b0252e', '#b0252e'] };
 
-  let t = 0, lastSeen = null, stampT = 0, guide = null, chipKey = '', shapesKey = '', drew = false;
+  let t = 0, lastSeen = null, stampT = 0, guide = null, shapesKey = '';
   let released = null; // {points, ghost, at (s), fail}
   let fizzled = null;  // {t, reason}: the engine's fizzle for the stroke released at input.last.t
   let ward = null;     // {kind: 'block'|'reflect', t} while a raised ward waits for its real result
   const blots = new Map();
 
   const spellLabel = (shape) => { const sp = data.spell(element, shape); return `${sp.name} · ${ROLE_NAME[ROLE_OF[shape]] || ''}`; };
-  const iconFor = (shape, size = 16) => app.icon('shape', shape, size, 'icon');
 
   function showStamp({ shape = null, quality = null, reason = null, outcome = null }) {
     stampT = STAMP_S;
-    clear(stampIcon); stampSub.textContent = ''; stampChant.textContent = '';
-    stamp.className = 'pad-stamp';
-    if (!shape || quality === 'fail' || reason) {
-      stamp.classList.add('q-fizzle');
-      stampName.textContent = '불발';
-      stampQ.textContent = reason || '모양이 애매해요';
-      if (shape) stampIcon.appendChild(iconFor(shape, 16));
-    } else {
-      stamp.classList.add(`q-${quality}`);
-      stampIcon.appendChild(iconFor(shape, 16));
+    const fizzle = !shape || quality === 'fail' || !!reason;
+    if (fizzle) stamp = { shape, fizzle, name: '불발', q: reason || '모양이 애매해요', chant: '', sub: '', quality: 'fizzle', t0: t };
+    else {
       const sp = data.spell(element, shape);
-      stampName.textContent = `「${sp.name}」`;
-      stampChant.textContent = quality === 'faint' ? '' : sp.chant;
-      stampQ.textContent = QUALITY_NAME[quality] || '';
-      if (outcome) stampSub.textContent = outcome;
+      stamp = { shape, fizzle, name: `「${sp.name}」`, chant: quality === 'faint' ? '' : sp.chant || '', q: QUALITY_NAME[quality] || '', sub: outcome || '', quality, t0: t };
     }
-    stamp.hidden = false;
-    stamp.classList.remove('pop'); void stamp.offsetWidth; stamp.classList.add('pop');
-    app.audio.play(stamp.classList.contains('q-fizzle') ? 'fizzle' : 'stamp', { quality });
+    app.audio.play(fizzle ? 'fizzle' : 'stamp', { quality });
   }
 
   function buildStrip(shapes) {
-    clear(strip);
-    const list = SHAPES.filter((s) => shapes.includes(s));
-    const slot = Math.min(20, Math.floor((PAD.h - 14) / Math.max(1, list.length)));
-    strip.style.setProperty('--slot', String(slot));
-    for (const s of list) {
-      const cost = s === 'star' ? TIMING.ultInk : Math.ceil((data.spell(element, s) || {}).ink || 0);
-      const b = h('button.rune-slot', { type: 'button', 'aria-label': `${SHAPE_NAME[s]} 그리는 법 (잉크 ${cost})`, dataset: { shape: s, cost } }, iconFor(s, 16), h('span.rune-cost', String(cost)));
-      b.addEventListener('click', () => { app.audio.play('ui.click'); showGuide(s); });
-      strip.appendChild(b);
-    }
+    strip = SHAPES.filter((s) => shapes.includes(s)).map((s) => ({ shape: s, cost: s === 'star' ? TIMING.ultInk : Math.ceil((data.spell(element, s) || {}).ink || 0) }));
   }
-
-  function showGuide(shape) {
-    guide = { shape, t: 0 };
-    clear(caption);
-    caption.append(h('b', `${SHAPE_GLYPH[shape]} ${spellLabel(shape)}`), h('span', RUNE_GUIDE[shape] || ''));
-    caption.hidden = false;
-    strip.querySelectorAll('.rune-slot').forEach((n) => n.classList.toggle('on', n.dataset.shape === shape));
-  }
-  function hideGuide() { guide = null; caption.hidden = true; strip.querySelectorAll('.rune-slot.on').forEach((n) => n.classList.remove('on')); }
+  function showGuide(shape) { guide = { shape, t: 0 }; }
+  function hideGuide() { guide = null; }
 
   function updateChip(input) {
-    let key = '';
     const pv = input.drawing ? input.preview : null;
-    if (input.drawing && !pv) key = 'wait';
-    else if (pv) key = `${pv.shape}|${pv.locked ? 'L' : pv.ok && pv.score >= CHIP_SURE ? 'S' : 'D'}`;
-    if (key === chipKey) return;
-    chipKey = key;
-    chip.hidden = !key;
-    if (!key) return;
-    clear(chipIcon);
-    chip.className = 'pad-chip';
-    if (key === 'wait') { chip.classList.add('dim'); chipText.textContent = '그리는 중…'; return; }
-    chipIcon.appendChild(iconFor(pv.shape, 16));
-    if (pv.locked) { chip.classList.add('dim', 'locked'); chipText.textContent = `${SHAPE_NAME[pv.shape]} · 모르는 룬`; return; }
-    if (!(pv.ok && pv.score >= CHIP_SURE)) chip.classList.add('dim');
-    chipText.textContent = spellLabel(pv.shape);
+    if (input.drawing && !pv) { chip = { text: '그리는 중…', dim: true }; return; }
+    if (!pv) { chip = null; return; }
+    if (pv.locked) { chip = { shape: pv.shape, text: `${SHAPE_NAME[pv.shape]} · 모르는 룬`, dim: true, locked: true }; return; }
+    chip = { shape: pv.shape, text: spellLabel(pv.shape), dim: !(pv.ok && pv.score >= CHIP_SURE) };
   }
 
   const uses = () => (app.save && app.save.data && (app.save.data.sigilUses || (app.save.data.sigilUses = {}))) || {};
@@ -183,9 +133,76 @@ export function createPad(app, game, { element }) {
     return (uses()[want] || 0) < SIGIL_HELP ? want : null;
   }
 
+  /** Labels, chip, stamp, strip, caption (canvas text layer over the parchment). */
+  function drawText(ctx, time, ui, s, input, A, lefty) {
+    const recover = ((s.player && s.player.recover) || 0) > 0;
+    // "주문서" tab label and the mirror twist tag
+    const lw = ui.measure('주문서', T.s, true) + 8;
+    ctx.globalAlpha = recover ? 0.45 : 1;
+    ctx.fillStyle = C.edge; ctx.fillRect(PAD.x + 4, PAD.y, lw, 11); ctx.fillStyle = '#3a2614'; ctx.fillRect(PAD.x + 4, PAD.y - 1, lw, 11);
+    ui.text('주문서', PAD.x + 8, PAD.y, { size: T.s, bold: true, color: '#f0dcae', shadow: null });
+    ctx.globalAlpha = 1;
+    if (s.twist === 'mirror') { const tw = ui.measure('거울', T.s) + 8, tx = PAD.x + PAD.w - 24 - tw; ctx.fillStyle = '#1f5a8a'; ctx.fillRect(tx, PAD.y - 1, tw, 11); ui.text('거울', tx + 4, PAD.y, { size: T.s, color: '#d8f0ff', shadow: null }); }
+    const cx = A.x + A.w / 2;
+    if (!drewOnce && !stamp && !guide && Math.floor(time / 0.8) % 2 === 0) ui.text('여기에 룬을 그려요', cx, A.y + A.h * 0.42, { size: T.m, align: 'center', color: '#8a6a3a', shadow: null });
+    // live guess chip
+    if (chip && input.drawing) {
+      const iw = chip.shape ? 14 : 0, w = ui.measure(chip.text, T.s, !chip.dim) + iw + 8, x = Math.round(cx - w / 2), y = PAD.y + 9;
+      ctx.globalAlpha = chip.dim ? 0.55 : 1;
+      ctx.fillStyle = 'rgba(43,26,58,0.88)'; ctx.fillRect(x, y, w, 13);
+      if (chip.shape) ui.img(ui.iconOf('shape', chip.shape, 16), x + 3, y + 1, 11, 11);
+      ui.text(chip.text, x + 4 + iw, y + 2, { size: T.s, bold: !chip.dim, color: chip.locked ? '#ffb0a0' : '#fff4d0' });
+      ctx.globalAlpha = 1;
+    }
+    // release stamp: slams in rotated, holds, fades
+    if (stamp && stampT > 0 && !input.drawing) {
+      const age = t - stamp.t0, dur = Math.max(STAMP_S, age + stampT);
+      const k = app.settings.reduceMotion ? 1 : Math.min(1, age / 0.13);
+      const sc = 1.9 - 0.9 * k, a = Math.min(1, age / 0.13, (dur - age) / 0.25);
+      const [col, qbg] = STAMP_C[stamp.quality] || STAMP_C.fizzle;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.translate(Math.round(cx), PAD.y + 26); ctx.rotate((-4 - 6 * (1 - k)) * Math.PI / 180); ctx.scale(sc, sc);
+      const iw = stamp.shape ? 14 : 0, nw = ui.measure(stamp.name, T.l + 1, true) + iw + 10;
+      ctx.fillStyle = col; ctx.fillRect(-nw / 2 - 2, -10, nw + 4, 20);
+      ctx.fillStyle = 'rgba(255,244,208,0.92)'; ctx.fillRect(-nw / 2, -8, nw, 16);
+      if (stamp.shape) ui.img(ui.iconOf('shape', stamp.shape, 16), -nw / 2 + 4, -6, 12, 12);
+      ui.text(stamp.name, -nw / 2 + 5 + iw, -6, { size: T.l + 1, bold: true, color: col, shadow: null });
+      let y = 11;
+      if (stamp.chant) { ui.text(stamp.chant, 0, y, { size: T.s, align: 'center', color: el0.colors.dark || '#6a3a8a', shadow: 'rgba(255,244,208,0.7)' }); y += 9; }
+      if (stamp.q) { const qw = ui.measure(stamp.q, T.m, true) + 8; ctx.fillStyle = qbg; ctx.fillRect(-qw / 2, y, qw, 11); ui.text(stamp.q, 0, y + 1, { size: T.m, bold: true, align: 'center', color: '#fff', shadow: null }); y += 12; }
+      if (stamp.sub) ui.text(stamp.sub, 0, y, { size: T.s, bold: true, align: 'center', color: stamp.warn ? '#b0252e' : '#5a3a10', shadow: 'rgba(255,244,208,0.7)' });
+      ctx.restore();
+    }
+    // known-rune strip: tap → drawing guide; ink cost, dimmed when the ink is short
+    const sx = lefty ? PAD.x + 1 : PAD.x + PAD.w - 19, top = PAD.y + 7, avail = PAD.h - 14;
+    const slot = Math.min(20, Math.floor(avail / Math.max(1, strip.length)));
+    let sy = Math.round(top + (avail - slot * strip.length) / 2);
+    const inkNow = (s.player && s.player.ink) || 0;
+    for (const r of strip) {
+      const on = guide && guide.shape === r.shape, poor = inkNow + 1e-6 < r.cost;
+      ctx.fillStyle = on || ui.pressedId === `rune-${r.shape}` ? '#c89858' : 'rgba(58,38,20,0.85)'; ctx.fillRect(sx, sy, 18, slot - 1);
+      ctx.fillStyle = '#1d1209'; ctx.fillRect(sx, sy + slot - 1, 18, 1);
+      const is = Math.min(13, slot - 3);
+      ui.img(ui.iconOf('shape', r.shape, 16), sx + 2, sy + 1, is, is, poor ? 0.35 : 1);
+      ui.text(String(r.cost), sx + 17, sy + slot - 7, { size: T.xs - 0.5, align: 'right', small: true, color: poor ? '#ff7a6a' : '#fff3d0', shadow: '#1d1209' });
+      ui.hit(`rune-${r.shape}`, sx, sy, 18, slot, () => showGuide(r.shape));
+      sy += slot;
+    }
+    // guide caption
+    if (guide) {
+      const w = A.w - 8, x = A.x + 4, lines = ui.wrap(RUNE_GUIDE[guide.shape] || '', w - 8, T.xs);
+      const h = 6 + ui.lineH(T.s) + lines.length * ui.lineH(T.xs), y = PAD.y + PAD.h - 10 - h;
+      ctx.fillStyle = 'rgba(58,38,20,0.88)'; ctx.fillRect(x, y, w, h);
+      ui.text(`${SHAPE_GLYPH[guide.shape]} ${spellLabel(guide.shape)}`, x + 4, y + 3, { size: T.s, bold: true, color: '#ffe08a' });
+      ui.text(RUNE_GUIDE[guide.shape] || '', x + 4, y + 3 + ui.lineH(T.s), { size: T.xs, w: w - 8, small: true, color: '#fff4d0' });
+    }
+  }
+
   const api = {
-    el,
     showGuide,
+    get stamp() { return stampT > 0 && stamp ? `${stamp.name} ${stamp.q} ${stamp.sub}`.trim() : ''; },
+    get chip() { return chip ? chip.text : ''; },
     /** Engine fizzle right after a release (no ink, unknown rune…): the stamp shows the engine's reason. */
     onFizzle(reason) {
       const last = app.input && app.input.last;
@@ -197,21 +214,20 @@ export function createPad(app, game, { element }) {
     },
     onCast(spell, g, outcome, outcomeText) {
       ward = null;
-      if (stampT > 0 && (outcome === 'wrong' || outcome === 'wasted')) { stampSub.textContent = outcomeText || ''; stamp.classList.add('warn'); }
+      if (stampT > 0 && stamp && (outcome === 'wrong' || outcome === 'wasted')) { stamp.sub = outcomeText || ''; stamp.warn = true; }
       // 'block'/'reflect' on release only means the ward is raised; the real result arrives later (onWardResult).
       else if (outcome === 'block' || outcome === 'reflect') {
         ward = { kind: outcome, t: 0 };
-        if (stampT > 0) stampSub.textContent = outcome === 'block' ? '방패 올림' : '반사 준비';
+        if (stampT > 0 && stamp) stamp.sub = outcome === 'block' ? '방패 올림' : '반사 준비';
       }
     },
     /** Real result of a raised ward/reflect: text from parry/block/reflect/feint/hurt events. */
     onWardResult(text, bad = false) {
       if (!ward) return;
       ward = null;
+      if (!stamp) return;
       stampT = Math.max(stampT, 0.7);
-      stamp.hidden = false;
-      stampSub.textContent = text;
-      stamp.classList.toggle('warn', bad);
+      stamp.sub = text; stamp.warn = bad;
     },
     onBlocked(reason) { showStamp({ quality: 'fail', reason: reason || '먹물에 가려졌어요' }); },
     update(dt, input) {
@@ -219,13 +235,7 @@ export function createPad(app, game, { element }) {
       const s = game.state;
       const sk = (s.shapes || []).join(',');
       if (sk !== shapesKey) { shapesKey = sk; buildStrip(s.shapes || []); }
-      twist.hidden = s.twist !== 'mirror';
-      el.classList.toggle('mirror', s.twist === 'mirror');
-      el.classList.toggle('drawing', !!input.drawing);
-      el.classList.toggle('recover', ((s.player && s.player.recover) || 0) > 0);
-      const inkNow = (s.player && s.player.ink) || 0;
-      for (const n of strip.children) n.classList.toggle('poor', inkNow + 1e-6 < Number(n.dataset.cost));
-      if (input.drawing) { if (!drew) { drew = true; hint.hidden = true; } if (guide) hideGuide(); }
+      if (input.drawing) { drewOnce = true; if (guide) hideGuide(); }
       updateChip(input);
       const last = input.last;
       if (last && last.t !== lastSeen) {
@@ -237,12 +247,12 @@ export function createPad(app, game, { element }) {
         showStamp({ shape: g.shape, quality: fz ? 'fail' : g.quality, reason: fz || (g.quality === 'fail' ? g.reason : null) });
       }
       if (ward && (ward.t += dt) > 6) ward = null;
-      if (stampT > 0) { stampT -= dt; if (stampT <= 0) stamp.hidden = true; }
+      if (stampT > 0) stampT -= dt;
       if (guide) { guide.t += dt; if (guide.t >= GUIDE_S) hideGuide(); }
     },
-    render(ctx, time) {
+    render(ctx, time, ui) {
       const s = game.state, input = app.input;
-      const lefty = document.body.classList.contains('lefty');
+      const lefty = !!app.settings.lefty;
       const A = padArea(lefty);
       ctx.save();
       ctx.drawImage(parchment, PAD.x, PAD.y);
@@ -327,8 +337,9 @@ export function createPad(app, game, { element }) {
           ctx.globalAlpha = 1;
         }
       }
+      drawText(ctx, time, ui, s, input, A, lefty);
     },
-    destroy() { el.remove(); },
+    destroy() {},
   };
   return api;
 }

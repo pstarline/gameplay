@@ -1,6 +1,5 @@
 // Juice: pixel-wipe screen transitions, haptic patterns per event (respecting the 진동 setting and
 // 움직임 줄이기), and the engine's optional hit-stop / shake / flash feed (state.fx or events).
-import { h } from './dom.js';
 
 const BUZZ = {
   tap: [6], hit: [8], crit: [14, 20, 14], parry: [15, 25, 15], perfect: [10, 20, 10, 20, 30], hurt: [40],
@@ -10,18 +9,9 @@ const BUZZ = {
 };
 
 export function createJuice(app) {
-  const frame = document.getElementById('frame');
-  let wipeEl = null;
   const api = {
-    /** Pixel wipe: 12 bars sweep away with staggered steps. Skipped with reduced motion. */
-    wipe() {
-      if (app.settings.reduceMotion || !frame || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (wipeEl) wipeEl.remove();
-      wipeEl = h('div.wipe', Array.from({ length: 12 }, (_, i) => h('i', { style: { animationDelay: `${(i % 2 ? 11 - i : i) * 14}ms` } })));
-      frame.appendChild(wipeEl);
-      const el = wipeEl;
-      setTimeout(() => { el.remove(); if (wipeEl === el) wipeEl = null; }, 520);
-    },
+    /** Pixel wipe (canvas UI): 12 bars sweep away with staggered steps. Skipped with reduced motion. */
+    wipe() { if (app.ui) app.ui.wipe(); },
     buzz(kind) {
       const s = app.settings;
       if (!s.haptics || !navigator.vibrate) return;

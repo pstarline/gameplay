@@ -8,7 +8,7 @@
 //              Deletes src/js/core/** once the duel engine runs.
 //   ART team:  src/js/art/**, tests/art/**, src/tools/art-preview.html
 //              first-person foes, arenas, hands+staff, 주문서 parchment, duel VFX, icons.
-//   UI team:   src/index.html, src/css/**, src/js/main.js, src/js/ui/**, src/js/audio/**, src/js/input/**,
+//   UI team:   src/index.html, src/js/main.js, src/js/ui/**, src/js/audio/**, src/js/input/**,
 //              src/fonts/**, src/sw.js, src/manifest.webmanifest, src/icons/**, tests/e2e/**, tests/input/**
 //              portrait screens, 주문서 pad + live recognition feedback, HUD, input, audio, PWA.
 //   Lead:      src/js/contract.js, src/js/legacy-contract.js, docs/design/gdd.md.

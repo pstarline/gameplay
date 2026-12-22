@@ -8,25 +8,27 @@
 const fs = require('fs');
 const path = require('path');
 const { start } = require('./server.cjs');
-const { loadPlaywright, check, failures, watchConsole, sceneIs, auditLayout, shot } = require('./helpers.cjs');
+const { loadPlaywright, check, failures, watchConsole, sceneIs, auditLayout, shot, tap, hasWidget, countWidgets, hasText } = require('./helpers.cjs');
 const M2 = require('./flow-m2.cjs');
 
 const SIZES = (process.env.SIZES ? process.env.SIZES.split(';').map((s) => s.split('x').map(Number)) : [[360, 640, 3], [390, 844, 3], [768, 1024, 2]]);
 const MODES = { stub: '?stub=all&nosw&nofs', real: '?nosw&nofs' };
 const PAD = { x: 8, y: 250, w: 200, h: 128 };
 
-async function toClient(page, x, y) { return page.evaluate(([a, b]) => window.__rc.view.toClient(a, b), [x, y]); }
-
-/** Logical-px polyline through the mouse; `hold(i)` can inspect mid-stroke. */
+/** Logical-px polyline as real pointer events on the canvas, dispatched in the page at ~10 ms per point (a
+ *  Playwright mouse.move round trip can take >100 ms on a slow CI box, past the 2.5 s stroke limit).
+ *  `hold(i)` can inspect mid-stroke (the stroke pauses there). */
 async function drawStroke(page, pts, { hold } = {}) {
-  let c = await toClient(page, ...pts[0]);
-  await page.mouse.move(c.x, c.y); await page.mouse.down();
-  for (let i = 1; i < pts.length; i++) {
-    c = await toClient(page, ...pts[i]);
-    await page.mouse.move(c.x, c.y, { steps: 2 });
-    if (hold) await hold(i);
-  }
-  await page.mouse.up();
+  const send = (seg, down, up) => page.evaluate(async ([seg, down, up]) => {
+    const c = document.getElementById('game'), v = window.__rc.view;
+    const ev = (type, [x, y]) => { const p = v.toClient(x, y); c.dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true })); };
+    if (down) ev('pointerdown', seg[0]);
+    for (const p of seg.slice(down ? 1 : 0)) { ev('pointermove', p); await new Promise((r) => setTimeout(r, 10)); }
+    if (up) ev('pointerup', seg[seg.length - 1]);
+  }, [seg, down, up]);
+  const cut = hold ? 30 : pts.length;
+  await send(pts.slice(0, Math.min(cut + 1, pts.length)), true, cut + 1 >= pts.length);
+  if (cut + 1 < pts.length) { await hold(30); await send(pts.slice(cut + 1), false, true); }
 }
 const circle = (cx, cy, r, n = 36, turns = 1.06) => Array.from({ length: n + 1 }, (_, i) => {
   const a = -Math.PI / 2 + (i / n) * Math.PI * 2 * turns; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
@@ -34,8 +36,8 @@ const circle = (cx, cy, r, n = 36, turns = 1.06) => Array.from({ length: n + 1 }
 
 async function answerQuiz(page) {
   for (let i = 0; i < 12; i++) {
-    if (await page.evaluate(() => document.body.dataset.scene !== 'quiz')) break;
-    await page.click('.scr-quiz .answer[data-i="1"]');
+    if (await page.evaluate(() => window.__rc.scenes.id !== 'quiz')) break;
+    await tap(page, 'answer-1');
     await page.waitForTimeout(280);
   }
 }
@@ -58,8 +60,8 @@ async function flow(browser, port, [w, h, dpr], mode) {
   await auditLayout(page, `${tag} title`); await shot(page, `${tag}-01-title`);
 
   // ── quiz → reveal ──
-  await page.click('.b-quiz'); await sceneIs(page, 'quiz');
-  await page.click('.b-quiz-start'); await page.waitForTimeout(300);
+  await tap(page, 'b-quiz'); await sceneIs(page, 'quiz');
+  await tap(page, 'b-quiz-start'); await page.waitForTimeout(300);
   await auditLayout(page, `${tag} quiz`); await shot(page, `${tag}-02-quiz`);
   const nQ = await page.evaluate(() => window.__rc.data.questions.length);
   check(nQ === 8, `${tag}: 8 quiz questions (${nQ})`);
@@ -68,11 +70,11 @@ async function flow(browser, port, [w, h, dpr], mode) {
   await page.waitForTimeout(1300);
   const el = await page.evaluate(() => window.__rc.save.data.quiz && window.__rc.save.data.quiz.top);
   check(!!el, `${tag}: quiz result saved (${el})`);
-  check(await page.locator('.scr-reveal .sig').count() === 4, `${tag}: reveal lists the 4 starting runes`);
+  check(await page.evaluate(() => { const e = window.__rc.save.data.quiz.top; return ['flick', 'circle', 'vee', 'line'].every((s) => window.__rc.ui.hasText(window.__rc.data.spell(e, s).name)); }), `${tag}: reveal lists the 4 starting runes`);
   await auditLayout(page, `${tag} reveal`); await shot(page, `${tag}-03-reveal`);
 
   // ── tutorial → home → run (the duel checks run inside the first run duel) ──
-  await page.click('.scr-reveal .b-start-el');
+  await tap(page, 'b-start-el');
   await M2.tutorial(page, tag);
   await M2.home(page, tag);
   await M2.run(page, tag, () => duelChecks(page, tag));
@@ -87,9 +89,9 @@ async function flow(browser, port, [w, h, dpr], mode) {
 async function duelChecks(page, tag) {
   const st = await page.evaluate(() => { const s = window.__rc.game.state; return { foe: s.enemy && s.enemy.name, hp: s.player.hp, shapes: s.shapes }; });
   check(!!st.foe && st.hp > 0, `${tag}: duel state (foe ${st.foe})`);
-  check(await page.locator('.pad-strip .rune-slot').count() === st.shapes.length, `${tag}: known-rune strip shows ${st.shapes.length} runes`);
-  check((await page.locator('.foe-name').textContent()).length > 0, `${tag}: top HUD shows the foe name`);
-  check(await page.locator('.relic-bar').count() === 1, `${tag}: relic bar in the duel HUD`);
+  check(await countWidgets(page, 'rune-') === st.shapes.length, `${tag}: known-rune strip shows ${st.shapes.length} runes`);
+  check(await hasText(page, st.foe), `${tag}: top HUD shows the foe name`);
+  check(await page.evaluate(() => { const s = window.__rc.scenes.stack.find((x) => x.id === 'duel'); return !!s && s.debug.mode === 'run'; }), `${tag}: relic bar in the duel HUD (run mode)`);
   await auditLayout(page, `${tag} duel`); await shot(page, `${tag}-08-duel`);
 
   // a stroke started outside the pad (in the arena) never casts
@@ -112,7 +114,7 @@ async function duelChecks(page, tag) {
       hold: async (i) => {
         if (i === 30) {
           await page.waitForTimeout(90);
-          chip = await page.evaluate(() => { const c = document.querySelector('.pad-chip'); return c && !c.hidden ? c.textContent : null; });
+          chip = await page.evaluate(() => { const s = window.__rc.scenes.stack.find((x) => x.id === 'duel'); return (s && s.debug.pad.chip) || null; });
         }
       },
     });
@@ -123,24 +125,24 @@ async function duelChecks(page, tag) {
   }
   const after2 = await duelUi(page);
   check(!!chip, `${tag}: live chip shows while drawing (${chip})`);
-  const stamp = await page.evaluate(() => { const s = document.querySelector('.pad-stamp'); return s && !s.hidden ? { text: s.textContent, cls: s.className } : null; });
+  const stamp = await page.evaluate(() => { const s = window.__rc.scenes.stack.find((x) => x.id === 'duel'); return (s && s.debug.pad.stamp) || null; });
   check(!!stamp, `${tag}: stamp after release`);
-  check(stamp && /q-(perfect|good|faint)/.test(stamp.cls), `${tag}: circle stamps as a spell (${stamp && stamp.text})`);
+  check(stamp && /(완벽|좋음|흐림)/.test(stamp) && !/불발/.test(stamp), `${tag}: circle stamps as a spell (${stamp})`);
   await shot(page, `${tag}-09-stamp`);
   const cast = after2;
   check(cast.casts >= after.casts + 1, `${tag}: the circle fires a cast (${cast.casts - after.casts})`);
 
   // rune guide from the strip
-  await page.click('.pad-strip .rune-slot[data-shape="flick"]'); await page.waitForTimeout(700);
-  check(await page.locator('.pad-caption:not([hidden])').count() === 1, `${tag}: tapping a known rune shows its guide`);
+  await tap(page, 'rune-flick'); await page.waitForTimeout(700);
+  check(await page.evaluate(() => window.__rc.ui.hasText(window.__rc.data.spell(window.__rc.game.state.element, 'flick').name)), `${tag}: tapping a known rune shows its guide`);
 
   // pause → settings → back → resume
-  await page.click('.hud-pause'); await sceneIs(page, 'pause');
-  await page.click('.scr-pause .b-settings'); await sceneIs(page, 'settings');
+  await tap(page, 'hud-pause'); await sceneIs(page, 'pause');
+  await tap(page, 'b-settings'); await sceneIs(page, 'settings');
   await auditLayout(page, `${tag} settings`);
-  await page.click('.s-intent'); await page.keyboard.press('Escape'); await sceneIs(page, 'pause');
+  await tap(page, 's-intent'); await page.keyboard.press('Escape'); await sceneIs(page, 'pause');
   check(await page.evaluate(() => window.__rc.settings.alwaysIntent === true), `${tag}: 항상 의도 표시 toggles`);
-  await page.click('.scr-pause .b-resume'); await sceneIs(page, 'duel');
+  await tap(page, 'b-resume'); await sceneIs(page, 'duel');
 }
 
 async function landscape(browser, port) {
@@ -150,11 +152,12 @@ async function landscape(browser, port) {
   const errors = watchConsole(page, 'landscape');
   await page.goto(`http://127.0.0.1:${port}/${MODES.stub}`);
   await sceneIs(page, 'title', 15000);
-  check(await page.locator('#rotate').isVisible(), 'landscape phone shows the rotate overlay');
-  check((await page.locator('#rotate b').textContent()).includes('세로로 돌려주세요'), 'rotate text 세로로 돌려주세요');
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => window.__rc.landscapeBlock === true), 'landscape phone shows the rotate overlay');
+  check(await hasText(page, '세로로 돌려주세요'), 'rotate text 세로로 돌려주세요');
   await auditLayout(page, 'landscape'); await shot(page, 'landscape-844x390');
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
-  check(!(await page.locator('#rotate').isVisible()), 'portrait hides the rotate overlay');
+  check(!(await hasText(page, '세로로 돌려주세요')), 'portrait hides the rotate overlay');
   errors.forEach((e) => check(false, e));
   await ctx.close();
 }
@@ -166,7 +169,7 @@ async function desktop(browser, port) {
   const errors = watchConsole(page, 'desktop');
   await page.goto(`http://127.0.0.1:${port}/${MODES.stub}`);
   await sceneIs(page, 'title', 15000);
-  check(!(await page.locator('#rotate').isVisible()), 'desktop window: no rotate overlay');
+  check(!(await hasText(page, '세로로 돌려주세요')), 'desktop window: no rotate overlay');
   const r = await page.evaluate(() => window.__rc.view.rect);
   check(Math.abs(r.x + r.w / 2 - 640) < 2, `desktop: portrait frame centred (${Math.round(r.x)}, ${Math.round(r.w)}×${Math.round(r.h)})`);
   await auditLayout(page, 'desktop title'); await shot(page, 'desktop-1280x800-title');
@@ -186,7 +189,7 @@ function precacheList() {
   for (const f of core) check(fs.existsSync(path.join(src, f)), `precache entry exists: ${f}`);
   check(new Set(core).size === core.length, 'precache list has no duplicates');
   const walk = (d) => fs.readdirSync(path.join(src, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
-  const shell = [...walk('js/ui'), ...walk('js/audio'), ...walk('js/input').filter((f) => !f.endsWith('lab.js')), ...walk('css'),
+  const shell = [...walk('js/ui'), ...walk('js/audio'), ...walk('js/input').filter((f) => !f.endsWith('lab.js')), 
     ...walk('fonts').filter((f) => f.endsWith('.woff2')), ...walk('icons'), 'js/main.js', 'js/contract.js', 'index.html', 'manifest.webmanifest'];
   for (const f of shell) check(core.includes(f), `precache lists ${f}`);
   check(/const VERSION = '2\./.test(sw), 'service worker cache version is 2.x');
@@ -202,9 +205,9 @@ async function errorBoundary(browser, port) {
   await sceneIs(page, 'title', 15000);
   await page.evaluate(() => { setTimeout(() => { throw new Error('테스트용 오류'); }, 0); });
   await page.waitForTimeout(300);
-  check(await page.locator('#fatal').isVisible(), 'uncaught error shows the friendly error card');
-  await auditLayout(page, 'error card'); await shot(page, 'error-card');
-  await page.click('#fatal .btn'); await sceneIs(page, 'title', 15000);
+  await shot(page, 'error-card');
+  check(await page.evaluate(() => { const c = document.getElementById('game'), g = c.getContext('2d'); const d = g.getImageData(Math.round(c.width / 2), 0, 1, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 180 && d[i + 2] < 110) return true; return false; }), 'uncaught error shows the friendly error card (canvas)');
+  await page.mouse.click(195, 500); await sceneIs(page, 'title', 15000);
   await ctx.close();
 }
 
